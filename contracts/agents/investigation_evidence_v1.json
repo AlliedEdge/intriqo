@@ -1,0 +1,245 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://intriqo.dev/contracts/agents/investigation_evidence_v1.json",
+  "title": "InvestigationEvidenceV1",
+  "description": "Bounded, provenance-aware evidence and grounding assessment produced by an investigation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "evidence_refs",
+    "conclusions",
+    "gaps",
+    "contradictions",
+    "deduplicated_evidence_count",
+    "input_evidence_count",
+    "duplicate_evidence_count"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "investigation_evidence.v1",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "maxItems": 256,
+      "items": { "$ref": "#/definitions/EvidenceRef" }
+    },
+    "conclusions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": { "$ref": "#/definitions/GroundedConclusion" }
+    },
+    "gaps": {
+      "type": "array",
+      "maxItems": 128,
+      "items": { "$ref": "#/definitions/EvidenceGap" }
+    },
+    "contradictions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": { "$ref": "#/definitions/Contradiction" }
+    },
+    "deduplicated_evidence_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
+    },
+    "input_evidence_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
+    },
+    "duplicate_evidence_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 256
+    }
+  },
+  "definitions": {
+    "EvidenceRef": {
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^ev:v1:(cp:(event|incident):[A-Za-z0-9][A-Za-z0-9._~-]{0,127}|tool:[A-Za-z0-9][A-Za-z0-9._-]{0,63}:[0-9a-f]{64}|test:fixture:[A-Za-z0-9][A-Za-z0-9._~-]{0,127})$"
+    },
+    "JsonValue": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "boolean" },
+        { "type": "integer", "minimum": -9223372036854775808, "maximum": 9223372036854775807 },
+        { "type": "number" },
+        { "type": "string", "maxLength": 4096 },
+        { "type": "array", "maxItems": 128, "items": { "$ref": "#/definitions/JsonValue" } },
+        {
+          "type": "object",
+          "maxProperties": 128,
+          "additionalProperties": { "$ref": "#/definitions/JsonValue" }
+        }
+      ]
+    },
+    "EvidenceRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence_ref",
+        "kind",
+        "source_environment",
+        "attributes",
+        "observed_at",
+        "collection_timestamp",
+        "content_hash"
+      ],
+      "properties": {
+        "evidence_ref": { "$ref": "#/definitions/EvidenceRef" },
+        "kind": {
+          "type": "string",
+          "enum": ["EVENT", "INCIDENT", "RELATED_EVENT", "TOOL_RESULT", "OBSERVATION"]
+        },
+        "source_environment": {
+          "type": "string",
+          "enum": ["CONTROL_PLANE", "DETERMINISTIC_TOOL", "TEST_FIXTURE"]
+        },
+        "attributes": {
+          "type": "object",
+          "maxProperties": 128,
+          "additionalProperties": { "$ref": "#/definitions/JsonValue" }
+        },
+        "observed_at": {
+          "type": ["string", "null"],
+          "maxLength": 64,
+          "format": "date-time"
+        },
+        "collection_timestamp": {
+          "type": ["string", "null"],
+          "maxLength": 64,
+          "format": "date-time"
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "EvidenceGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gap_id", "kind", "description", "evidence_refs", "status", "severity"],
+      "properties": {
+        "gap_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "MISSING_EVENT",
+            "MISSING_INCIDENT",
+            "MISSING_RELATED_EVENT",
+            "MISSING_TOOL_RESULT",
+            "MISSING_SOURCE",
+            "MISSING_FIELD",
+            "MISSING_ATTRIBUTE",
+            "MISSING_CONTEXT",
+            "INSUFFICIENT_EVIDENCE",
+            "UNAVAILABLE_DATA",
+            "TOOL_FAILURE",
+            "TIMELINE_GAP",
+            "SCOPE_GAP",
+            "UNRESOLVED",
+            "OTHER"
+          ]
+        },
+        "description": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "evidence_refs": {
+          "type": "array",
+          "maxItems": 256,
+          "items": { "$ref": "#/definitions/EvidenceRef" }
+        },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "WAIVED"] },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] }
+      }
+    },
+    "Contradiction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contradiction_id",
+        "kind",
+        "statement",
+        "evidence_refs",
+        "rationale",
+        "severity",
+        "status"
+      ],
+      "properties": {
+        "contradiction_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "DIRECT_CONFLICT",
+            "VALUE_CONFLICT",
+            "SOURCE_CONFLICT",
+            "TEMPORAL_CONFLICT",
+            "STATUS_CONFLICT",
+            "UNRESOLVED_CONFLICT"
+          ]
+        },
+        "statement": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 256,
+          "items": { "$ref": "#/definitions/EvidenceRef" }
+        },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "ACKNOWLEDGED"] }
+      }
+    },
+    "GroundedConclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conclusion_id",
+        "kind",
+        "statement",
+        "evidence_refs",
+        "rationale",
+        "confidence",
+        "severity",
+        "status"
+      ],
+      "properties": {
+        "conclusion_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "ROOT_CAUSE",
+            "IMPACT",
+            "THREAT",
+            "THREAT_ACTIVITY",
+            "RECOMMENDATION",
+            "SCOPE",
+            "ACTIVITY",
+            "RISK",
+            "ASSERTION",
+            "FINDING",
+            "SUMMARY",
+            "TIMELINE",
+            "BENIGN",
+            "MALICIOUS",
+            "INVESTIGATION"
+          ]
+        },
+        "statement": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": { "$ref": "#/definitions/EvidenceRef" }
+        },
+        "rationale": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "severity": { "type": "string", "enum": ["INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "status": { "type": "string", "enum": ["SUPPORTED", "INCONCLUSIVE", "REJECTED", "UNSUPPORTED", "DRAFT", "PENDING"] }
+      }
+    }
+  }
+}
