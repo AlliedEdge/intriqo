@@ -8,8 +8,16 @@ from datetime import datetime, timezone
 import httpx
 import pytest
 
-from intriqo_agents.control_plane.client import ControlPlaneClient, ControlPlaneError, ControlPlaneNotFound
+from intriqo_agents.control_plane.client import (
+    ControlPlaneClient,
+    ControlPlaneError,
+    ControlPlaneNotFound,
+)
 from intriqo_agents.investigation.agent import InvestigationAgent
+from intriqo_agents.investigation.evidence import (
+    normalize_persisted_event,
+    normalize_persisted_incident,
+)
 
 
 def test_client_uses_bearer_and_maps_not_found() -> None:
@@ -110,11 +118,6 @@ def test_remote_port_scan_lifecycle_and_idempotent_replay() -> None:
              "details": {"targeted_ports": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], "connection_attempts": 10,
                          "scan_threshold": 10, "detector_name": "PortScanDetector"}, "ingested_at": "2026-10-01T12:00:00Z"}
     incident = {"incident_id": "incident-1", "linked_event_ids": ["event-1"]}
-    finding = {"finding_id": "finding-1", "task_id": "task-1", "agent_name": "investigation_agent",
-               "status": "SUCCESS", "confidence": 0.95,
-               "findings": ["PORT_SCAN_ANALYSIS: 10 unique ports"],
-               "evidence": [{"type": "port_scan_analysis"}], "summary": "Port scan confirmed",
-               "finding_metadata": {}, "error": None, "created_at": "2026-10-01T12:00:00Z"}
     state = {"finding": None, "status": "PENDING"}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -133,21 +136,38 @@ def test_remote_port_scan_lifecycle_and_idempotent_replay() -> None:
             return httpx.Response(200, json=event)
         if path == "/api/v1/findings" and request.method == "POST":
             assert request.headers["x-claim-token"] == "lease"
-            state["finding"] = finding
+            body = json.loads(request.content)
+            state["finding"] = {
+                "finding_id": "finding-1",
+                **body,
+            }
+            state["finding"]["finding_metadata"]["existing_metadata"] = "preserved"
             state["status"] = "COMPLETED"
-            return httpx.Response(201, json=finding)
+            return httpx.Response(201, json=state["finding"])
         raise AssertionError(f"unexpected {request.method} {path}")
 
     with ControlPlaneClient("http://control", "secret", transport=httpx.MockTransport(handler)) as client:
         result = InvestigationAgent().execute_task("task-1", client, "lease")
         assert result.status == "SUCCESS", result.error
         assert state["status"] == "COMPLETED"
+        assert result.metadata["finding_type"] == "PORT_SCAN_ANALYSIS"
+        assert result.metadata["grounding"]["schema_version"] == "investigation_evidence.v1"
+        assert result.evidence[0]["kind"] == "EVENT"
+        assert result.evidence[1]["kind"] == "INCIDENT"
+        assert state["finding"]["provenance"]["collector"] == "control_plane"
+        assert state["finding"]["provenance"]["evidence_refs"] == (
+            result.metadata["grounding"]["evidence_refs"]
+        )
         replay = InvestigationAgent().execute_task("task-1", client, "lease")
         assert replay.metadata["idempotent_replay"] is True
+        assert replay.metadata["finding_type"] == "PORT_SCAN_ANALYSIS"
+        assert replay.metadata["existing_metadata"] == "preserved"
+        assert replay.metadata["grounding"]["schema_version"] == "investigation_evidence.v1"
+        assert replay.metadata["provenance"]["detector"] == "PortScanDetector"
 
 
 @pytest.mark.parametrize(
-    ("event_type", "details", "expected_evidence"),
+    ("event_type", "details", "expected_finding_type", "expected_confidence"),
     [
         (
             "SYN_FLOOD",
@@ -155,21 +175,27 @@ def test_remote_port_scan_lifecycle_and_idempotent_replay() -> None:
                 "detector": "syn_flood", "destination_port": 443,
                 "connection_attempts": 120, "incomplete_handshakes": 110,
                 "incomplete_ratio": 0.91, "rate_per_second": 60.0,
+                "minimum_syn_attempts": 100, "minimum_rate_per_second": 10.0,
+                "minimum_incomplete_handshakes": 100, "incomplete_ratio_threshold": 0.8,
             },
-            "syn_flood_analysis",
+            "SYN_FLOOD_ANALYSIS",
+            0.95,
         ),
         (
             "ML_ANOMALY",
             {
                 "detection_source": "ML", "detector": "isolation_forest_v2",
                 "result": {"flow_id": "8", "anomaly_score": 0.7, "threshold": 0.5,
-                           "model_sha256": "a" * 64, "feature_schema_version": "flow_features.v2"},
+                    "model_sha256": "a" * 64, "feature_schema_version": "flow_features.v2"},
             },
-            "ml_anomaly_analysis",
+            "ML_ANOMALY_REVIEW",
+            0.75,
         ),
     ],
 )
-def test_remote_supported_event_lifecycle(event_type, details, expected_evidence) -> None:
+def test_remote_supported_event_lifecycle(
+    event_type, details, expected_finding_type, expected_confidence
+) -> None:
     state = {"status": "PENDING", "finding": None}
     task = {
         "task_id": "task-supported", "task_type": "INVESTIGATION", "description": "review",
@@ -212,10 +238,200 @@ def test_remote_supported_event_lifecycle(event_type, details, expected_evidence
         result = InvestigationAgent().execute_task("task-supported", client, "lease")
 
     assert result.status == "SUCCESS", result.error
+    assert result.confidence == expected_confidence
     assert state["status"] == "COMPLETED"
     assert state["finding"]["event_id"] == "event-supported"
     assert state["finding"]["incident_id"] == "incident-supported"
-    assert state["finding"]["evidence"][0]["type"] == expected_evidence
+    assert state["finding"]["finding_metadata"]["finding_type"] == expected_finding_type
+    assert {record["kind"] for record in state["finding"]["evidence"]} >= {"EVENT", "INCIDENT"}
+
+
+def _run_remote_case(
+    event_type: str,
+    details: dict,
+    *,
+    linked_event_ids: list[str] | None = None,
+    incident_severity: str | None = None,
+    related_events: list[dict] | None = None,
+):
+    """Run one deterministic remote case through the HTTP mock boundary."""
+
+    event_id = "event-case"
+    incident_id = "incident-case"
+    task_id = "task-case"
+    state = {"status": "PENDING", "finding": None}
+    task = {
+        "task_id": task_id,
+        "task_type": "INVESTIGATION",
+        "description": "review",
+        "priority": "HIGH",
+        "status": "PENDING",
+        "event_id": event_id,
+        "incident_id": incident_id,
+        "context": {},
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "completed_at": None,
+    }
+    event = {
+        "event_id": event_id,
+        "event_type": event_type,
+        "severity": "HIGH",
+        "timestamp": "2026-10-01T12:00:00Z",
+        "source_address": "10.0.0.1",
+        "destination_address": "10.0.0.2",
+        "details": details,
+    }
+    linked = linked_event_ids if linked_event_ids is not None else [event_id]
+    incident = {"incident_id": incident_id, "linked_event_ids": linked}
+    if incident_severity is not None:
+        incident["severity"] = incident_severity
+    event_map = {event_id: event}
+    for related in related_events or []:
+        event_map[related["event_id"]] = related
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == f"/api/v1/agent-tasks/{task_id}" and request.method == "GET":
+            return httpx.Response(200, json={**task, "status": state["status"]})
+        if path == "/api/v1/findings" and request.method == "GET":
+            items = [state["finding"]] if state["finding"] else []
+            return httpx.Response(200, json={"items": items, "total": len(items)})
+        if path == f"/api/v1/agent-tasks/{task_id}" and request.method == "PATCH":
+            assert request.headers["x-claim-token"] == "lease"
+            state["status"] = json.loads(request.content)["status"]
+            return httpx.Response(200, json={**task, "status": state["status"]})
+        if path == f"/api/v1/incidents/{incident_id}":
+            return httpx.Response(200, json=incident)
+        if path.startswith("/api/v1/events/"):
+            requested_id = path.rsplit("/", 1)[-1]
+            if requested_id in event_map:
+                return httpx.Response(200, json=event_map[requested_id])
+            return httpx.Response(404, json={"error": {"code": "EVENT_NOT_FOUND"}})
+        if path == "/api/v1/findings" and request.method == "POST":
+            assert request.headers["x-claim-token"] == "lease"
+            state["finding"] = {"finding_id": "finding-case", **json.loads(request.content)}
+            state["status"] = "COMPLETED"
+            return httpx.Response(201, json=state["finding"])
+        raise AssertionError(f"unexpected {request.method} {path}")
+
+    with ControlPlaneClient(
+        "http://control", "secret", transport=httpx.MockTransport(handler)
+    ) as client:
+        result = InvestigationAgent().execute_task(task_id, client, "lease")
+    return result, state
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"connection_attempts": 10, "scan_threshold": 10},
+        {
+            "targeted_ports": [1, 2, 3],
+            "connection_attempts": 2,
+            "scan_threshold": 10,
+        },
+    ],
+)
+def test_remote_port_metrics_missing_or_inconsistent_are_inconclusive(details) -> None:
+    result, state = _run_remote_case("PORT_SCAN", details)
+
+    assert result.status == "INCONCLUSIVE"
+    assert result.confidence == 0.5
+    assert state["finding"]["status"] == "INCONCLUSIVE"
+    grounding = result.metadata["grounding"]
+    assert grounding["conclusions"][0]["status"] == "INCONCLUSIVE"
+    assert {record["kind"] for record in result.evidence} >= {"EVENT", "INCIDENT"}
+
+
+@pytest.mark.parametrize(
+    "details",
+    [
+        {"incomplete_handshakes": 5, "incomplete_ratio": 1.0, "rate_per_second": 10.0},
+        {
+            "connection_attempts": 10,
+            "incomplete_handshakes": 9,
+            "incomplete_ratio": 0.2,
+            "rate_per_second": 10.0,
+        },
+    ],
+)
+def test_remote_syn_metrics_missing_or_inconsistent_are_inconclusive(details) -> None:
+    result, state = _run_remote_case("SYN_FLOOD", details)
+
+    assert result.status == "INCONCLUSIVE"
+    assert result.confidence == 0.5
+    assert state["finding"]["status"] == "INCONCLUSIVE"
+    assert result.metadata["grounding"]["conclusions"][0]["status"] == "INCONCLUSIVE"
+
+
+def test_remote_event_not_linked_to_incident_is_a_grounding_contradiction() -> None:
+    result, state = _run_remote_case(
+        "PORT_SCAN",
+        {"unique_destination_ports": 10, "connection_attempts": 10, "threshold": 10},
+        linked_event_ids=["different-event"],
+    )
+
+    assert result.status == "INCONCLUSIVE"
+    assert result.confidence == 0.25
+    contradictions = result.metadata["grounding"]["contradictions"]
+    assert any(
+        item["kind"] == "DIRECT_CONFLICT" and "not linked" in item["statement"]
+        for item in contradictions
+    )
+    assert state["finding"]["status"] == "INCONCLUSIVE"
+
+
+def test_remote_severity_disagreement_is_a_grounding_contradiction() -> None:
+    result, state = _run_remote_case(
+        "PORT_SCAN",
+        {"unique_destination_ports": 10, "connection_attempts": 10, "threshold": 10},
+        incident_severity="LOW",
+    )
+
+    assert result.status == "INCONCLUSIVE"
+    assert result.confidence == 0.25
+    contradictions = result.metadata["grounding"]["contradictions"]
+    assert any("severity" in item["statement"] for item in contradictions)
+    assert state["finding"]["severity"] == "HIGH"
+
+
+def test_remote_unsupported_event_remains_failed_with_persisted_evidence() -> None:
+    result, state = _run_remote_case("UNSUPPORTED_REMOTE_EVENT", {})
+
+    assert result.status == "FAILED"
+    assert state["finding"]["status"] == "FAILED"
+    assert {record["kind"] for record in result.evidence} >= {"EVENT", "INCIDENT"}
+    assert result.metadata["finding_type"] == "UNSUPPORTED_EVENT"
+
+
+def test_remote_missing_related_event_is_an_explicit_gap() -> None:
+    result, state = _run_remote_case(
+        "PORT_SCAN",
+        {"unique_destination_ports": 10, "connection_attempts": 10, "threshold": 10},
+        linked_event_ids=["event-case", "missing-related"],
+    )
+
+    assert result.status == "INCONCLUSIVE"
+    assert result.confidence == 0.5
+    gaps = result.metadata["grounding"]["gaps"]
+    assert any(item["kind"] == "MISSING_RELATED_EVENT" for item in gaps)
+    assert {record["kind"] for record in result.evidence} >= {"EVENT", "INCIDENT"}
+    assert state["finding"]["status"] == "INCONCLUSIVE"
+
+
+def test_remote_related_event_scope_is_bounded_with_an_explicit_gap() -> None:
+    agent = InvestigationAgent()
+    event_record = normalize_persisted_event({"event_id": "event-bound"})
+    incident_record = normalize_persisted_incident({"incident_id": "incident-bound"})
+    related_ids, gaps = agent._linked_event_ids(
+        {"linked_event_ids": [f"event-{index}" for index in range(300)]},
+        event_record=event_record,
+        incident_record=incident_record,
+    )
+
+    assert len(related_ids) == 254
+    assert any(gap.kind == "SCOPE_GAP" for gap in gaps)
 
 
 class _HeartbeatClient:
@@ -257,7 +473,11 @@ class _HeartbeatClient:
             "timestamp": "2026-10-01T12:00:00Z",
             "source_address": "10.0.0.1",
             "destination_address": "10.0.0.2",
-            "details": {"targeted_ports": [1, 2, 3]},
+            "details": {
+                "targeted_ports": [1, 2, 3],
+                "connection_attempts": 3,
+                "scan_threshold": 3,
+            },
         }
 
     def get_related_events(self, event_ids):
