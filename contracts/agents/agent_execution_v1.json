@@ -1,0 +1,261 @@
+{
+  "$defs": {
+    "Capability": {
+      "additionalProperties": false,
+      "properties": {
+        "task_types": {
+          "items": {
+            "enum": [
+              "INVESTIGATION",
+              "THREAT_INTEL",
+              "CORRELATION",
+              "RESPONSE"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Task Types",
+          "type": "array"
+        },
+        "evidence_tools": {
+          "items": {
+            "enum": [
+              "get_task",
+              "get_event",
+              "get_incident",
+              "get_related_events",
+              "list_findings",
+              "submit_finding",
+              "update_task_status",
+              "renew_task_lease"
+            ],
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Evidence Tools",
+          "type": "array"
+        },
+        "input_schema": {
+          "const": "control_plane_task.v1",
+          "title": "Input Schema",
+          "type": "string"
+        },
+        "output_schema": {
+          "const": "agent_execution.v1",
+          "title": "Output Schema",
+          "type": "string"
+        },
+        "requires_llm": {
+          "const": false,
+          "title": "Requires Llm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "task_types",
+        "evidence_tools",
+        "input_schema",
+        "output_schema",
+        "requires_llm"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "FindingText": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "maxLength": 4096,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "FindingText",
+      "type": "object"
+    },
+    "Identity": {
+      "additionalProperties": false,
+      "properties": {
+        "agent_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$",
+          "title": "Agent Id",
+          "type": "string"
+        },
+        "agent_type": {
+          "enum": [
+            "INVESTIGATION",
+            "THREAT_INTEL",
+            "CORRELATION",
+            "RESPONSE"
+          ],
+          "title": "Agent Type",
+          "type": "string"
+        },
+        "implementation_version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "title": "Implementation Version",
+          "type": "string"
+        },
+        "capability": {
+          "$ref": "#/$defs/Capability"
+        },
+        "permission_profile": {
+          "const": "task_scoped_evidence.v1",
+          "title": "Permission Profile",
+          "type": "string"
+        },
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "schema_version": {
+          "const": "agent_execution.v1",
+          "title": "Schema Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "agent_id",
+        "agent_type",
+        "implementation_version",
+        "capability",
+        "permission_profile",
+        "available",
+        "schema_version"
+      ],
+      "title": "Identity",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "agent_execution.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "agent": {
+      "$ref": "#/$defs/Identity"
+    },
+    "status": {
+      "enum": [
+        "SUCCESS",
+        "PARTIAL_SUCCESS",
+        "FAILED",
+        "TIMED_OUT",
+        "CANCELLED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/FindingText"
+      },
+      "maxItems": 256,
+      "title": "Findings",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 256,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "errors": {
+      "items": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 256,
+      "title": "Errors",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "maxLength": 4096,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 256,
+      "title": "Warnings",
+      "type": "array"
+    },
+    "duration_seconds": {
+      "minimum": 0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "trace_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$",
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "ended_at": {
+      "format": "date-time",
+      "title": "Ended At",
+      "type": "string"
+    },
+    "attempt": {
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "incident_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]{0,127}$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "retry_count": {
+      "minimum": 0,
+      "title": "Retry Count",
+      "type": "integer"
+    },
+    "lease_renewal_failures": {
+      "minimum": 0,
+      "title": "Lease Renewal Failures",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "task_id",
+    "agent",
+    "status",
+    "findings",
+    "evidence_refs",
+    "errors",
+    "warnings",
+    "duration_seconds",
+    "trace_id",
+    "started_at",
+    "ended_at",
+    "attempt",
+    "incident_id",
+    "retry_count",
+    "lease_renewal_failures"
+  ],
+  "title": "ExecutionReceipt",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://intriqo.local/contracts/agents/agent_execution_v1.json"
+}

@@ -1,0 +1,433 @@
+{
+  "$defs": {
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "OBSERVED",
+            "DERIVED",
+            "HYPOTHESIS",
+            "UNSUPPORTED",
+            "UNKNOWN"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "uncertainty": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNKNOWN"
+          ],
+          "title": "Uncertainty",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNASSESSED"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "explanation",
+        "evidence_refs",
+        "uncertainty",
+        "confidence"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "ReasoningOutput": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "reasoning_output.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "summary": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "claims": {
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "maxItems": 32,
+          "title": "Claims",
+          "type": "array"
+        },
+        "uncertainty": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNKNOWN"
+          ],
+          "title": "Uncertainty",
+          "type": "string"
+        },
+        "evidence_sufficiency": {
+          "enum": [
+            "SUFFICIENT",
+            "PARTIAL",
+            "INSUFFICIENT"
+          ],
+          "title": "Evidence Sufficiency",
+          "type": "string"
+        },
+        "missing_evidence": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Missing Evidence",
+          "type": "array"
+        },
+        "contradictions": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "recommendations": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Recommendations",
+          "type": "array"
+        },
+        "tool_proposals": {
+          "items": {
+            "$ref": "#/$defs/ToolProposal"
+          },
+          "maxItems": 4,
+          "title": "Tool Proposals",
+          "type": "array"
+        },
+        "policy_authorization": {
+          "const": "NOT_EVALUATED",
+          "title": "Policy Authorization",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "summary",
+        "claims",
+        "uncertainty",
+        "evidence_sufficiency",
+        "missing_evidence",
+        "contradictions",
+        "recommendations",
+        "tool_proposals",
+        "policy_authorization"
+      ],
+      "title": "ReasoningOutput",
+      "type": "object"
+    },
+    "ToolProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "enum": [
+            "get_event",
+            "get_incident"
+          ],
+          "title": "Tool",
+          "type": "string"
+        },
+        "resource_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "resource_id",
+        "reason"
+      ],
+      "title": "ToolProposal",
+      "type": "object"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "input_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "reasoning_receipt.v1",
+      "default": "reasoning_receipt.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "request_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "trace_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "agent_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Agent Id",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "VALIDATED_PROPOSAL",
+        "INCOMPLETE",
+        "UNAVAILABLE",
+        "REJECTED",
+        "CANCELLED",
+        "TIMED_OUT"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "provider": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Provider"
+    },
+    "model": {
+      "anyOf": [
+        {
+          "maxLength": 256,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Model"
+    },
+    "prompt_version": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Prompt Version"
+    },
+    "output": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ReasoningOutput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "error_category": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error Category"
+    },
+    "excluded_evidence": {
+      "additionalProperties": {
+        "const": "CONTEXT_BUDGET",
+        "type": "string"
+      },
+      "maxProperties": 128,
+      "propertyNames": {
+        "maxLength": 256,
+        "minLength": 1
+      },
+      "title": "Excluded Evidence",
+      "type": "object"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage",
+      "default": {
+        "input_tokens": null,
+        "output_tokens": null
+      }
+    },
+    "duration_seconds": {
+      "minimum": 0,
+      "title": "Duration Seconds",
+      "type": "number"
+    },
+    "retry_count": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Retry Count",
+      "type": "integer"
+    },
+    "estimated_cost_usd": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Estimated Cost Usd"
+    },
+    "context_utilization": {
+      "default": 0,
+      "maximum": 1,
+      "minimum": 0,
+      "title": "Context Utilization",
+      "type": "number"
+    },
+    "schema_valid": {
+      "default": false,
+      "title": "Schema Valid",
+      "type": "boolean"
+    },
+    "evidence_valid": {
+      "default": false,
+      "title": "Evidence Valid",
+      "type": "boolean"
+    },
+    "semantic_valid": {
+      "default": false,
+      "title": "Semantic Valid",
+      "type": "boolean"
+    },
+    "policy_authorization": {
+      "const": "NOT_EVALUATED",
+      "default": "NOT_EVALUATED",
+      "title": "Policy Authorization",
+      "type": "string"
+    }
+  },
+  "required": [
+    "request_id",
+    "task_id",
+    "trace_id",
+    "agent_id",
+    "status",
+    "duration_seconds"
+  ],
+  "title": "ReasoningReceipt",
+  "type": "object"
+}

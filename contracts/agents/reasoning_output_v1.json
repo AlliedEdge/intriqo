@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "Claim": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "OBSERVED",
+            "DERIVED",
+            "HYPOTHESIS",
+            "UNSUPPORTED",
+            "UNKNOWN"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "uncertainty": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNKNOWN"
+          ],
+          "title": "Uncertainty",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNASSESSED"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "explanation",
+        "evidence_refs",
+        "uncertainty",
+        "confidence"
+      ],
+      "title": "Claim",
+      "type": "object"
+    },
+    "ToolProposal": {
+      "additionalProperties": false,
+      "properties": {
+        "tool": {
+          "enum": [
+            "get_event",
+            "get_incident"
+          ],
+          "title": "Tool",
+          "type": "string"
+        },
+        "resource_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Resource Id",
+          "type": "string"
+        },
+        "reason": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool",
+        "resource_id",
+        "reason"
+      ],
+      "title": "ToolProposal",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "reasoning_output.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "summary": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "claims": {
+      "items": {
+        "$ref": "#/$defs/Claim"
+      },
+      "maxItems": 32,
+      "title": "Claims",
+      "type": "array"
+    },
+    "uncertainty": {
+      "enum": [
+        "LOW",
+        "MODERATE",
+        "HIGH",
+        "UNKNOWN"
+      ],
+      "title": "Uncertainty",
+      "type": "string"
+    },
+    "evidence_sufficiency": {
+      "enum": [
+        "SUFFICIENT",
+        "PARTIAL",
+        "INSUFFICIENT"
+      ],
+      "title": "Evidence Sufficiency",
+      "type": "string"
+    },
+    "missing_evidence": {
+      "items": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Missing Evidence",
+      "type": "array"
+    },
+    "contradictions": {
+      "items": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Contradictions",
+      "type": "array"
+    },
+    "recommendations": {
+      "items": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Recommendations",
+      "type": "array"
+    },
+    "tool_proposals": {
+      "items": {
+        "$ref": "#/$defs/ToolProposal"
+      },
+      "maxItems": 4,
+      "title": "Tool Proposals",
+      "type": "array"
+    },
+    "policy_authorization": {
+      "const": "NOT_EVALUATED",
+      "title": "Policy Authorization",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "summary",
+    "claims",
+    "uncertainty",
+    "evidence_sufficiency",
+    "missing_evidence",
+    "contradictions",
+    "recommendations",
+    "tool_proposals",
+    "policy_authorization"
+  ],
+  "title": "ReasoningOutput",
+  "type": "object"
+}

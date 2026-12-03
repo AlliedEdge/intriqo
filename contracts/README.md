@@ -44,3 +44,15 @@ All v1 fields are required and extra fields are rejected. The C++ engine emits
 measurements only at flow retirement; no raw packets cross this boundary. Read
 [`FlowFeatureRecord v1`](../docs/engine/flow-feature-contract.md) for exact units,
 lifecycle, semantic checks beyond JSON Schema, failure policies and versioning.
+
+`agents/agent_execution_v1.json` describes the optional Phase 1 receipt at
+`finding_metadata.execution` (JSON Schema 2020-12, generated from the Control
+Plane `ExecutionReceipt` model). The service additionally validates assignment,
+trace, evidence references, outcome mapping and finding consistency. Agent-side
+immutable contracts project the existing CP task DTO; they do not create a new
+persisted task format. See [Phase 1](../docs/phase-1-agentic-foundation.md).
+
+Phase 2 adds optional, non-authoritative reasoning contracts:
+`agents/reasoning_output_v1.json` and `agents/reasoning_receipt_v1.json`.
+The receipt lives in existing finding metadata; it never changes task or action
+permissions. See [Phase 2 architecture and configuration](../docs/phase-2-shared-reasoning.md).

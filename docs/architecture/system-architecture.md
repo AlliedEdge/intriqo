@@ -4,6 +4,12 @@
 
 ---
 
+## Implemented security boundary (Phase 0.5)
+
+The active path is C++/ML ingestion → FastAPI/PostgreSQL → leased investigation task → existing orchestrator and Investigation Agent → scoped finding → REST dashboard. Server-owned service enrollment separates ingestion from investigation, evidence reads require active task scope, and findings are validated transactionally against task relationships and the v1 evidence contract. PostgreSQL triggers protect append-only audit writes and finding/task relationship integrity.
+
+The multi-specialist, LLM, response execution, Redis and WebSocket components depicted below remain target architecture, not implemented capabilities. Current authority and deployment requirements are documented in [authorization](../security/authorization.md), [evidence integrity](../security/evidence-integrity.md), and the [Phase 0.5 report](../phase-0.5-security-hardening-report.md).
+
 ## Overview
 
 Intriqo is built around four distinct technical layers, each with a clearly scoped responsibility. No layer reaches into another layer's domain.
