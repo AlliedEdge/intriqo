@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 import math
 import os
-import threading
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Any
 
@@ -21,6 +21,7 @@ from intriqo_agents.investigation.evidence import (
     normalize_persisted_incident,
     normalize_related_event,
 )
+from intriqo_agents.orchestrator.lease import LeaseHeartbeat as _LeaseHeartbeat
 from intriqo_agents.state.evidence import (
     MAX_EVIDENCE_REFS,
     Contradiction,
@@ -71,67 +72,6 @@ def _first_present(payload: Mapping[str, Any], names: Sequence[str]) -> tuple[st
     return None
 
 
-class _LeaseHeartbeat:
-    """Bounded lease-renewal worker for one remote task execution."""
-
-    def __init__(
-        self,
-        client: ControlPlaneClient,
-        task_id: str,
-        claim_token: str,
-        interval_seconds: float,
-    ) -> None:
-        self._client = client
-        self._task_id = task_id
-        self._claim_token = claim_token
-        self._interval_seconds = max(interval_seconds, 0.01)
-        self._stop = threading.Event()
-        self._unsafe = threading.Event()
-        self._thread = threading.Thread(
-            target=self._run,
-            name=f"intriqo-lease-{task_id}",
-            daemon=True,
-        )
-
-    @property
-    def unsafe(self) -> bool:
-        return self._unsafe.is_set()
-
-    def start(self) -> None:
-        self._thread.start()
-
-    def stop_and_join(self) -> None:
-        self._stop.set()
-        self._thread.join()
-
-    def _run(self) -> None:
-        while not self._stop.wait(self._interval_seconds):
-            try:
-                renew = getattr(self._client, "renew_task_lease", None)
-                if not callable(renew):
-                    renew = getattr(self._client, "renew_task", None)
-                if not callable(renew):
-                    raise TypeError("Control Plane client has no lease renewal method")
-                renewal = renew(self._task_id, self._claim_token)
-                if not isinstance(renewal, Mapping):
-                    raise TypeError("Control Plane returned a malformed lease renewal")
-                returned_token = renewal.get("claim_token")
-                if returned_token != self._claim_token:
-                    raise RuntimeError("Control Plane did not return the current lease token")
-                if renewal.get("status") != "IN_PROGRESS":
-                    raise RuntimeError("Control Plane did not keep the task in progress")
-            except Exception as exc:  # noqa: BLE001 - ownership loss is fail-closed
-                self._unsafe.set()
-                # Never include request headers or token-bearing exception data
-                # in logs.  The task ID is safe operational context.
-                logger.error(
-                    "Lease renewal failed for task_id='%s' (%s)",
-                    self._task_id,
-                    type(exc).__name__,
-                )
-                return
-
-
 class _LeaseOwnershipLost(RuntimeError):
     """The worker can no longer prove ownership of the persisted task."""
 
@@ -175,6 +115,8 @@ class InvestigationAgent(Agent):
         client: ControlPlaneClient | None = None,
         claim_token: str | None = None,
         heartbeat_interval: float | None = None,
+        *,
+        managed_heartbeat: _LeaseHeartbeat | None = None,
     ) -> AgentResult:
         """Run one claimed persisted task through the Control Plane.
 
@@ -203,8 +145,9 @@ class InvestigationAgent(Agent):
                 return self._replay_persisted_finding(existing[0])
 
             interval = self._resolve_heartbeat_interval(task_payload, heartbeat_interval)
-            heartbeat = _LeaseHeartbeat(cp, task_id, claim_token, interval)
-            heartbeat.start()
+            heartbeat = managed_heartbeat or _LeaseHeartbeat(cp, task_id, claim_token, interval)
+            if managed_heartbeat is None:
+                heartbeat.start()
 
             await_status = UpdateTaskTool(cp, claim_token).execute(
                 {"task_id": task_id, "status": "IN_PROGRESS"}
@@ -245,7 +188,13 @@ class InvestigationAgent(Agent):
             evidence_records: list[EvidenceRecord] = [event_record, incident_record]
             for related_event in related_events:
                 try:
-                    evidence_records.append(normalize_related_event(related_event))
+                    # The primary event may also occur in incident membership.
+                    # Keep its original kind so a repeated snapshot has the same
+                    # v1 hash; changed content still raises an integrity error.
+                    normalize = (normalize_persisted_event
+                                 if related_event.get("event_id") == event_id
+                                 else normalize_related_event)
+                    evidence_records.append(normalize(related_event))
                 except (TypeError, ValueError) as exc:
                     related_gaps.append(
                         self._evidence_gap(
@@ -258,7 +207,8 @@ class InvestigationAgent(Agent):
                             identity={"error": type(exc).__name__},
                         )
                     )
-            evidence_records = list(deduplicate_evidence(evidence_records).evidence)
+            deduplicated = deduplicate_evidence(evidence_records)
+            evidence_records = list(deduplicated.evidence)
             local_event = SecurityEvent(
                 id=event["event_id"], timestamp=datetime.fromisoformat(event["timestamp"].replace("Z", "+00:00")),
                 event_type="PORT_SCAN_DETECTED" if event["event_type"] == "PORT_SCAN" else event["event_type"],
@@ -293,12 +243,16 @@ class InvestigationAgent(Agent):
                     persisted_event=event,
                     persisted_incident=incident,
                 )
+            if deduplicated.duplicate_records:
+                result = replace(result, metadata={**result.metadata,
+                    "duplicate_evidence_receipts": [r.to_dict() for r in deduplicated.duplicate_records]})
             if heartbeat.unsafe:
                 raise _LeaseOwnershipLost()
             # The heartbeat protects the long-running investigation.  Stop it
             # before the terminal write so a renewal racing with completion
             # cannot turn a finished task into an unsafe replay.
-            heartbeat.stop_and_join()
+            if managed_heartbeat is None:
+                heartbeat.stop_and_join()
             if heartbeat.unsafe:
                 raise _LeaseOwnershipLost()
             finding = {
@@ -316,7 +270,9 @@ class InvestigationAgent(Agent):
                 # The event is the authoritative severity even when the
                 # incident or a related event disagrees with it.
                 "severity": event["severity"],
-                "source": "ML" if event["event_type"] == "ML_ANOMALY" else "DETERMINISTIC",
+                "source": ("ML" if event["event_type"] == "ML_ANOMALY" else
+                           "DETERMINISTIC" if event["event_type"] in {"PORT_SCAN", "UDP_SCAN", "SYN_FLOOD"}
+                           else "AGENT"),
                 "provenance": self._finding_provenance(event, result.metadata),
             }
             submitted = SubmitFindingTool(cp, claim_token).execute({"finding": finding})

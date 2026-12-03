@@ -1099,6 +1099,7 @@ class EvidenceDeduplication:
     evidence: tuple[EvidenceRecord, ...]
     input_count: int
     duplicate_count: int
+    duplicate_records: tuple[EvidenceRecord, ...] = field(default_factory=tuple)
 
     def __post_init__(self) -> None:
         evidence = tuple(self.evidence)

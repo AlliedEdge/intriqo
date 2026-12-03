@@ -51,6 +51,7 @@ class FindingCreate(BaseModel):
 
 class FindingResponse(BaseModel):
     finding_id: str
+    evidence_annotations: list[dict[str, Any]] = Field(default_factory=list)
     task_id: str
     agent_name: str
     submitted_by: str | None = None

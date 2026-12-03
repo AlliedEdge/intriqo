@@ -9,6 +9,8 @@ placed directly under an existing finding's ``finding_metadata`` field.
 from __future__ import annotations
 
 import hashlib
+import json
+import logging
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
@@ -249,35 +251,48 @@ def _coerce_record(value: EvidenceRecord | Mapping[str, Any]) -> EvidenceRecord:
     return EvidenceRecord.from_dict(value)
 
 
+class EvidenceIntegrityError(ValueError):
+    """Conflicting snapshots of one stable identity; both records are retained."""
+
+    def __init__(self, first: EvidenceRecord, conflicting: EvidenceRecord):
+        self.records = (first, conflicting)
+        super().__init__(f"Conflicting evidence content for {first.evidence_ref}")
+
+
 def deduplicate_evidence(
     evidence: Iterable[EvidenceRecord | Mapping[str, Any]],
 ) -> EvidenceDeduplication:
-    """Retain the first record for each stable ref/content hash.
+    """Deduplicate identical identity/content pairs, retaining duplicate receipts.
 
-    Both the input and duplicate counts are explicit.  A repeated stable
-    reference or a repeated stable content hash is one duplicate; ordering is
-    deterministic and follows the first occurrence.
+    Different references remain independent provenance. A changed hash under
+    one reference raises EvidenceIntegrityError containing both full records.
     """
 
     records = tuple(_coerce_record(item) for item in evidence)
     if len(records) > MAX_EVIDENCE_REFS:
         raise ValueError(f"evidence exceeds the {MAX_EVIDENCE_REFS}-record limit")
     retained: list[EvidenceRecord] = []
-    seen_refs: set[str] = set()
-    seen_hashes: set[str] = set()
+    seen_refs: dict[str, EvidenceRecord] = {}
     duplicate_count = 0
+    duplicate_records: list[EvidenceRecord] = []
     for record in records:
-        if record.evidence_ref in seen_refs or record.content_hash in seen_hashes:
+        prior = seen_refs.get(record.evidence_ref)
+        if prior is not None:
+            if prior.content_hash != record.content_hash:
+                logging.getLogger("intriqo_agents.security").error(
+                    "%s", json.dumps({"event": "evidence_identity_conflict", "evidence_ref": record.evidence_ref,
+                    "first_hash": prior.content_hash, "conflicting_hash": record.content_hash}))
+                raise EvidenceIntegrityError(prior, record)
             duplicate_count += 1
+            duplicate_records.append(record)
             continue
         retained.append(record)
-        seen_refs.add(record.evidence_ref)
-        if record.content_hash is not None:
-            seen_hashes.add(record.content_hash)
+        seen_refs[record.evidence_ref] = record
     return EvidenceDeduplication(
         evidence=tuple(retained),
         input_count=len(records),
         duplicate_count=duplicate_count,
+        duplicate_records=tuple(duplicate_records),
     )
 
 
@@ -435,6 +450,7 @@ build_grounding = build_grounding_assessment
 
 
 __all__ = [
+    "EvidenceIntegrityError",
     "build_grounding",
     "build_grounding_assessment",
     "deduplicate_evidence",
