@@ -205,3 +205,12 @@ In alignment with Phase 0 / Foundation scope, the following are **deliberately n
 * **Java Backend Integration**: A narrow, file/JSON-contract integration with the Java detection core now exists (Phase 3, see `docs/phase3-integration.md`). Production transports (HTTP/gRPC/Kafka) remain deferred.
 * **Infrastructure**: No Kafka brokers, Redis caches, or PostgreSQL databases are required or integrated at this stage.
 * **Automated Action Execution**: Response actions will require Java Policy Engine validation in future phases.
+
+### Optional shared reasoning
+
+The deterministic investigator can attach validated LLM proposals through a shared
+reasoning engine. It is disabled unless `INTRIQO_LLM_CONFIG` points to an
+operator-owned configuration. See [Phase 2 architecture, provider setup, security
+boundaries and tests](../docs/phase-2-shared-reasoning.md) and
+[`config/reasoning.example.json`](config/reasoning.example.json). Model proposals
+never execute tools or authorize security actions automatically.

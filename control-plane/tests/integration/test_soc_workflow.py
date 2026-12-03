@@ -89,7 +89,7 @@ async def test_trusted_deterministic_event_auto_creates_pending_investigation(
 
     tasks = await client.get(
         f"/api/v1/agent-tasks?event_id={event['event_id']}",
-        headers=trusted_engine_headers,
+        headers=analyst_headers,
     )
     assert tasks.status_code == 200, tasks.text
     assert tasks.json()["total"] == 1

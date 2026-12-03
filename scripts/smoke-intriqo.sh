@@ -116,7 +116,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
     engine_headers = {"Authorization": f"Bearer {engine_token}"}
     operator_headers = {"Authorization": f"Bearer {operator_token}"}
     agent_headers = {"Authorization": f"Bearer {agent_token}"}
-    baseline_ids = {item.get("event_id") for item in all_events(client, engine_headers)}
+    baseline_ids = {item.get("event_id") for item in all_events(client, operator_headers)}
     invocation_started = datetime.now(timezone.utc)
 
     # Run the selected production C++ engine for this smoke invocation.  The
@@ -154,7 +154,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
     event = None
     while time.monotonic() < deadline:
         candidates = [
-            item for item in all_events(client, engine_headers)
+            item for item in all_events(client, operator_headers)
             if item.get("event_id") not in baseline_ids
         ]
         for candidate in candidates:
@@ -164,7 +164,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
                 continue
             if utc_datetime(candidate.get("ingested_at")) < invocation_started:
                 continue
-            event = request(client, "GET", f"/api/v1/events/{candidate['event_id']}", headers=engine_headers)
+            event = request(client, "GET", f"/api/v1/events/{candidate['event_id']}", headers=operator_headers)
             break
         if event is not None:
             break
@@ -189,7 +189,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
     incident_id = incident.get("incident_id")
     if not incident_id or event_id not in incident.get("linked_event_ids", []):
         raise SystemExit("fresh event was not linked to the smoke incident")
-    request(client, "GET", f"/api/v1/incidents/{incident_id}", headers=agent_headers)
+    request(client, "GET", f"/api/v1/incidents/{incident_id}", headers=operator_headers)
     idempotency_key = f"intriqo-smoke-{suffix}"
     task = request(client, "POST", "/api/v1/agent-tasks", headers={**operator_headers, "Idempotency-Key": idempotency_key}, json={
         "task_type": "INVESTIGATION",
@@ -207,12 +207,12 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
     task_after = task
     finding = None
     while time.monotonic() < deadline:
-        task_after = request(client, "GET", f"/api/v1/agent-tasks/{task_id}", headers=agent_headers)
+        task_after = request(client, "GET", f"/api/v1/agent-tasks/{task_id}", headers=operator_headers)
         findings = request(
             client,
             "GET",
             "/api/v1/findings",
-            headers=agent_headers,
+            headers=operator_headers,
             params={"task_id": task_id, "page": 1, "page_size": 10},
         )
         candidates = [
@@ -230,7 +230,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
     if finding.get("status") != "SUCCESS":
         raise SystemExit("agent finding did not report SUCCESS")
 
-    finding = request(client, "GET", f"/api/v1/findings/{finding['finding_id']}", headers=agent_headers)
+    finding = request(client, "GET", f"/api/v1/findings/{finding['finding_id']}", headers=operator_headers)
     if finding.get("task_id") != task_id or finding.get("event_id") != event_id or finding.get("status") != "SUCCESS":
         raise SystemExit("fresh finding retrieval was not linked to the smoke task and event")
 
@@ -258,7 +258,7 @@ with httpx.Client(base_url=base.rstrip("/"), timeout=min(5.0, max(1.0, float(tim
         frontend_root = httpx.get(os.environ["FRONTEND_URL"].rstrip("/") + "/", timeout=5.0)
         dashboard = httpx.get(
             os.environ["FRONTEND_URL"].rstrip("/") + "/api/v1/events",
-            headers=engine_headers,
+            headers=operator_headers,
             timeout=5.0,
         )
     except httpx.HTTPError as exc:

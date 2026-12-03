@@ -1,15 +1,15 @@
 """Unit tests for AgentRegistry and AgentOrchestrator."""
 
-from datetime import datetime, timezone
 import unittest
+from datetime import datetime, timezone
 
-from intriqo_agents.investigation.agent import InvestigationAgent
-from intriqo_agents.core.agent import Agent
 from intriqo_agents.contracts.security_event import SecurityEvent
-from intriqo_agents.state.task import AgentTask
-from intriqo_agents.state.result import AgentResult
-from intriqo_agents.orchestrator.registry import AgentRegistry
+from intriqo_agents.core.agent import Agent
+from intriqo_agents.investigation.agent import InvestigationAgent
 from intriqo_agents.orchestrator.orchestrator import AgentOrchestrator
+from intriqo_agents.orchestrator.registry import AgentRegistry
+from intriqo_agents.state.result import AgentResult
+from intriqo_agents.state.task import AgentTask
 from tests.unit.fixtures import MOCK_PORT_SCAN_EVENT
 
 
@@ -65,23 +65,27 @@ class TestAgentOrchestrator(unittest.TestCase):
     def test_persisted_execution_forwards_claim_token_to_agent(self) -> None:
         calls = []
 
-        class Client:
-            def get_task(self, task_id):
-                return {"task_id": task_id, "task_type": "INVESTIGATION"}
+        from intriqo_agents.orchestrator.session import ScopedSession
+        from tests.unit.test_execution_foundation import Client, task_payload
 
         class RemoteInvestigationAgent(InvestigationAgent):
-            def execute_task(self, task_id, client, claim_token):
+            def execute_task(self, task_id, client, claim_token, *, managed_heartbeat=None):
+                self.assert_heartbeat = managed_heartbeat
                 calls.append((task_id, client, claim_token))
                 return AgentResult.success(task_id, self.name, [], [], 1.0)
 
         agent = RemoteInvestigationAgent()
-        client = Client()
+        client = Client({"task-remote": task_payload("task-remote")})
         result = AgentOrchestrator(AgentRegistry([agent]), client).execute_task(
-            "task-remote", "lease-token"
+            "task-remote", "proof"
         )
 
         self.assertEqual(result.status, "SUCCESS")
-        self.assertEqual(calls, [("task-remote", client, "lease-token")])
+        self.assertEqual(len(calls), 1)
+        self.assertEqual((calls[0][0], calls[0][2]), ("task-remote", "proof"))
+        self.assertIsInstance(calls[0][1], ScopedSession)
+        self.assertIsNotNone(agent.assert_heartbeat)
+        self.assertEqual(client.findings["task-remote"][0]["status"], "SUCCESS")
 
     def test_no_agent_available_returns_failure(self) -> None:
         result = AgentOrchestrator(AgentRegistry()).process_event(MOCK_PORT_SCAN_EVENT)

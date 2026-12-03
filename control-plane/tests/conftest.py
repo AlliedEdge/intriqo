@@ -1,7 +1,7 @@
 """Shared test fixtures.
 
-Integration tests use a real PostgreSQL database (same Docker container as dev).
-TEST_DATABASE_URL env var overrides the default if needed.
+Integration tests require an explicit disposable TEST_DATABASE_URL.
+They never fall back to the development database.
 
 Isolation strategy:
   - A fresh engine + session are created per test (function scope).
@@ -39,14 +39,12 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from intriqo.api.app import create_app
 from intriqo.auth.tokens import create_access_token
+from intriqo.config import get_settings
 from intriqo.db.base import Base
 from intriqo.db.session import get_db
 
 # ── Database URL ──────────────────────────────────────────────────────────────
-TEST_DB_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    "postgresql+asyncpg://intriqo:intriqo_dev@localhost:5432/intriqo",
-)
+TEST_DB_URL = os.environ.get("TEST_DATABASE_URL")
 
 _ENGINE_KWARGS = {
     "echo": False,
@@ -70,6 +68,16 @@ _DELETE_TABLES = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def enroll_test_services(monkeypatch):
+    # Historical fixtures exercise ingestion and work with one identity. Explicit
+    # dual enrollment is test-only; production defaults keep these separate.
+    settings = get_settings()
+    monkeypatch.setattr(settings, "investigation_agent_actors",
+                        ["agent_service", "other_agent_service", "investigation-agent-local"])
+    monkeypatch.setattr(settings, "event_ingestion_actors", ["ids-engine-local", "agent_service"])
+
+
 @pytest_asyncio.fixture
 async def db():
     """Per-test async DB session.
@@ -77,6 +85,8 @@ async def db():
     Schema is created if it doesn't exist. After each test, all rows are
     removed via DELETE so the next test starts with a clean slate.
     """
+    if not TEST_DB_URL:
+        pytest.skip("Explicit disposable TEST_DATABASE_URL required")
     engine = create_async_engine(TEST_DB_URL, **_ENGINE_KWARGS)
 
     async with engine.begin() as conn:
@@ -108,7 +118,7 @@ async def client(db):
     app.dependency_overrides[get_db] = override_get_db
 
     async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
+        transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test"
     ) as c:
         yield c
 
@@ -133,7 +143,7 @@ async def isolated_client_factory(db):
                 raise
 
         app.dependency_overrides[get_db] = override_get_db
-        client = AsyncClient(transport=ASGITransport(app=app), base_url="http://test")
+        client = AsyncClient(transport=ASGITransport(app=app, raise_app_exceptions=False), base_url="http://test")
         resources.append((client, session, engine))
         return client
 

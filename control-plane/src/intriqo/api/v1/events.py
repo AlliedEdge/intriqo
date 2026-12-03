@@ -13,6 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth import agent_scope
 from intriqo.auth.dependencies import AgentUser
 from intriqo.db.session import get_db
 from intriqo.repositories.events import EventRepository
@@ -63,6 +64,8 @@ async def create_event(
     db: AsyncSession = Depends(get_db),
 ) -> SecurityEventResponse:
     """Ingest a SecurityEvent emitted by the C++ IDS engine."""
+    if user.role == "AGENT":
+        agent_scope.require_ingester(user.username)
     try:
         event = await ingest_event(db, payload, actor=user.username, actor_role=user.role)
     except DuplicateEventError as e:
@@ -88,6 +91,8 @@ async def list_events(
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> PaginatedResponse[SecurityEventResponse]:
     """List SecurityEvents with optional filters and pagination."""
+    if user.role == "AGENT":
+        agent_scope.deny(user.username, "list_events")
     repo = EventRepository(db)
     events, total = await repo.list(
         severity=severity,
@@ -115,6 +120,8 @@ async def get_event(
     db: AsyncSession = Depends(get_db),
 ) -> SecurityEventResponse:
     """Retrieve one SecurityEvent by ID."""
+    if user.role == "AGENT":
+        await agent_scope.require_event_read(db, user.username, event_id)
     repo = EventRepository(db)
     event = await repo.get_by_id(event_id)
     if event is None:
@@ -127,4 +134,9 @@ async def get_event(
                 }
             },
         )
-    return _to_response(event)
+    response = _to_response(event)
+    if user.role == "AGENT":
+        response.linked_task_ids = []
+        response.linked_finding_ids = []
+        response.linked_incident_ids = []
+    return response

@@ -98,6 +98,7 @@ class AgentTaskRepository:
             update(AgentTask)
             .where(
                 AgentTask.task_id == task_id,
+                AgentTask.task_type == "INVESTIGATION",
                 AgentTask.status.in_(("PENDING", "IN_PROGRESS")),
                 available_claim,
             )
@@ -129,10 +130,14 @@ class AgentTaskRepository:
         task_type: str | None = None,
         event_id: str | None = None,
         incident_id: str | None = None,
+        visible_to: str | None = None,
         page: int = 1,
         page_size: int = 50,
     ) -> tuple[list[AgentTask], int]:
         query = select(AgentTask)
+        if visible_to is not None:
+            from intriqo.auth.agent_scope import task_visibility
+            query = query.where(task_visibility(visible_to))
         if status:
             query = query.where(AgentTask.status == status)
         if priority:

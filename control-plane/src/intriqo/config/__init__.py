@@ -90,12 +90,14 @@ class Settings(BaseSettings):
     # ── Agents ───────────────────────────────────────────────────────────────
     agent_service_url: str = "http://localhost:8001"
     agent_task_lease_seconds: int = 300
+    investigation_agent_actors: list[str] = ["investigation-agent-local"]
+    event_ingestion_actors: list[str] = ["ids-engine-local"]
 
     # ── Deterministic investigation dispatch ─────────────────────────────────
     # Only explicitly trusted event-ingestion identities may cause a
     # deterministic correlation to enqueue an investigation task. The local
-    # engine identity is the safe default; other AGENT identities remain able
-    # to ingest events without gaining an indirect task-creation capability.
+    # engine identity is the safe default. Ingestion enrollment and automatic
+    # task dispatch are independent checks; workers receive neither by default.
     auto_create_investigation_tasks: bool = True
     trusted_event_ingestion_actors: list[str] = ["ids-engine-local"]
 

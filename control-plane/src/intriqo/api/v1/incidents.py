@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth import agent_scope
 from intriqo.auth.dependencies import AgentUser, AnalystUser
 from intriqo.db.models.security_event import SecurityEvent
 from intriqo.db.session import get_db
@@ -135,6 +136,8 @@ async def get_incident(
     user: AgentUser,
     db: AsyncSession = Depends(get_db),
 ) -> IncidentResponse:
+    if user.role == "AGENT":
+        await agent_scope.require_incident_read(db, user.username, incident_id)
     repo = IncidentRepository(db)
     incident = await repo.get_by_id(incident_id)
     if incident is None:
@@ -148,7 +151,13 @@ async def get_incident(
             },
         )
     await _hydrate_event_links(db, incident)
-    return _to_response(incident)
+    response = _to_response(incident)
+    if user.role == "AGENT":
+        response.linked_task_ids = []
+        response.linked_finding_ids = []
+        response.task_count = 0
+        response.finding_count = 0
+    return response
 
 
 @router.patch("/{incident_id}", response_model=IncidentResponse)

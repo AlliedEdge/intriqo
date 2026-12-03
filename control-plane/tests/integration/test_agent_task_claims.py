@@ -536,8 +536,10 @@ async def test_legacy_null_submitter_retry_is_explicit_and_does_not_infer_identi
     terminal_retry = await _finding(
         client, task_id, agent_headers, agent_name="legacy-worker"
     )
-    assert terminal_retry.status_code == 201
-    assert terminal_retry.json()["finding_id"] == "legacy-finding"
+    # A terminal legacy row has no authenticated submitter. The label alone
+    # must not authorize a token-free read by an arbitrary enrolled worker.
+    assert terminal_retry.status_code == 409
+    assert terminal_retry.json()["error"]["code"] == "TASK_NOT_OWNED"
 
 
 @pytest.mark.asyncio

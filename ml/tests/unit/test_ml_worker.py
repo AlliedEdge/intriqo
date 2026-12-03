@@ -153,8 +153,10 @@ def test_malformed_inference_and_minimal_event(tmp_path: Path) -> None:
         "timestamp",
         "source_address",
         "destination_address",
+        "description",
         "details",
     }
+    assert isinstance(event["description"], str) and event["description"].strip()
     assert "src_port" not in json.dumps(event)
 
     with DecisionLedger(tmp_path / "failed.sqlite", 10) as ledger:

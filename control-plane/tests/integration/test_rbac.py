@@ -32,7 +32,6 @@ import pytest
 
 from tests.conftest import SAMPLE_EVENT_PAYLOAD
 
-
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _event_payload(event_id: str | None = None) -> dict[str, Any]:
@@ -68,10 +67,10 @@ class TestEventsAuthorization:
         assert resp.status_code == 401
 
     @pytest.mark.asyncio
-    async def test_all_roles_can_list_events(self, client, admin_headers, analyst_headers, agent_headers):
+    async def test_only_humans_can_list_all_events(self, client, admin_headers, analyst_headers, agent_headers):
         for headers in (admin_headers, analyst_headers, agent_headers):
             resp = await client.get("/api/v1/events", headers=headers)
-            assert resp.status_code == 200, f"Failed for headers: {headers}"
+            assert resp.status_code == (403 if headers == agent_headers else 200)
 
     @pytest.mark.asyncio
     async def test_unauthenticated_cannot_list_events(self, client):
@@ -140,7 +139,7 @@ class TestIncidentsAuthorization:
         assert resp.json()["error"]["code"] == "FORBIDDEN"
 
     @pytest.mark.asyncio
-    async def test_all_roles_can_read_individual_incident(self, client, analyst_headers, admin_headers, agent_headers):
+    async def test_incident_read_requires_human_or_task_scope(self, client, analyst_headers, admin_headers, agent_headers):
         create_resp = await client.post(
             "/api/v1/incidents",
             json={"title": "Readable Inc", "description": "d", "severity": "LOW"},
@@ -149,7 +148,7 @@ class TestIncidentsAuthorization:
         incident_id = create_resp.json()["incident_id"]
         for headers in (admin_headers, analyst_headers, agent_headers):
             resp = await client.get(f"/api/v1/incidents/{incident_id}", headers=headers)
-            assert resp.status_code == 200, f"Failed for headers: {headers}"
+            assert resp.status_code == (403 if headers == agent_headers else 200)
 
     @pytest.mark.asyncio
     async def test_unauthenticated_cannot_access_incidents(self, client):
@@ -194,7 +193,7 @@ class TestAgentTasksAuthorization:
     async def test_all_roles_can_list_tasks(self, client, admin_headers, analyst_headers, agent_headers):
         for headers in (admin_headers, analyst_headers, agent_headers):
             resp = await client.get("/api/v1/agent-tasks", headers=headers)
-            assert resp.status_code == 200, f"Failed for headers: {headers}"
+            assert resp.status_code == 200
 
     @pytest.mark.asyncio
     async def test_agent_updates_task_status_after_claim(self, client, analyst_headers, agent_headers):
@@ -280,10 +279,10 @@ class TestFindingsAuthorization:
         assert resp.status_code == 201
 
     @pytest.mark.asyncio
-    async def test_all_roles_can_list_findings(self, client, admin_headers, analyst_headers, agent_headers):
+    async def test_only_humans_can_list_all_findings(self, client, admin_headers, analyst_headers, agent_headers):
         for headers in (admin_headers, analyst_headers, agent_headers):
             resp = await client.get("/api/v1/findings", headers=headers)
-            assert resp.status_code == 200, f"Failed for headers: {headers}"
+            assert resp.status_code == (403 if headers == agent_headers else 200)
 
     @pytest.mark.asyncio
     async def test_unauthenticated_cannot_access_findings(self, client):

@@ -93,7 +93,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             self._json(200, {"status": "ready"})
             return
         if path in {"/api/v1/events", "/api/v1/events/"}:
-            if not self._require("engine-token"):
+            if not self._require("operator-token"):
                 return
             with state.lock:
                 events = list(state.events)
@@ -112,7 +112,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             })
             return
         if path.startswith("/api/v1/events/"):
-            if not self._require("engine-token"):
+            if not self._require("operator-token"):
                 return
             event_id = path.rsplit("/", 1)[-1]
             with state.lock:
@@ -120,7 +120,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             self._json(200 if event else 404, event or {"detail": "not found"})
             return
         if path.startswith("/api/v1/incidents/"):
-            if not self._require("agent-token"):
+            if not self._require("operator-token"):
                 return
             incident_id = path.rsplit("/", 1)[-1]
             event_id = next(iter(state.tasks.values()), {}).get("event_id")
@@ -130,7 +130,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             })
             return
         if path.startswith("/api/v1/agent-tasks/"):
-            if not self._require("agent-token"):
+            if not self._require("operator-token"):
                 return
             task_id = path.rsplit("/", 1)[-1]
             with state.lock:
@@ -138,7 +138,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             self._json(200 if task else 404, task or {"detail": "not found"})
             return
         if path in {"/api/v1/findings", "/api/v1/findings/"}:
-            if not self._require("agent-token"):
+            if not self._require("operator-token"):
                 return
             task_id = query.get("task_id", [None])[0]
             with state.lock:
@@ -152,7 +152,7 @@ class SmokeHandler(BaseHTTPRequestHandler):
             })
             return
         if path.startswith("/api/v1/findings/"):
-            if not self._require("agent-token"):
+            if not self._require("operator-token"):
                 return
             finding_id = path.rsplit("/", 1)[-1]
             with state.lock:

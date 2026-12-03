@@ -116,10 +116,10 @@ fi
 if intriqo_bool "${INTRIQO_AGENTS_ENABLED:-true}"; then
     if [[ -n "${INTRIQO_AGENT_TASK_ID:-}" ]]; then
         echo "Starting one-shot agent task..."
-        AGENT_CMD=("$INTRIQO_PYTHON" -m intriqo_agents.orchestrator.main --task-id "$INTRIQO_AGENT_TASK_ID")
+        AGENT_CMD=("$INTRIQO_PYTHON" "$INTRIQO_ROOT_DIR/scripts/run-agent.py" --task-id "$INTRIQO_AGENT_TASK_ID")
     else
         echo "Starting agent poller..."
-        AGENT_CMD=("$INTRIQO_PYTHON" -m intriqo_agents.orchestrator.main --poll --poll-interval "${INTRIQO_AGENT_POLL_INTERVAL:-2}")
+        AGENT_CMD=("$INTRIQO_PYTHON" "$INTRIQO_ROOT_DIR/scripts/run-agent.py" --poll --poll-interval "${INTRIQO_AGENT_POLL_INTERVAL:-2}")
     fi
     intriqo_start_process agents "$AGENTS_LOG" "${AGENT_CMD[@]}" >/dev/null
 fi

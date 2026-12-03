@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth import agent_scope
 from intriqo.auth.dependencies import AgentUser
 from intriqo.db.session import get_db
 from intriqo.repositories.findings import FindingRepository
@@ -21,12 +22,26 @@ from intriqo.services.agent_task_service import (
     TaskOverrideRequiredError,
     submit_finding,
 )
+from intriqo.services.finding_integrity import FindingIntegrityError
 
 router = APIRouter(prefix="/findings")
 
 
 def _to_response(finding) -> FindingResponse:
+    evidence = []
+    annotations = []
+    for index, item in enumerate(finding.evidence or []):
+        record = dict(item)
+        if "evidence_ref" in record:
+            # Explicit adapter for historical server-augmented v1 records.
+            # Preserve all removed annotations separately, never weaken parser rules.
+            annotation = {key: record.pop(key) for key in
+                          ("source", "severity", "event_id", "incident_id") if key in record}
+            if annotation:
+                annotations.append({"index": index, "fields": annotation})
+        evidence.append(record)
     return FindingResponse(
+        evidence_annotations=annotations,
         finding_id=finding.finding_id,
         task_id=finding.task_id,
         agent_name=finding.agent_name,
@@ -39,7 +54,7 @@ def _to_response(finding) -> FindingResponse:
         incident_id=finding.incident_id,
         summary=finding.summary,
         findings=finding.finding_list or [],
-        evidence=finding.evidence or [],
+        evidence=evidence,
         finding_metadata=finding.finding_metadata or {},
         provenance=finding.provenance or {},
         error=finding.error,
@@ -90,6 +105,9 @@ async def submit(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"error": {"code": "OVERRIDE_REQUIRED", "message": str(e)}},
         )
+    except FindingIntegrityError as e:
+        raise HTTPException(status_code=409, detail={"error": {
+            "code": "FINDING_INTEGRITY_ERROR", "message": str(e)}})
     except FindingConflictError as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -108,6 +126,10 @@ async def list_findings(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> PaginatedResponse[FindingResponse]:
+    if user.role == "AGENT":
+        if not task_id:
+            agent_scope.deny(user.username, "list_findings")
+        await agent_scope.require_task_read(db, user.username, task_id)
     repo = FindingRepository(db)
     findings, total = await repo.list(
         status=status_filter,
@@ -143,4 +165,6 @@ async def get_finding(
                 }
             },
         )
+    if user.role == "AGENT":
+        await agent_scope.require_task_read(db, user.username, finding.task_id)
     return _to_response(finding)
