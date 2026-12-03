@@ -8,7 +8,10 @@ executes commands.
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any, cast
 
 import httpx
@@ -32,6 +35,7 @@ class ControlPlaneClient:
 
     def __init__(self, base_url: str | None = None, token: str | None = None,
                  *, timeout: float = 10.0, transport: httpx.BaseTransport | None = None) -> None:
+        self._read_deadline = ContextVar("control_plane_read_deadline", default=None)
         self.base_url = (base_url or os.environ.get("INTRIQO_CONTROL_PLANE_URL", "http://127.0.0.1:8000")).rstrip("/")
         self.token = token or os.environ.get("INTRIQO_AGENT_TOKEN") or os.environ.get("INTRIQO_CONTROL_PLANE_TOKEN")
         if not self.token:
@@ -52,11 +56,30 @@ class ControlPlaneClient:
     def __exit__(self, *_: object) -> None:
         self.close()
 
+    @contextmanager
+    def read_budget(self, seconds: float):
+        """Thread-local cooperative deadline; never changes heartbeat transport limits."""
+        deadline = time.monotonic() + seconds
+        prior = self._read_deadline.get()
+        token = self._read_deadline.set(min(prior, deadline) if prior is not None else deadline)
+        try:
+            yield
+        finally:
+            self._read_deadline.reset(token)
+
     def _request(self, method: str, path: str, **kwargs: Any) -> dict[str, Any]:
+        deadline = self._read_deadline.get() if method == "GET" else None
+        if deadline is not None:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ControlPlaneError("Control Plane read budget exhausted")
+            kwargs["timeout"] = remaining
         try:
             response = self._client.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise ControlPlaneError(f"Control Plane unavailable: {exc}") from exc
+        if deadline is not None and time.monotonic() > deadline:
+            raise ControlPlaneError("Control Plane read budget exhausted")
         if response.status_code == 404:
             raise ControlPlaneNotFound(f"Control Plane resource not found: {path}", status_code=404, body=response.text)
         if response.status_code >= 400:

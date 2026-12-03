@@ -21,6 +21,7 @@ from intriqo_agents.control_plane.client import (
 from intriqo_agents.investigation.agent import InvestigationAgent
 from intriqo_agents.orchestrator.orchestrator import AgentOrchestrator
 from intriqo_agents.orchestrator.registry import AgentRegistry
+from intriqo_agents.reasoning.runtime import configured_reasoning
 
 RECOVERABLE_TASK_STATUSES = frozenset({"PENDING", "IN_PROGRESS"})
 
@@ -82,9 +83,14 @@ def run_task(task_id: str) -> int:
         if claim is None:
             return 1
         registry = AgentRegistry([InvestigationAgent()])
-        result = AgentOrchestrator(registry, client).execute_task(
-            task_id, claim["claim_token"],
-        )
+        orchestrator = AgentOrchestrator(registry, client)
+        reasoning = configured_reasoning(registry)
+        orchestrator.reasoning = reasoning
+        try:
+            result = orchestrator.execute_task(task_id, claim["claim_token"])
+        finally:
+            if reasoning is not None:
+                reasoning.close()
     print(json.dumps(result.to_dict(), indent=2))
     return 0 if result.status in {"SUCCESS", "INCONCLUSIVE"} else 1
 
@@ -123,6 +129,9 @@ def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> in
     processed = 0
     tasks = client.list_tasks(task_type="INVESTIGATION")
     for task in tasks:
+        cancellation = getattr(orchestrator, "cancellation", None)
+        if cancellation is not None and cancellation.is_set():
+            break
         if (
             task.get("task_type") != "INVESTIGATION"
             or task.get("status") not in RECOVERABLE_TASK_STATUSES
@@ -161,6 +170,7 @@ def run_polling(
     stop = stop_event if stop_event is not None else threading.Event()
     logger = logging.getLogger("intriqo.agents.poller")
     previous_handlers: dict[int, Any] = {}
+    orchestrator = None
 
     def request_stop(signum: int, _frame: Any) -> None:
         logger.info("Received %s; stopping agent poller", signal.Signals(signum).name)
@@ -174,6 +184,8 @@ def run_polling(
         with factory() as client:
             registry = AgentRegistry([InvestigationAgent()])
             orchestrator = AgentOrchestrator(registry, client)
+            orchestrator.cancellation = stop
+            orchestrator.reasoning = configured_reasoning(registry)
             while not stop.is_set():
                 try:
                     poll_once(client, orchestrator)
@@ -181,6 +193,8 @@ def run_polling(
                     logger.error("Agent poll failed: %s", exc)
                 stop.wait(poll_interval)
     finally:
+        if orchestrator is not None and orchestrator.reasoning is not None:
+            orchestrator.reasoning.close()
         for signal_number, previous in previous_handlers.items():
             signal.signal(signal_number, previous)
     return 0
