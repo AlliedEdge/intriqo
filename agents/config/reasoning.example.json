@@ -1,0 +1,83 @@
+{
+  "schema_version": "reasoning_config.v1",
+  "providers": [
+    {
+      "provider_id": "local",
+      "kind": "ollama",
+      "base_url": "http://127.0.0.1:11434"
+    },
+    {
+      "provider_id": "hosted",
+      "kind": "openai",
+      "base_url": "https://api.openai.com/v1",
+      "credential_env": "INTRIQO_LLM_OPENAI_API_KEY"
+    }
+  ],
+  "models": [
+    {
+      "name": "local-review",
+      "provider": "local",
+      "model_id": "REPLACE_WITH_INSTALLED_MODEL",
+      "location": "local",
+      "enabled": false
+    },
+    {
+      "name": "hosted-review",
+      "provider": "hosted",
+      "model_id": "REPLACE_WITH_PINNED_MODEL",
+      "location": "hosted",
+      "enabled": false
+    }
+  ],
+  "profiles": [
+    {
+      "agent_type": "INVESTIGATION",
+      "agent_ids": [],
+      "models": [],
+      "prompt_version": "1.0.0",
+      "enabled": false,
+      "allow_hosted": false,
+      "required_capabilities": [
+        "structured_json",
+        "evidence_reasoning"
+      ]
+    },
+    {
+      "agent_type": "THREAT_INTEL",
+      "agent_ids": [],
+      "models": [],
+      "prompt_version": "1.0.0",
+      "enabled": false,
+      "allow_hosted": false,
+      "required_capabilities": [
+        "structured_json",
+        "evidence_reasoning"
+      ]
+    },
+    {
+      "agent_type": "CORRELATION",
+      "agent_ids": [],
+      "models": [],
+      "prompt_version": "1.0.0",
+      "enabled": false,
+      "allow_hosted": false,
+      "required_capabilities": [
+        "structured_json",
+        "evidence_reasoning"
+      ]
+    },
+    {
+      "agent_type": "RESPONSE",
+      "agent_ids": [],
+      "models": [],
+      "prompt_version": "1.0.0",
+      "enabled": false,
+      "allow_hosted": false,
+      "required_capabilities": [
+        "structured_json",
+        "evidence_reasoning"
+      ]
+    }
+  ],
+  "max_attempts": 2
+}
