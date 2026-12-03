@@ -47,10 +47,14 @@ def _extract_user(
             detail={"error": {"code": "INVALID_TOKEN", "message": "Token is invalid or expired"}},
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if (not isinstance(payload.get("sub"), str) or not payload["sub"].strip()
+            or payload.get("role") not in {"ADMIN", "ANALYST", "AGENT"}):
+        raise HTTPException(status_code=401, detail={"error": {
+            "code": "INVALID_TOKEN", "message": "Token identity and role are required"}})
     return CurrentUser(
         user_id=payload.get("user_id", ""),
         username=payload["sub"],
-        role=payload.get("role", "ANALYST"),
+        role=payload["role"],
     )
 
 

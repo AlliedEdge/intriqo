@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth.agent_scope import require_worker
 from intriqo.config import get_settings
 from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.finding import Finding
@@ -20,6 +21,7 @@ from intriqo.repositories.findings import FindingRepository
 from intriqo.schemas.agent_tasks import AgentTaskCreate
 from intriqo.schemas.findings import FindingCreate
 from intriqo.services import audit_service
+from intriqo.services.finding_integrity import validate_finding_scope, validate_replay
 
 logger = logging.getLogger("intriqo.services.agent_task")
 
@@ -109,6 +111,9 @@ def _require_active_claim(
     claim_token: str | None,
 ) -> None:
     """Require identity, an unexpired lease, and possession of its token."""
+    require_worker(actor)
+    if task.task_type != "INVESTIGATION":
+        raise TaskNotOwnedError(task.task_id)
     if task.claimed_by != actor:
         raise TaskNotOwnedError(task.task_id)
     if task.claim_expires_at is None or task.claim_expires_at <= datetime.now(timezone.utc):
@@ -128,6 +133,7 @@ async def claim_task(
     claim_token: str | None = None,
 ) -> AgentTask:
     """Atomically claim a pending or in-progress task for one lease period."""
+    require_worker(identity)
     repo = AgentTaskRepository(db)
     task = await repo.claim(
         task_id,
@@ -143,6 +149,8 @@ async def claim_task(
         current = await repo.get_by_id(task_id)
         if current is None:
             raise AgentTaskNotFoundError(task_id)
+        if current.task_type != "INVESTIGATION":
+            raise TaskNotClaimableError(task_id, current.status)
         if current.status not in {"PENDING", "IN_PROGRESS"}:
             raise TaskNotClaimableError(task_id, current.status)
         if (
@@ -415,14 +423,11 @@ async def _create_finding(
     now = datetime.now(timezone.utc)
 
     event = None
-    event_id = payload.event_id or task.event_id
+    event_id = task.event_id
     event_repo = EventRepository(db)
     if event_id:
         event = await event_repo.get_by_id(event_id)
-    incident_id = payload.incident_id or task.incident_id
-    if incident_id is None and event_id:
-        linked_incidents, _ = await event_repo.related_ids(event_id)
-        incident_id = linked_incidents[0] if linked_incidents else None
+    incident_id = task.incident_id
     event_type = event.event_type if event is not None else None
     source = payload.source
     if source is None:
@@ -436,6 +441,7 @@ async def _create_finding(
     provenance.update(
         {
             "schema_version": "finding_provenance.v1",
+            "evidence_schema_version": "investigation_evidence.v1" if all("evidence_ref" in r for r in payload.evidence) else "legacy_unverified",
             "source": source,
             "event_id": event_id,
             "incident_id": incident_id,
@@ -457,10 +463,12 @@ async def _create_finding(
     structured_evidence = []
     for item in payload.evidence:
         record = dict(item)
-        record.setdefault("source", source)
-        record.setdefault("severity", severity)
-        record.setdefault("event_id", event_id)
-        record.setdefault("incident_id", incident_id)
+        if "evidence_ref" not in record:
+            # Legacy unversioned observations keep their historical enrichment.
+            record.setdefault("source", source)
+            record.setdefault("severity", severity)
+            record.setdefault("event_id", event_id)
+            record.setdefault("incident_id", incident_id)
         structured_evidence.append(record)
 
     finding = Finding(
@@ -545,6 +553,14 @@ async def _create_finding(
         resource_type="finding",
         resource_id=finding.finding_id,
         extra={
+            "reasoning": {key: payload.finding_metadata["reasoning"].get(key)
+                          for key in ("schema_version", "request_id", "trace_id", "status", "provider",
+                                      "model", "prompt_version", "duration_seconds", "usage",
+                                      "retry_count", "error_category", "estimated_cost_usd")}
+            if "reasoning" in payload.finding_metadata else None,
+            "execution": {key: payload.finding_metadata["execution"][key]
+                          for key in ("schema_version", "trace_id", "status", "duration_seconds", "attempt")}
+            if "execution" in payload.finding_metadata else None,
             "task_id": finding.task_id,
             "agent_name": finding.agent_name,
             "submitted_by": finding.submitted_by,
@@ -588,6 +604,9 @@ async def submit_finding(
     if task is None:
         raise AgentTaskNotFoundError(payload.task_id)
 
+    if actor_role == "AGENT":
+        require_worker(actor)
+    await validate_finding_scope(db, task, payload, actor)
     finding_repo = FindingRepository(db)
     is_override = actor_role in {"ADMIN", "ANALYST"} and override
     if actor_role == "AGENT":
@@ -597,24 +616,23 @@ async def submit_finding(
                 raise FindingConflictError(payload.task_id, payload.agent_name)
             if task.status in {"PENDING", "IN_PROGRESS"}:
                 _require_active_claim(task, actor, claim_token)
+            validate_replay(existing, payload, actor)
             # Idempotent retry compatibility: once terminal, this is a read of
             # the already accepted result, not a new mutation, so no audit row
             # is emitted and no lease is required.
             return existing
 
         # A legacy row has no authenticated submitter to match.  Preserve the
-        # old (task, agent_name) idempotency contract as a read-only retry, but
-        # require the current lease while the task is still mutable.  Once the
-        # task is terminal there is no lease to prove; returning the already
-        # stored legacy row is safe because it performs no mutation and does
-        # not treat agent_name as an authorization identity.
+        # old (task, agent_name) replay only with a current lease. A terminal
+        # NULL-submitter row cannot prove caller identity; humans can retrieve
+        # it or explicitly override. A label alone never grants access.
         existing_by_agent = await finding_repo.get_by_task_agent(
             payload.task_id, payload.agent_name
         )
         if existing_by_agent is not None:
             if existing_by_agent.submitted_by is None:
-                if task.status in {"PENDING", "IN_PROGRESS"}:
-                    _require_active_claim(task, actor, claim_token)
+                _require_active_claim(task, actor, claim_token)
+                validate_replay(existing_by_agent, payload, actor)
                 return existing_by_agent
             raise FindingConflictError(payload.task_id, payload.agent_name)
 
@@ -626,6 +644,7 @@ async def submit_finding(
         if existing is not None:
             if existing.agent_name != payload.agent_name:
                 raise FindingConflictError(payload.task_id, payload.agent_name)
+            validate_replay(existing, payload, actor)
             # Repeated overrides are auditable even though they are idempotent.
             async with db.begin_nested():
                 await audit_service.record_required(
@@ -647,8 +666,7 @@ async def submit_finding(
         raise TaskOverrideRequiredError("finding submissions")
 
     # Human overrides may explicitly replay a legacy row.  Agent legacy rows
-    # were handled above so their mutable-task path proves an active claim and
-    # their terminal-task path is read-only.  The partial unique index leaves
+    # were handled above and always require an active claim. The partial unique index leaves
     # NULL-submitter rows out of authenticated uniqueness checks.
     existing_by_agent = await finding_repo.get_by_task_agent(
         payload.task_id, payload.agent_name
@@ -656,6 +674,7 @@ async def submit_finding(
     if existing_by_agent is not None:
         if existing_by_agent.submitted_by is None:
             if is_override:
+                validate_replay(existing_by_agent, payload, actor)
                 async with db.begin_nested():
                     await audit_service.record_required(
                         db,
@@ -700,6 +719,6 @@ async def submit_finding(
         task,
         task_repo,
         finding_repo,
-        audit_required=False,
+        audit_required=True,
         legacy_retry_allowed=actor_role == "AGENT",
     )

@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth import agent_scope
 from intriqo.auth.dependencies import AgentOnlyUser, AgentUser, AnalystUser
 from intriqo.db.session import get_db
 from intriqo.repositories.agent_tasks import AgentTaskRepository
@@ -55,6 +56,19 @@ def _to_response(task) -> AgentTaskResponse:
     )
 
 
+def _queue_response(task, user):
+    response = _to_response(task)
+    if user.role == "AGENT":
+        # Discovery is not an evidence read, even for a task this worker can claim.
+        response.description = "Investigation available"
+        response.context = {}
+        response.idempotency_key = None
+        response.event_id = None
+        response.incident_id = None
+        response.finding_ids = []
+    return response
+
+
 def _to_claim_response(task) -> AgentTaskClaimResponse:
     response = _to_response(task)
     return AgentTaskClaimResponse(
@@ -94,8 +108,11 @@ async def list_tasks(
     page: Annotated[int, Query(ge=1)] = 1,
     page_size: Annotated[int, Query(ge=1, le=500)] = 50,
 ) -> PaginatedResponse[AgentTaskResponse]:
+    if user.role == "AGENT":
+        agent_scope.require_worker(user.username)
     repo = AgentTaskRepository(db)
     tasks, total = await repo.list(
+        visible_to=user.username if user.role == "AGENT" else None,
         status=status_filter,
         priority=priority,
         task_type=task_type,
@@ -105,7 +122,7 @@ async def list_tasks(
         page_size=page_size,
     )
     return PaginatedResponse(
-        items=[_to_response(t) for t in tasks],
+        items=[_queue_response(t, user) for t in tasks],
         total=total,
         page=page,
         page_size=page_size,
@@ -131,6 +148,8 @@ async def get_task(
                 }
             },
         )
+    if user.role == "AGENT":
+        await agent_scope.require_task_read(db, user.username, task_id)
     return _to_response(task)
 
 

@@ -1,9 +1,8 @@
 """Audit service — single point for writing audit records.
 
 All important control-plane actions go through this service.
-Normal audit failures are logged but do NOT abort the primary operation.
-Security-sensitive override mutations use ``record_required`` so an audit
-failure aborts their surrounding transaction.
+Audit failure aborts the surrounding transaction. The record alias preserves
+existing callers while applying the same fail-closed rule as record_required.
 """
 
 from __future__ import annotations
@@ -55,26 +54,9 @@ async def record(
     detail: str | None = None,
     extra: dict[str, Any] | None = None,
 ) -> None:
-    """Append one audit record. Swallows exceptions so the caller never fails due to audit."""
-    try:
-        repo = AuditLogRepository(db)
-        log = AuditLog(
-            id=str(uuid.uuid4()),
-            actor=actor,
-            action=action,
-            resource_type=resource_type,
-            resource_id=resource_id,
-            outcome=outcome,
-            detail=detail,
-            extra=extra or {},
-            created_at=datetime.now(timezone.utc),
-        )
-        await repo.create(log)
-    except Exception:
-        logger.exception(
-            "Failed to write audit record: actor=%s action=%s resource=%s/%s",
-            actor, action, resource_type, resource_id,
-        )
+    """Append transactionally; audit failure aborts the protected operation."""
+    await record_required(db, actor=actor, action=action, resource_type=resource_type,
+                          resource_id=resource_id, outcome=outcome, detail=detail, extra=extra)
 
 
 async def record_required(

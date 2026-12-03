@@ -1,0 +1,16 @@
+-- Run once as the migration owner in the intended database, then provision a
+-- separate LOGIN member of this NOLOGIN role through your secret manager.
+-- Never give the runtime login membership of the migration owner/superuser.
+-- No passwords are stored here; historical ownership is unchanged.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'intriqo_runtime') THEN
+        CREATE ROLE intriqo_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+    END IF;
+END $$;
+GRANT USAGE ON SCHEMA public TO intriqo_runtime;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    users, auth_tokens, security_events, incidents, incident_events, agent_tasks, findings
+    TO intriqo_runtime;
+GRANT SELECT, INSERT ON audit_logs TO intriqo_runtime;
+REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM intriqo_runtime;
+-- Do not add blanket default privileges for future tables. Review each addition.

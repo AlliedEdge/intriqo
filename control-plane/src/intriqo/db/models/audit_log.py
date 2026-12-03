@@ -42,7 +42,7 @@ class AuditLog(Base):
     resource_type: Mapped[str] = mapped_column(
         String(64), nullable=False, index=True
     )  # e.g. security_event, incident, agent_task, finding
-    resource_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    resource_id: Mapped[str] = mapped_column(String(256), nullable=False, index=True)
 
     # ── WHAT WAS THE RESULT ───────────────────────────────────────────────────
     outcome: Mapped[str] = mapped_column(
