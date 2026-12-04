@@ -780,3 +780,72 @@ async def review(db, user, approval_id, request=None):
     )
     await db.flush()
     return {**approval_view(row), "review_recorded": True}
+
+
+async def finding_policy_history(db, user, finding_id, *, page=1, page_size=25):
+    """Bounded history discovery; records are historical, never execution tokens."""
+    finding = await db.get(Finding, finding_id)
+    if finding is None:
+        error(404)
+    if user.role == "AGENT":
+        if finding.submitted_by != user.username or "RESPONSE" not in worker_task_types(
+            user.username
+        ):
+            error()
+    else:
+        await human(db, user)
+    from sqlalchemy import func
+
+    total = await db.scalar(
+        select(func.count())
+        .select_from(PolicyDecisionRow)
+        .where(PolicyDecisionRow.finding_id == finding_id)
+    )
+    rows = (
+        await db.scalars(
+            select(PolicyDecisionRow)
+            .where(PolicyDecisionRow.finding_id == finding_id)
+            .order_by(PolicyDecisionRow.created_at.desc(), PolicyDecisionRow.decision_id)
+            .offset((page - 1) * page_size)
+            .limit(page_size)
+        )
+    ).all()
+    return {
+        "items": [row.record for row in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "has_next": page * page_size < total,
+        "historical_only": True,
+    }
+
+
+async def evaluate_finding(db, user, finding_id):
+    # Discover persisted actions on the server; never trust a browser-generated hash.
+    await finding_policy_history(db, user, finding_id, page_size=1)
+    finding = await db.get(Finding, finding_id)
+    reports = [
+        r["attributes"]
+        for r in finding.evidence
+        if r.get("attributes", {}).get("schema_version") == "response_report.v1"
+    ]
+    if len(reports) != 1:
+        error(409)
+    from intriqo.policy.contracts import EvaluationRequest
+
+    results = []
+    for action in reports[0]["actions"]:
+        results.append(
+            await evaluate_request(
+                db,
+                user,
+                EvaluationRequest(
+                    finding_id=finding_id,
+                    task_id=finding.task_id,
+                    incident_id=finding.incident_id,
+                    action_request_id=action["action_request_id"],
+                    action_request_hash=digest(action),
+                ),
+            )
+        )
+    return {"items": results, "execution_permitted": False}

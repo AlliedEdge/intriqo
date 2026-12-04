@@ -90,7 +90,7 @@ class Settings(BaseSettings):
     # ── Agents ───────────────────────────────────────────────────────────────
     agent_service_url: str = "http://localhost:8001"
     agent_task_lease_seconds: int = 300
-    policy_evaluate_on_submission: bool = False
+    policy_evaluate_on_submission: bool = True
     response_agent_actors: list[str] = []
     correlation_agent_actors: list[str] = []
     threat_intel_agent_actors: list[str] = []

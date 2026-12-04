@@ -1,6 +1,6 @@
 """Minimal authenticated policy surface. No action execution routes."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from intriqo.auth.dependencies import AdminUser, AgentUser, AnalystUser
@@ -94,3 +94,21 @@ async def review(
     approval_id: str, payload: ReviewRequest, user: AnalystUser, db: AsyncSession = Depends(get_db)
 ):
     return await persist(db, service.review(db, user, approval_id, payload))
+
+
+@router.get("/findings/{finding_id}/decisions")
+async def finding_decisions(
+    finding_id: str,
+    user: AgentUser,
+    db: AsyncSession = Depends(get_db),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(25, ge=1, le=100),
+):
+    return await service.finding_policy_history(
+        db, user, finding_id, page=page, page_size=page_size
+    )
+
+
+@router.post("/findings/{finding_id}/evaluate", status_code=201)
+async def evaluate_finding(finding_id: str, user: AgentUser, db: AsyncSession = Depends(get_db)):
+    return await persist(db, service.evaluate_finding(db, user, finding_id))
