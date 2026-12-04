@@ -1,0 +1,507 @@
+{
+  "$defs": {
+    "ActionRequest": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "action_request.v2",
+          "default": "action_request.v2",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "action_request_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Action Request Id",
+          "type": "string"
+        },
+        "task_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Task Id",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "action_type": {
+          "enum": [
+            "REVIEW_INCIDENT",
+            "PRESERVE_EVIDENCE",
+            "INCREASE_MONITORING",
+            "NOTIFY_ANALYST",
+            "BLOCK_IP",
+            "RESTRICT_CONNECTION",
+            "TEMPORARY_NETWORK_RULE",
+            "RATE_LIMIT_SOURCE",
+            "ISOLATE_HOST",
+            "INVESTIGATE_ENDPOINT",
+            "REVIEW_CREDENTIALS",
+            "ESCALATE_SEVERITY",
+            "WATCHLIST_INDICATOR",
+            "ADDITIONAL_LOGGING"
+          ],
+          "title": "Action Type",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/Target"
+        },
+        "justification": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Justification",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "assessment_ref": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Assessment Ref",
+          "type": "string"
+        },
+        "expected_security_benefit": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Expected Security Benefit",
+          "type": "string"
+        },
+        "operational_impact": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Operational Impact",
+          "type": "string"
+        },
+        "security_risk": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNKNOWN"
+          ],
+          "title": "Security Risk",
+          "type": "string"
+        },
+        "operational_risk": {
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH",
+            "UNKNOWN"
+          ],
+          "title": "Operational Risk",
+          "type": "string"
+        },
+        "reversibility": {
+          "enum": [
+            "REVERSIBLE",
+            "PARTIAL",
+            "UNKNOWN"
+          ],
+          "title": "Reversibility",
+          "type": "string"
+        },
+        "rollback_instructions": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Rollback Instructions",
+          "type": "string"
+        },
+        "rollback_obstacles": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Rollback Obstacles",
+          "type": "string"
+        },
+        "verification": {
+          "items": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 1,
+          "title": "Verification",
+          "type": "array"
+        },
+        "required_permissions": {
+          "items": {
+            "enum": [
+              "ANALYST_REVIEW",
+              "NETWORK_ADMIN",
+              "ENDPOINT_ADMIN"
+            ],
+            "type": "string"
+          },
+          "maxItems": 3,
+          "minItems": 1,
+          "title": "Required Permissions",
+          "type": "array"
+        },
+        "human_approval_required": {
+          "const": true,
+          "default": true,
+          "title": "Human Approval Required",
+          "type": "boolean"
+        },
+        "policy_authorization": {
+          "const": "NOT_EVALUATED",
+          "default": "NOT_EVALUATED",
+          "title": "Policy Authorization",
+          "type": "string"
+        },
+        "execution_support": {
+          "const": "UNSUPPORTED",
+          "default": "UNSUPPORTED",
+          "title": "Execution Support",
+          "type": "string"
+        },
+        "recommendation_status": {
+          "enum": [
+            "INFORMATIONAL",
+            "RECOMMENDATION",
+            "REQUIRES_APPROVAL",
+            "NOT_RECOMMENDED"
+          ],
+          "title": "Recommendation Status",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "expires_at": {
+          "title": "Expires At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_request_id",
+        "task_id",
+        "incident_id",
+        "action_type",
+        "target",
+        "justification",
+        "evidence_refs",
+        "assessment_ref",
+        "expected_security_benefit",
+        "operational_impact",
+        "security_risk",
+        "operational_risk",
+        "reversibility",
+        "rollback_instructions",
+        "rollback_obstacles",
+        "verification",
+        "required_permissions",
+        "recommendation_status",
+        "created_at",
+        "expires_at"
+      ],
+      "title": "ActionRequest",
+      "type": "object"
+    },
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "CONFIRMED_MALICIOUS",
+            "SUSPECTED_MALICIOUS",
+            "ANOMALOUS_UNCONFIRMED",
+            "BENIGN_OR_AUTHORIZED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL",
+            "UNKNOWN"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "evidence_sufficiency": {
+          "enum": [
+            "PARTIAL",
+            "INSUFFICIENT"
+          ],
+          "title": "Evidence Sufficiency",
+          "type": "string"
+        },
+        "affected_entities": {
+          "items": {
+            "$ref": "#/$defs/Target"
+          },
+          "maxItems": 16,
+          "title": "Affected Entities",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "rationale": {
+          "maxLength": 2048,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "gaps": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Gaps",
+          "type": "array"
+        },
+        "contradictions": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "available_specialists": {
+          "items": {
+            "enum": [
+              "INVESTIGATION",
+              "THREAT_INTEL",
+              "CORRELATION",
+              "RESPONSE"
+            ],
+            "type": "string"
+          },
+          "maxItems": 4,
+          "title": "Available Specialists",
+          "type": "array"
+        },
+        "investigation_support": {
+          "enum": [
+            "DETECTION_REVIEWED",
+            "INCOMPLETE",
+            "UNAVAILABLE"
+          ],
+          "title": "Investigation Support",
+          "type": "string"
+        },
+        "intelligence_quality": {
+          "enum": [
+            "CURRENT_REVIEWED_ADVERSE",
+            "HISTORICAL_OR_UNVERIFIED",
+            "CONFLICTING",
+            "NO_ADVERSE_OBSERVATION",
+            "UNAVAILABLE"
+          ],
+          "title": "Intelligence Quality",
+          "type": "string"
+        },
+        "correlation_support": {
+          "enum": [
+            "RELATED_OBSERVATIONS",
+            "WEAK_OR_INSUFFICIENT",
+            "UNAVAILABLE"
+          ],
+          "title": "Correlation Support",
+          "type": "string"
+        },
+        "operational_context": {
+          "const": "UNVERIFIED",
+          "default": "UNVERIFIED",
+          "title": "Operational Context",
+          "type": "string"
+        },
+        "threat_confidence": {
+          "const": "UNASSESSED_NOT_PROBABILITY",
+          "default": "UNASSESSED_NOT_PROBABILITY",
+          "title": "Threat Confidence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "classification",
+        "severity",
+        "evidence_sufficiency",
+        "affected_entities",
+        "evidence_refs",
+        "rationale",
+        "gaps",
+        "contradictions",
+        "available_specialists",
+        "investigation_support",
+        "intelligence_quality",
+        "correlation_support"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "enum": [
+            "INCIDENT",
+            "IP"
+          ],
+          "title": "Entity",
+          "type": "string"
+        },
+        "identifier": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "identifier",
+        "evidence_refs"
+      ],
+      "title": "Target",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "response_report.v1",
+      "default": "response_report.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "catalogue_version": {
+      "const": "response_catalogue.v1",
+      "default": "response_catalogue.v1",
+      "title": "Catalogue Version",
+      "type": "string"
+    },
+    "assessment": {
+      "$ref": "#/$defs/Assessment"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionRequest"
+      },
+      "maxItems": 6,
+      "title": "Actions",
+      "type": "array"
+    },
+    "catalogue": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "maxItems": 16,
+      "title": "Catalogue",
+      "type": "array"
+    },
+    "strategy": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Strategy",
+      "type": "string"
+    },
+    "context_gaps": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Context Gaps",
+      "type": "array"
+    },
+    "reasoning_mode": {
+      "enum": [
+        "NOT_PERFORMED_DISABLED",
+        "REQUESTED_SHARED_ENGINE"
+      ],
+      "title": "Reasoning Mode",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "policy_authorization": {
+      "const": "NOT_EVALUATED",
+      "default": "NOT_EVALUATED",
+      "title": "Policy Authorization",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "incident_id",
+    "assessment",
+    "actions",
+    "catalogue",
+    "strategy",
+    "context_gaps",
+    "reasoning_mode",
+    "created_at"
+  ],
+  "title": "Report",
+  "type": "object"
+}
