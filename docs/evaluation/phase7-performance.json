@@ -1,0 +1,208 @@
+{
+  "scope": "synthetic in-process resolver and existing parsed-packet pipeline microbenchmark; excludes DB/network/LLM/capture",
+  "policy": {
+    "samples": 1000,
+    "median_ms": 0.17954350005311426,
+    "p95_ms": 0.9104050000132702
+  },
+  "pipeline": [
+    {
+      "packets": 100000.0,
+      "elapsed_seconds": 0.0251915,
+      "packets_per_second": 3969590.0,
+      "active_flows": 1000.0
+    },
+    {
+      "packets": 100000.0,
+      "elapsed_seconds": 0.0371607,
+      "packets_per_second": 2691020.0,
+      "active_flows": 1000.0
+    },
+    {
+      "packets": 100000.0,
+      "elapsed_seconds": 0.0374369,
+      "packets_per_second": 2671160.0,
+      "active_flows": 1000.0
+    },
+    {
+      "packets": 100000.0,
+      "elapsed_seconds": 0.028583,
+      "packets_per_second": 3498580.0,
+      "active_flows": 1000.0
+    },
+    {
+      "packets": 100000.0,
+      "elapsed_seconds": 0.0259921,
+      "packets_per_second": 3847320.0,
+      "active_flows": 1000.0
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "scan",
+      "cpp_process_seconds": [
+        0.004646758000035334
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.2908554219998223,
+        "THREAT_INTEL": 0.2712457929997072,
+        "CORRELATION": 0.4376574510001774,
+        "RESPONSE": 2.241432030999931
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "syn",
+      "cpp_process_seconds": [
+        0.004187518999970052
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.26814495999997234,
+        "THREAT_INTEL": 0.2470165609997821,
+        "CORRELATION": 0.550658072999795,
+        "RESPONSE": 2.1958084459997735
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "multi",
+      "cpp_process_seconds": [
+        0.005924425000102929,
+        0.005492234000030294
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.527681047000442,
+        "THREAT_INTEL": 0.38003385599995454,
+        "CORRELATION": 0.5444230289999723,
+        "RESPONSE": 2.6230634429998645
+      },
+      "events": 2,
+      "decisions": 5
+    },
+    {
+      "scenario": "insufficient",
+      "cpp_process_seconds": [
+        0.006432942999708757
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.25494871399996555,
+        "THREAT_INTEL": 0.23234891899983268,
+        "CORRELATION": 0.468113300999903,
+        "RESPONSE": 2.364688424000178
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "scan",
+      "cpp_process_seconds": [
+        0.005760994999945979
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.292703020999852,
+        "THREAT_INTEL": 0.27131320599983155,
+        "CORRELATION": 0.4603817100000924,
+        "RESPONSE": 2.3729629350000323
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "syn",
+      "cpp_process_seconds": [
+        0.004576942999847233
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.31984552699987034,
+        "THREAT_INTEL": 0.270732038999995,
+        "CORRELATION": 0.5573438819997136,
+        "RESPONSE": 2.123176261000026
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "multi",
+      "cpp_process_seconds": [
+        0.00577257799977815,
+        0.006708066999635776
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.32733656200025507,
+        "THREAT_INTEL": 0.3299483670002701,
+        "CORRELATION": 0.5311759090000123,
+        "RESPONSE": 2.1278992269999435
+      },
+      "events": 2,
+      "decisions": 5
+    },
+    {
+      "scenario": "insufficient",
+      "cpp_process_seconds": [
+        0.004735582000193972
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.3192783569998028,
+        "THREAT_INTEL": 0.25384958399990865,
+        "CORRELATION": 0.371671224000238,
+        "RESPONSE": 3.2096255269998437
+      },
+      "events": 1,
+      "decisions": 5
+    },
+    {
+      "scenario": "ml",
+      "cpp_process_seconds": [
+        2.089515809000204
+      ],
+      "stage_seconds": {
+        "INVESTIGATION": 0.4789572559998305,
+        "THREAT_INTEL": 0.27189355900009105,
+        "CORRELATION": 0.7471357449999232,
+        "RESPONSE": 2.5786906409998664
+      },
+      "events": 1,
+      "decisions": 4
+    }
+  ],
+  "anomaly_worker": {
+    "abandoned_drops": 0,
+    "anomalies": 1,
+    "decisions_duplicate": 0,
+    "decisions_reserved": 1,
+    "delivered": 0,
+    "delivery_duplicates": 0,
+    "delivery_failures": 0,
+    "delivery_mode": "output_only",
+    "detector_state": "READY",
+    "dropped_input_partial": 0,
+    "dropped_malformed": 0,
+    "dropped_oversize": 0,
+    "dropped_queue_overflow": 0,
+    "dropped_records": 0,
+    "dropped_shutdown": 0,
+    "inference_count": 1,
+    "inference_errors": 0,
+    "inference_seconds": 0.04052515700004733,
+    "inference_seconds_max": 0.04052515700004733,
+    "inference_seconds_mean": 0.04052515700004733,
+    "ledger_capacity_drops": 0,
+    "ledger_failures": 0,
+    "lines_read": 1,
+    "load_seconds": 0.06484916900035387,
+    "output_failures": 0,
+    "queue_depth": 0,
+    "queue_overflows": 0,
+    "queue_peak": 1,
+    "rejected": 0,
+    "status": "stopped",
+    "validated": 1
+  },
+  "notes": [
+    "Scenario ml process duration is worker startup/inference, not C++ duration despite the shared cpp_process_seconds field.",
+    "Scenario stage durations include API/DB task setup and response policy evaluation.",
+    "No real network packets were transmitted."
+  ]
+}
