@@ -1,0 +1,148 @@
+{
+  "$defs": {
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "indicator_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Indicator Id",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "MALICIOUS",
+            "SUSPICIOUS",
+            "BENIGN",
+            "UNKNOWN",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "evidence_strength": {
+          "enum": [
+            "CORROBORATED",
+            "LIMITED",
+            "NONE",
+            "CONFLICTING"
+          ],
+          "title": "Evidence Strength",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "contradictions": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Gaps",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "indicator_id",
+        "classification",
+        "evidence_strength",
+        "rationale",
+        "evidence_refs"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "threat_intelligence_report.v1",
+      "default": "threat_intelligence_report.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "indicator_count": {
+      "maximum": 12,
+      "minimum": 0,
+      "title": "Indicator Count",
+      "type": "integer"
+    },
+    "intelligence_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 60,
+      "title": "Intelligence Refs",
+      "type": "array"
+    },
+    "assessments": {
+      "items": {
+        "$ref": "#/$defs/Assessment"
+      },
+      "maxItems": 12,
+      "title": "Assessments",
+      "type": "array"
+    },
+    "gaps": {
+      "items": {
+        "maxLength": 1024,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Gaps",
+      "type": "array"
+    },
+    "reasoning_mode": {
+      "enum": [
+        "NOT_PERFORMED_DISABLED",
+        "REQUESTED_SHARED_ENGINE"
+      ],
+      "title": "Reasoning Mode",
+      "type": "string"
+    },
+    "confidence_interpretation": {
+      "const": "UNASSESSED_NOT_PROBABILITY",
+      "default": "UNASSESSED_NOT_PROBABILITY",
+      "title": "Confidence Interpretation",
+      "type": "string"
+    }
+  },
+  "required": [
+    "indicator_count",
+    "intelligence_refs",
+    "assessments",
+    "gaps",
+    "reasoning_mode"
+  ],
+  "title": "IntelligenceReport",
+  "type": "object"
+}

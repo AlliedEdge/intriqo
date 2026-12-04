@@ -63,7 +63,7 @@ def validate_schema(value, schema, root=None):
         return
     supported = {"type", "anyOf", "enum", "const", "required", "properties",
                  "additionalProperties", "propertyNames", "maxItems", "minItems", "maxProperties",
-                 "items", "maxLength", "minLength", "pattern", "format", "minimum", "maximum"}
+                 "items", "maxLength", "minLength", "pattern", "format", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}
     if set(schema) - supported:
         raise ValueError("Unsupported evidence schema keyword")
     if "anyOf" in schema:
@@ -114,6 +114,8 @@ def validate_schema(value, schema, root=None):
         if schema.get("format") == "date-time":
             datetime.fromisoformat(value.replace("Z", "+00:00"))
     elif type(value) in (int, float):
+        if ("exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]) or ("exclusiveMaximum" in schema and value >= schema["exclusiveMaximum"]):
+            raise ValueError("Evidence number outside exclusive bound")
         if not math.isfinite(value) or not schema.get("minimum", value) <= value <= schema.get("maximum", value):
             raise ValueError("Evidence number out of bounds")
 

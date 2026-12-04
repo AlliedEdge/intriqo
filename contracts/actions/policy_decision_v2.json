@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "Evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "enum": [
+            "ALLOW",
+            "DENY",
+            "HUMAN_APPROVAL"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Reasons",
+          "type": "array"
+        },
+        "rule_results": {
+          "items": {
+            "$ref": "#/$defs/RuleResult"
+          },
+          "maxItems": 64,
+          "title": "Rule Results",
+          "type": "array"
+        },
+        "approval_required": {
+          "title": "Approval Required",
+          "type": "boolean"
+        },
+        "reviewer_role": {
+          "enum": [
+            "ADMIN",
+            "ANALYST"
+          ],
+          "title": "Reviewer Role",
+          "type": "string"
+        },
+        "execution_permitted": {
+          "const": false,
+          "default": false,
+          "title": "Execution Permitted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "decision",
+        "reasons",
+        "rule_results",
+        "approval_required",
+        "reviewer_role"
+      ],
+      "title": "Evaluation",
+      "type": "object"
+    },
+    "RuleResult": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "effect": {
+          "enum": [
+            "ALLOW",
+            "DENY",
+            "HUMAN_APPROVAL"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        },
+        "reasons": {
+          "items": {
+            "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Reasons",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rule_id",
+        "effect",
+        "passed",
+        "reasons"
+      ],
+      "title": "RuleResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "policy_decision.v2",
+      "default": "policy_decision.v2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "decision_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "finding_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "action_request_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Action Request Id",
+      "type": "string"
+    },
+    "action_request_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Action Request Hash",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "agent_identity": {
+      "maxLength": 128,
+      "title": "Agent Identity",
+      "type": "string"
+    },
+    "policy_id": {
+      "maxLength": 128,
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "maxLength": 128,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "policy_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Policy Hash",
+      "type": "string"
+    },
+    "policy_generation": {
+      "minimum": 0,
+      "title": "Policy Generation",
+      "type": "integer"
+    },
+    "context_hash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Context Hash",
+      "type": "string"
+    },
+    "evaluated_at": {
+      "title": "Evaluated At",
+      "type": "string"
+    },
+    "valid_until": {
+      "title": "Valid Until",
+      "type": "string"
+    },
+    "result": {
+      "$ref": "#/$defs/Evaluation"
+    },
+    "approval_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Approval Id"
+    },
+    "reviewer_reference": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reviewer Reference"
+    },
+    "audit_reference": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Audit Reference",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision_id",
+    "finding_id",
+    "action_request_id",
+    "action_request_hash",
+    "task_id",
+    "incident_id",
+    "agent_identity",
+    "policy_id",
+    "policy_version",
+    "policy_hash",
+    "policy_generation",
+    "context_hash",
+    "evaluated_at",
+    "valid_until",
+    "result",
+    "approval_id",
+    "reviewer_reference",
+    "audit_reference"
+  ],
+  "title": "DecisionRecord",
+  "type": "object"
+}

@@ -1,0 +1,258 @@
+{
+  "$defs": {
+    "Target": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "enum": [
+            "INCIDENT",
+            "IP"
+          ],
+          "title": "Entity",
+          "type": "string"
+        },
+        "identifier": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Identifier",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entity",
+        "identifier",
+        "evidence_refs"
+      ],
+      "title": "Target",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "action_request.v2",
+      "default": "action_request.v2",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "action_request_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Action Request Id",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "action_type": {
+      "enum": [
+        "REVIEW_INCIDENT",
+        "PRESERVE_EVIDENCE",
+        "INCREASE_MONITORING",
+        "NOTIFY_ANALYST",
+        "BLOCK_IP",
+        "RESTRICT_CONNECTION",
+        "TEMPORARY_NETWORK_RULE",
+        "RATE_LIMIT_SOURCE",
+        "ISOLATE_HOST",
+        "INVESTIGATE_ENDPOINT",
+        "REVIEW_CREDENTIALS",
+        "ESCALATE_SEVERITY",
+        "WATCHLIST_INDICATOR",
+        "ADDITIONAL_LOGGING"
+      ],
+      "title": "Action Type",
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/Target"
+    },
+    "justification": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Justification",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "assessment_ref": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Assessment Ref",
+      "type": "string"
+    },
+    "expected_security_benefit": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Expected Security Benefit",
+      "type": "string"
+    },
+    "operational_impact": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Operational Impact",
+      "type": "string"
+    },
+    "security_risk": {
+      "enum": [
+        "LOW",
+        "MODERATE",
+        "HIGH",
+        "UNKNOWN"
+      ],
+      "title": "Security Risk",
+      "type": "string"
+    },
+    "operational_risk": {
+      "enum": [
+        "LOW",
+        "MODERATE",
+        "HIGH",
+        "UNKNOWN"
+      ],
+      "title": "Operational Risk",
+      "type": "string"
+    },
+    "reversibility": {
+      "enum": [
+        "REVERSIBLE",
+        "PARTIAL",
+        "UNKNOWN"
+      ],
+      "title": "Reversibility",
+      "type": "string"
+    },
+    "rollback_instructions": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Rollback Instructions",
+      "type": "string"
+    },
+    "rollback_obstacles": {
+      "maxLength": 2048,
+      "minLength": 1,
+      "title": "Rollback Obstacles",
+      "type": "string"
+    },
+    "verification": {
+      "items": {
+        "maxLength": 2048,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Verification",
+      "type": "array"
+    },
+    "required_permissions": {
+      "items": {
+        "enum": [
+          "ANALYST_REVIEW",
+          "NETWORK_ADMIN",
+          "ENDPOINT_ADMIN"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Required Permissions",
+      "type": "array"
+    },
+    "human_approval_required": {
+      "const": true,
+      "default": true,
+      "title": "Human Approval Required",
+      "type": "boolean"
+    },
+    "policy_authorization": {
+      "const": "NOT_EVALUATED",
+      "default": "NOT_EVALUATED",
+      "title": "Policy Authorization",
+      "type": "string"
+    },
+    "execution_support": {
+      "const": "UNSUPPORTED",
+      "default": "UNSUPPORTED",
+      "title": "Execution Support",
+      "type": "string"
+    },
+    "recommendation_status": {
+      "enum": [
+        "INFORMATIONAL",
+        "RECOMMENDATION",
+        "REQUIRES_APPROVAL",
+        "NOT_RECOMMENDED"
+      ],
+      "title": "Recommendation Status",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "expires_at": {
+      "title": "Expires At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "action_request_id",
+    "task_id",
+    "incident_id",
+    "action_type",
+    "target",
+    "justification",
+    "evidence_refs",
+    "assessment_ref",
+    "expected_security_benefit",
+    "operational_impact",
+    "security_risk",
+    "operational_risk",
+    "reversibility",
+    "rollback_instructions",
+    "rollback_obstacles",
+    "verification",
+    "required_permissions",
+    "recommendation_status",
+    "created_at",
+    "expires_at"
+  ],
+  "title": "ActionRequest",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://intriqo.dev/contracts/actions/action_request_v2.json"
+}

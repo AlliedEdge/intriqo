@@ -1,0 +1,189 @@
+{
+  "$defs": {
+    "Rule": {
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "actions": {
+          "items": {
+            "enum": [
+              "REVIEW_INCIDENT",
+              "PRESERVE_EVIDENCE",
+              "INCREASE_MONITORING",
+              "NOTIFY_ANALYST",
+              "BLOCK_IP",
+              "RESTRICT_CONNECTION",
+              "TEMPORARY_NETWORK_RULE",
+              "RATE_LIMIT_SOURCE",
+              "ISOLATE_HOST",
+              "INVESTIGATE_ENDPOINT",
+              "REVIEW_CREDENTIALS",
+              "ESCALATE_SEVERITY",
+              "WATCHLIST_INDICATOR",
+              "ADDITIONAL_LOGGING"
+            ],
+            "type": "string"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "title": "Actions",
+          "type": "array"
+        },
+        "effect": {
+          "enum": [
+            "ALLOW",
+            "DENY",
+            "HUMAN_APPROVAL"
+          ],
+          "title": "Effect",
+          "type": "string"
+        },
+        "max_operational_risk": {
+          "default": "LOW",
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH"
+          ],
+          "title": "Max Operational Risk",
+          "type": "string"
+        },
+        "max_security_risk": {
+          "default": "LOW",
+          "enum": [
+            "LOW",
+            "MODERATE",
+            "HIGH"
+          ],
+          "title": "Max Security Risk",
+          "type": "string"
+        },
+        "min_evidence_refs": {
+          "default": 1,
+          "maximum": 64,
+          "minimum": 1,
+          "title": "Min Evidence Refs",
+          "type": "integer"
+        },
+        "required_evidence_kinds": {
+          "items": {
+            "enum": [
+              "EVENT",
+              "INCIDENT",
+              "RELATED_EVENT",
+              "TOOL_RESULT",
+              "OBSERVATION"
+            ],
+            "type": "string"
+          },
+          "maxItems": 5,
+          "title": "Required Evidence Kinds",
+          "type": "array"
+        },
+        "require_reversible": {
+          "default": true,
+          "title": "Require Reversible",
+          "type": "boolean"
+        },
+        "require_corroboration": {
+          "default": true,
+          "title": "Require Corroboration",
+          "type": "boolean"
+        },
+        "max_evidence_age_seconds": {
+          "default": 300,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Max Evidence Age Seconds",
+          "type": "integer"
+        },
+        "reviewer_role": {
+          "default": "ADMIN",
+          "enum": [
+            "ADMIN",
+            "ANALYST"
+          ],
+          "title": "Reviewer Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "actions",
+        "effect"
+      ],
+      "title": "Rule",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "security_policy.v1",
+      "default": "security_policy.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "policy_id": {
+      "const": "response-security",
+      "default": "response-security",
+      "title": "Policy Id",
+      "type": "string"
+    },
+    "version": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Version",
+      "type": "string"
+    },
+    "valid_from": {
+      "title": "Valid From",
+      "type": "string"
+    },
+    "valid_until": {
+      "title": "Valid Until",
+      "type": "string"
+    },
+    "approval_ttl_seconds": {
+      "default": 300,
+      "maximum": 3600,
+      "minimum": 1,
+      "title": "Approval Ttl Seconds",
+      "type": "integer"
+    },
+    "blocked_targets": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 128,
+      "title": "Blocked Targets",
+      "type": "array"
+    },
+    "rules": {
+      "items": {
+        "$ref": "#/$defs/Rule"
+      },
+      "maxItems": 64,
+      "minItems": 1,
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "required": [
+    "version",
+    "valid_from",
+    "valid_until",
+    "rules"
+  ],
+  "title": "Policy",
+  "type": "object"
+}

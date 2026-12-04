@@ -23,6 +23,29 @@ Tool = Literal[
     "submit_finding",
     "update_task_status",
     "renew_task_lease",
+    "get_correlation_context",
+        "get_response_context", "response_assess",
+    "cor_timeline",
+    "cor_windows",
+    "cor_entities",
+    "cor_indicators",
+    "cor_behaviors",
+    "cor_relationships",
+    "cor_findings",
+    "cor_refs",
+    "cor_deduplicate",
+    "cor_consistency",
+    "ti_validate",
+    "ti_normalize",
+    "ti_extract",
+    "ti_local_lookup",
+    "ti_enrich",
+    "ti_history",
+    "ti_reliability",
+    "ti_freshness",
+    "ti_attack",
+    "ti_deduplicate",
+
 ]
 
 
@@ -32,7 +55,7 @@ class StrictModel(BaseModel):
 
 class Capability(StrictModel):
     task_types: list[AgentType] = Field(min_length=1, max_length=4)
-    evidence_tools: list[Tool] = Field(max_length=8)
+    evidence_tools: list[Tool] = Field(max_length=29)
     input_schema: Literal["control_plane_task.v1"]
     output_schema: Version
     requires_llm: Literal[False]

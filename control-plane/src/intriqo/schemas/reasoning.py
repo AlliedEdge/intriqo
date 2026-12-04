@@ -65,6 +65,8 @@ def validate_reasoning_receipt(task, payload):
                 and claim["confidence"] not in {"LOW", "UNASSESSED"}
             ):
                 raise ValueError("Invalid reasoning citation")
+        if output.get("action_requests") and task.task_type != "RESPONSE":
+            raise ValueError("Actions require response specialist")
         allowed_events = set([task.event_id])
         for proposal in output["tool_proposals"]:
             if (

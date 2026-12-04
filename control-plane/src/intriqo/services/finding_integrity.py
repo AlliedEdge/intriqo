@@ -11,6 +11,9 @@ from intriqo.repositories.events import EventRepository
 from intriqo.schemas.evidence import validate_evidence
 from intriqo.schemas.execution import validate_execution_receipt
 from intriqo.schemas.reasoning import validate_reasoning_receipt
+from intriqo.schemas.threat_intelligence import validate_intelligence
+from intriqo.schemas.correlation import validate_correlation
+from intriqo.services.correlation_context import validate_finding_projections
 
 logger = logging.getLogger("intriqo.security")
 
@@ -19,7 +22,7 @@ class FindingIntegrityError(ValueError):
     pass
 
 
-async def validate_finding_scope(db, task, payload, actor):
+async def validate_finding_scope(db, task, payload, actor, *, evaluation_time=None):
     try:
         if payload.event_id is not None and payload.event_id != task.event_id:
             raise ValueError("Finding event does not match assigned task")
@@ -36,6 +39,13 @@ async def validate_finding_scope(db, task, payload, actor):
         if task.incident_id:
             allowed_refs.add(f"ev:v1:cp:incident:{task.incident_id}")
         validate_evidence(payload.evidence, payload.finding_metadata.get("grounding"))
+        projection_refs = await validate_finding_projections(db, task, payload.evidence, allowed_events)
+        validate_intelligence(task, payload)
+        validate_correlation(task, payload)
+        from intriqo.services.response_context import validate_projections
+        from intriqo.schemas.response import validate_response
+        projection_refs |= await validate_projections(db, task, payload.evidence, allowed_events)
+        await validate_response(db, task, payload, evaluation_time=evaluation_time)
         validate_execution_receipt(task, payload)
         validate_reasoning_receipt(task, payload)
 
@@ -57,13 +67,23 @@ async def validate_finding_scope(db, task, payload, actor):
             elif isinstance(node, list):
                 for value in node:
                     scope(value)
-        scope(payload.evidence)
+        for record in payload.evidence:
+            if record.get("evidence_ref") not in projection_refs:
+                scope(record)
         scope(payload.provenance)
         for record in payload.evidence:
             ref = record.get("evidence_ref", "")
             attrs = record.get("attributes", {})
             if ref.startswith("ev:v1:cp:event:"):
                 event_id = ref.removeprefix("ev:v1:cp:event:")
+                if task.task_type in {"CORRELATION", "RESPONSE"}:
+                    from intriqo.schemas.correlation import time as correlation_time
+                    authoritative = await EventRepository(db).get_by_id(event_id)
+                    if authoritative is None or any(attrs.get(key) != getattr(authoritative,key) for key in
+                        ("event_id", "event_type", "source_address", "destination_address")) or attrs.get("details", {}) != (authoritative.raw_payload or {}).get("details", {}) or correlation_time(attrs.get("timestamp")) != authoritative.timestamp:
+                        raise ValueError("Correlation event differs from authoritative source")
+                    if task.task_type == "RESPONSE" and attrs.get("severity") != authoritative.severity:
+                        raise ValueError("Response event severity differs from authoritative source")
                 if record["kind"] not in {"EVENT", "RELATED_EVENT", "OBSERVATION"} or attrs.get("event_id", attrs.get("id")) != event_id:
                     raise ValueError("Evidence identity does not match event reference")
             if ref.startswith("ev:v1:cp:incident:"):

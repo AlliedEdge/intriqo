@@ -1,0 +1,805 @@
+{
+  "$defs": {
+    "Assessment": {
+      "additionalProperties": false,
+      "properties": {
+        "indicator_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Indicator Id",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "MALICIOUS",
+            "SUSPICIOUS",
+            "BENIGN",
+            "UNKNOWN",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "evidence_strength": {
+          "enum": [
+            "CORROBORATED",
+            "LIMITED",
+            "NONE",
+            "CONFLICTING"
+          ],
+          "title": "Evidence Strength",
+          "type": "string"
+        },
+        "rationale": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "contradictions": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Gaps",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "indicator_id",
+        "classification",
+        "evidence_strength",
+        "rationale",
+        "evidence_refs"
+      ],
+      "title": "Assessment",
+      "type": "object"
+    },
+    "Indicator": {
+      "additionalProperties": false,
+      "properties": {
+        "indicator_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Indicator Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "IPV4",
+            "IPV6",
+            "DOMAIN",
+            "URL",
+            "SHA256",
+            "SHA1",
+            "MD5"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "original": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Original",
+          "type": "string"
+        },
+        "normalized": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Normalized",
+          "type": "string"
+        },
+        "normalization": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Normalization",
+          "type": "string"
+        },
+        "network_scope": {
+          "enum": [
+            "PUBLIC",
+            "PRIVATE",
+            "LOOPBACK",
+            "LINK_LOCAL",
+            "MULTICAST",
+            "RESERVED",
+            "UNSPECIFIED",
+            "SHARED",
+            "NOT_APPLICABLE"
+          ],
+          "title": "Network Scope",
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Warnings",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        }
+      },
+      "required": [
+        "indicator_id",
+        "kind",
+        "original",
+        "normalized",
+        "normalization",
+        "network_scope",
+        "evidence_refs"
+      ],
+      "title": "Indicator",
+      "type": "object"
+    },
+    "Mapping": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_id": {
+          "pattern": "^T[0-9]{4}(\\.[0-9]{3})?$",
+          "title": "Attack Id",
+          "type": "string"
+        },
+        "technique": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Technique",
+          "type": "string"
+        },
+        "tactic": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Tactic",
+          "type": "string"
+        },
+        "subtechnique": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subtechnique"
+        },
+        "description": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "supporting_observation": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Supporting Observation",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "rationale": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "SUPPORTED_BEHAVIOR",
+            "HYPOTHESIS"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "knowledge_reference": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Knowledge Reference",
+          "type": "string"
+        },
+        "knowledge_version": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Knowledge Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attack_id",
+        "technique",
+        "tactic",
+        "description",
+        "supporting_observation",
+        "evidence_refs",
+        "rationale",
+        "status",
+        "knowledge_reference",
+        "knowledge_version"
+      ],
+      "title": "Mapping",
+      "type": "object"
+    },
+    "Observation": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "IPV4",
+            "IPV6",
+            "DOMAIN",
+            "URL",
+            "SHA256",
+            "SHA1",
+            "MD5"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "indicator": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Indicator",
+          "type": "string"
+        },
+        "source_reference": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Source Reference",
+          "type": "string"
+        },
+        "verdict": {
+          "default": "UNKNOWN",
+          "enum": [
+            "MALICIOUS",
+            "SUSPICIOUS",
+            "BENIGN",
+            "UNKNOWN"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "supporting_observation": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Supporting Observation"
+        },
+        "reputation": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reputation"
+        },
+        "source_confidence": {
+          "anyOf": [
+            {
+              "maxLength": 1024,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Confidence"
+        },
+        "detection_count": {
+          "anyOf": [
+            {
+              "maximum": 1000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detection Count"
+        },
+        "categories": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Categories",
+          "type": "array"
+        },
+        "malware_families": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Malware Families",
+          "type": "array"
+        },
+        "threat_groups": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Threat Groups",
+          "type": "array"
+        },
+        "campaigns": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Campaigns",
+          "type": "array"
+        },
+        "reported_techniques": {
+          "items": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Reported Techniques",
+          "type": "array"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Published At"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        },
+        "first_seen": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Seen"
+        },
+        "last_seen": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Seen"
+        }
+      },
+      "required": [
+        "source_id",
+        "kind",
+        "indicator",
+        "source_reference"
+      ],
+      "title": "Observation",
+      "type": "object"
+    },
+    "Quality": {
+      "additionalProperties": false,
+      "properties": {
+        "reliability": {
+          "enum": [
+            "REVIEWED",
+            "UNREVIEWED"
+          ],
+          "title": "Reliability",
+          "type": "string"
+        },
+        "authenticity": {
+          "enum": [
+            "OPERATOR_CONFIGURED",
+            "UNVERIFIED"
+          ],
+          "title": "Authenticity",
+          "type": "string"
+        },
+        "freshness": {
+          "enum": [
+            "FRESH",
+            "STALE",
+            "UNKNOWN",
+            "INVALID_TIME"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        },
+        "evidence_available": {
+          "title": "Evidence Available",
+          "type": "boolean"
+        },
+        "independence_group": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Independence Group",
+          "type": "string"
+        },
+        "false_positive_risk": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "False Positive Risk",
+          "type": "string"
+        }
+      },
+      "required": [
+        "reliability",
+        "authenticity",
+        "freshness",
+        "evidence_available",
+        "independence_group",
+        "false_positive_risk"
+      ],
+      "title": "Quality",
+      "type": "object"
+    },
+    "SourceInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "source_type": {
+          "enum": [
+            "LOCAL",
+            "EXTERNAL"
+          ],
+          "title": "Source Type",
+          "type": "string"
+        },
+        "supported_types": {
+          "items": {
+            "enum": [
+              "IPV4",
+              "IPV6",
+              "DOMAIN",
+              "URL",
+              "SHA256",
+              "SHA1",
+              "MD5"
+            ],
+            "type": "string"
+          },
+          "maxItems": 7,
+          "minItems": 1,
+          "title": "Supported Types",
+          "type": "array"
+        },
+        "configured": {
+          "default": true,
+          "title": "Configured",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "authentication_required": {
+          "default": false,
+          "title": "Authentication Required",
+          "type": "boolean"
+        },
+        "independence_group": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Independence Group",
+          "type": "string"
+        },
+        "reliability": {
+          "default": "UNREVIEWED",
+          "enum": [
+            "REVIEWED",
+            "UNREVIEWED"
+          ],
+          "title": "Reliability",
+          "type": "string"
+        },
+        "authenticity": {
+          "default": "OPERATOR_CONFIGURED",
+          "enum": [
+            "OPERATOR_CONFIGURED",
+            "UNVERIFIED"
+          ],
+          "title": "Authenticity",
+          "type": "string"
+        },
+        "timeout_seconds": {
+          "default": 2.0,
+          "exclusiveMinimum": 0,
+          "maximum": 30,
+          "title": "Timeout Seconds",
+          "type": "number"
+        },
+        "requests_per_minute": {
+          "default": 60,
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Requests Per Minute",
+          "type": "integer"
+        },
+        "max_age_seconds": {
+          "default": 604800,
+          "maximum": 31536000,
+          "minimum": 60,
+          "title": "Max Age Seconds",
+          "type": "integer"
+        },
+        "cache_seconds": {
+          "default": 300,
+          "maximum": 3600,
+          "minimum": 0,
+          "title": "Cache Seconds",
+          "type": "integer"
+        },
+        "snapshot_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Sha256"
+        }
+      },
+      "required": [
+        "source_id",
+        "source_type",
+        "supported_types",
+        "independence_group"
+      ],
+      "title": "SourceInfo",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "threat_intelligence_evidence.v1",
+      "default": "threat_intelligence_evidence.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "category": {
+      "enum": [
+        "SOURCE_OBSERVATION",
+        "DERIVED_ASSESSMENT"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "indicator": {
+      "$ref": "#/$defs/Indicator"
+    },
+    "parent_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "title": "Parent Refs",
+      "type": "array"
+    },
+    "observation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Observation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quality": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Quality"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceInfo"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "retrieved_at": {
+      "title": "Retrieved At",
+      "type": "string"
+    },
+    "assessment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Assessment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mappings": {
+      "items": {
+        "$ref": "#/$defs/Mapping"
+      },
+      "maxItems": 4,
+      "title": "Mappings",
+      "type": "array"
+    },
+    "redacted": {
+      "default": false,
+      "title": "Redacted",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "task_id",
+    "incident_id",
+    "category",
+    "indicator",
+    "parent_refs",
+    "retrieved_at"
+  ],
+  "title": "IntelligenceEvidence",
+  "type": "object"
+}
