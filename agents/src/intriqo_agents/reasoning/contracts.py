@@ -44,6 +44,7 @@ class ReasoningOutput(StrictModel):
     recommendations: Annotated[list[Text], Field(max_length=16)]
     tool_proposals: Annotated[list[ToolProposal], Field(max_length=4)]
     policy_authorization: Literal["NOT_EVALUATED"]
+    action_requests: list[dict] = Field(default_factory=list, max_length=6)
 
 
 class Usage(StrictModel):
@@ -115,6 +116,14 @@ def strict_json(raw: str, max_bytes: int = 65536):
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
 
 
-def output_schema() -> dict:
-    # Provider-specific supported-schema reduction belongs in the adapter.
-    return ReasoningOutput.model_json_schema()
+def output_schema(agent_type=None) -> dict:
+    schema = ReasoningOutput.model_json_schema()
+    if getattr(agent_type, "value", agent_type) == "RESPONSE":
+        from intriqo_agents.response.contracts import ActionRequest
+
+        action = ActionRequest.model_json_schema()
+        schema.setdefault("$defs", {}).update(action.pop("$defs", {}))
+        schema["properties"]["action_requests"]["items"] = action
+    else:
+        schema["properties"].pop("action_requests")
+    return schema

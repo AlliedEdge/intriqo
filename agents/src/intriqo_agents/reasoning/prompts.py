@@ -70,6 +70,14 @@ class PromptRegistry:
         self._prompts = {}
         for kind, purpose in PURPOSES.items():
             self.register(Prompt(kind, "1.0.0", purpose))
+        self.register(Prompt(AgentType.THREAT_INTEL, "1.1.0", PURPOSES[AgentType.THREAT_INTEL] +
+            " Review normalized/original indicators, source reliability and independence, observation/retrieval times, historical versus current behavior, contradictions and missing evidence. Never claim an unqueried source was queried. Preserve deterministic classifications; reputation and reported techniques do not prove a current attack. Do not compare source scores as probabilities. Cite the actual intelligence records, and explain what cannot be concluded."))
+
+        self.register(Prompt(AgentType.CORRELATION, "1.1.0", PURPOSES[AgentType.CORRELATION] +
+            " Explain the validated relationship graph, timeline and upstream findings. Temporal proximity is not causation. Exact IP matches can reflect shared infrastructure. ML predictions are not ground truth. Preserve contradictions and gaps, consider authorized activity and incomplete sequences. Never invent events, indicators, entities or attack stages. Do not change deterministic relationships or classifications; new relationship claims are unverified hypotheses, not graph facts. Cite original evidence and distinguish direct observations from interpretations. Recommend further investigation without executing actions."))
+
+        self.register(Prompt(AgentType.RESPONSE, "1.1.0", PURPOSES[AgentType.RESPONSE] +
+            " Review the validated response assessment, catalogue and upstream findings. Compare least-disruptive effective options, security exposure, operational consequences, reversibility and uncertainty. Preserve contradictions. Produce structured action_requests by copying eligible deterministic ActionRequest objects exactly; use the separate summary/recommendations fields for concise explanations and alternatives. Never modify identifiers, targets, permissions, expiration, approval requirements, classifications or NOT_RECOMMENDED restrictions. Empty action_requests are appropriate for no-action dispositions or missing evidence. All execution capabilities are UNSUPPORTED; policy remains NOT_EVALUATED. Do not infer ownership from an IP, infer compromise from reputation, or treat a prior proposal as execution. Identify what an analyst must verify before implementation."))
 
     def register(self, prompt: Prompt):
         key = (prompt.agent_type, prompt.version)

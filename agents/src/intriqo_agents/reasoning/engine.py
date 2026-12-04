@@ -190,7 +190,7 @@ class ReasoningEngine:
                     model=model.model_id,
                     system=package.system,
                     user=package.user,
-                    output_schema=output_schema(),
+                    output_schema=output_schema(context.agent.agent_type),
                     max_output_tokens=model.max_output_tokens,
                     timeout_seconds=remaining,
                     temperature=model.temperature,
@@ -267,6 +267,24 @@ class ReasoningEngine:
                 if "tool_proposals" not in model.capabilities:
                     raise ValueError("Tool proposals are not an enabled model capability")
                 self.tools.validate_proposal(proposal, context, session)
+            if context.agent.agent_type.value == "RESPONSE":
+                from intriqo_agents.response.contracts import ActionRequest
+                from intriqo_agents.response.rules import validate_model_actions
+
+                response_record = next(
+                    r
+                    for r in result.evidence
+                    if r.get("attributes", {}).get("schema_version") == "response_report.v1"
+                )
+                if response_record["evidence_ref"] not in package.included_refs:
+                    raise ValueError("Response assessment excluded from model context")
+                for action in output.action_requests:
+                    ActionRequest.model_validate(action)
+                validate_model_actions(
+                    output.action_requests, response_record["attributes"], package.included_refs
+                )
+            elif output.action_requests:
+                raise ValueError("Action proposals require response profile")
             values["semantic_valid"] = True
             session.checkpoint()
             values.update(

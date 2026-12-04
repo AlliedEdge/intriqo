@@ -94,6 +94,14 @@ class ControlPlaneClient:
             )
         return cast(dict[str, Any], response.json())
 
+    def get_correlation_context(self, task_id: str, claim_token: str) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/agent-tasks/{task_id}/correlation-context",
+                             headers=self._claim_headers(claim_token))
+
+    def get_response_context(self, task_id: str, claim_token: str) -> dict[str, Any]:
+        return self._request("GET", f"/api/v1/agent-tasks/{task_id}/response-context",
+                             headers=self._claim_headers(claim_token))
+
     def get_event(self, event_id: str) -> dict[str, Any]:
         return self._request("GET", f"/api/v1/events/{event_id}")
 

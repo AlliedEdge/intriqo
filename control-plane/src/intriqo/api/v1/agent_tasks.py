@@ -236,3 +236,27 @@ async def update_status(
             detail={"error": {"code": "OVERRIDE_REQUIRED", "message": str(e)}},
         )
     return _to_response(task)
+
+
+@router.get('/{task_id}/correlation-context')
+async def get_correlation_context(
+    task_id: str, user: AgentOnlyUser, db: AsyncSession = Depends(get_db),
+    claim_token: Annotated[str | None, Header(alias='X-Claim-Token')] = None,
+):
+    from intriqo.services.correlation_context import finding_context
+    try:
+        return await finding_context(db, task_id, user.username, claim_token)
+    except (TaskNotOwnedError, TaskClaimExpiredError, TaskClaimTokenError):
+        agent_scope.deny(user.username, 'correlation_context_lease')
+
+
+@router.get('/{task_id}/response-context')
+async def get_response_context(
+    task_id: str, user: AgentOnlyUser, db: AsyncSession = Depends(get_db),
+    claim_token: Annotated[str | None, Header(alias='X-Claim-Token')] = None,
+):
+    from intriqo.services.response_context import finding_context
+    try:
+        return await finding_context(db, task_id, user.username, claim_token)
+    except (TaskNotOwnedError, TaskClaimExpiredError, TaskClaimTokenError):
+        agent_scope.deny(user.username, 'response_context_lease')

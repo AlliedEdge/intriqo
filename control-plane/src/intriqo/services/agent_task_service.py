@@ -11,7 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from intriqo.auth.agent_scope import require_worker
+from intriqo.auth.agent_scope import worker_task_types, require_worker
 from intriqo.config import get_settings
 from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.finding import Finding
@@ -112,7 +112,7 @@ def _require_active_claim(
 ) -> None:
     """Require identity, an unexpired lease, and possession of its token."""
     require_worker(actor)
-    if task.task_type != "INVESTIGATION":
+    if task.task_type not in worker_task_types(actor):
         raise TaskNotOwnedError(task.task_id)
     if task.claimed_by != actor:
         raise TaskNotOwnedError(task.task_id)
@@ -149,7 +149,7 @@ async def claim_task(
         current = await repo.get_by_id(task_id)
         if current is None:
             raise AgentTaskNotFoundError(task_id)
-        if current.task_type != "INVESTIGATION":
+        if current.task_type not in worker_task_types(identity):
             raise TaskNotClaimableError(task_id, current.status)
         if current.status not in {"PENDING", "IN_PROGRESS"}:
             raise TaskNotClaimableError(task_id, current.status)
@@ -553,6 +553,13 @@ async def _create_finding(
         resource_type="finding",
         resource_id=finding.finding_id,
         extra={
+            "response": payload.finding_metadata.get("response"),
+            "correlation": {key: payload.finding_metadata["correlation"].get(key)
+                            for key in ("schema_version", "event_count", "relationship_count", "reasoning_mode")}
+            if "correlation" in payload.finding_metadata else None,
+            "threat_intelligence": {key: payload.finding_metadata["threat_intelligence"].get(key)
+                                    for key in ("schema_version", "indicator_count", "reasoning_mode")}
+            if "threat_intelligence" in payload.finding_metadata else None,
             "reasoning": {key: payload.finding_metadata["reasoning"].get(key)
                           for key in ("schema_version", "request_id", "trace_id", "status", "provider",
                                       "model", "prompt_version", "duration_seconds", "usage",
@@ -576,6 +583,18 @@ async def _create_finding(
             else None,
         },
     )
+
+    from intriqo.config import get_settings
+    if task.task_type == "RESPONSE" and actor_role == "AGENT" and payload.status != "FAILED" and get_settings().policy_evaluate_on_submission:
+        from intriqo.auth.dependencies import CurrentUser
+        from intriqo.policy.contracts import EvaluationRequest
+        from intriqo.policy.engine import digest
+        from intriqo.services.policy_service import evaluate_request
+        report = next(r["attributes"] for r in finding.evidence if r.get("attributes", {}).get("schema_version") == "response_report.v1")
+        for action in report["actions"]:
+            await evaluate_request(db, CurrentUser("", actor, actor_role), EvaluationRequest(
+                finding_id=finding.finding_id, action_request_id=action["action_request_id"],
+                task_id=task.task_id, incident_id=task.incident_id, action_request_hash=digest(action)))
 
     logger.info(
         "Finding submitted finding_id=%s task_id=%s agent=%s status=%s",

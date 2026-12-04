@@ -22,9 +22,19 @@ def deny(actor: str, operation: str) -> None:
                                              "message": "Operation is outside assigned scope"}})
 
 
+def worker_task_types(actor: str) -> tuple[str, ...]:
+    settings = get_settings()
+    types = []
+    if actor in settings.investigation_agent_actors: types.append("INVESTIGATION")
+    if actor in settings.threat_intel_agent_actors: types.append("THREAT_INTEL")
+    if actor in settings.response_agent_actors: types.append("RESPONSE")
+    if actor in settings.correlation_agent_actors: types.append("CORRELATION")
+    return tuple(types)
+
+
 def require_worker(actor: str) -> None:
-    if actor not in get_settings().investigation_agent_actors:
-        deny(actor, "investigation")
+    if not worker_task_types(actor):
+        deny(actor, "worker_enrollment")
 
 
 def require_ingester(actor: str) -> None:
@@ -33,13 +43,13 @@ def require_ingester(actor: str) -> None:
 
 
 def active_task(actor: str):
-    return and_(AgentTask.task_type == "INVESTIGATION", AgentTask.status == "IN_PROGRESS",
+    return and_(AgentTask.task_type.in_(worker_task_types(actor)), AgentTask.status == "IN_PROGRESS",
                 AgentTask.claimed_by == actor, AgentTask.claim_expires_at > func.now())
 
 
 def task_visibility(actor: str):
     # Queue discovery exposes only a redacted DTO until claim. No other worker's work.
-    return and_(AgentTask.task_type == "INVESTIGATION", or_(active_task(actor),
+    return and_(AgentTask.task_type.in_(worker_task_types(actor)), or_(active_task(actor),
         and_(AgentTask.status.in_(("PENDING", "IN_PROGRESS")),
              or_(AgentTask.claimed_by.is_(None), AgentTask.claim_expires_at <= func.now())),
         exists(select(Finding.finding_id).where(Finding.task_id == AgentTask.task_id,

@@ -91,7 +91,7 @@ class ContextBuilder:
             grounding = {"gaps": [], "contradictions": []}
         gaps = self.redactor.value(grounding["gaps"])
         contradictions = self.redactor.value(grounding["contradictions"])
-        schema = output_schema()
+        schema = output_schema(context.agent.agent_type)
         variables = {
             "task": {
                 "task_id": context.task.task_id,

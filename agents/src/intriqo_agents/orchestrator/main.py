@@ -22,6 +22,9 @@ from intriqo_agents.investigation.agent import InvestigationAgent
 from intriqo_agents.orchestrator.orchestrator import AgentOrchestrator
 from intriqo_agents.orchestrator.registry import AgentRegistry
 from intriqo_agents.reasoning.runtime import configured_reasoning
+from intriqo_agents.threat_intel.runtime import configured_agent
+from intriqo_agents.correlation.runtime import configured_correlation
+from intriqo_agents.response.agent import ResponseAgent
 
 RECOVERABLE_TASK_STATUSES = frozenset({"PENDING", "IN_PROGRESS"})
 
@@ -82,7 +85,7 @@ def run_task(task_id: str) -> int:
         claim = _claim_task(client, task_id, logger)
         if claim is None:
             return 1
-        registry = AgentRegistry([InvestigationAgent()])
+        registry = AgentRegistry([InvestigationAgent(), configured_agent(), configured_correlation(), ResponseAgent()])
         orchestrator = AgentOrchestrator(registry, client)
         reasoning = configured_reasoning(registry)
         orchestrator.reasoning = reasoning
@@ -128,12 +131,23 @@ def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> in
     logger = logging.getLogger("intriqo.agents.poller")
     processed = 0
     tasks = client.list_tasks(task_type="INVESTIGATION")
+    supported = {"INVESTIGATION"}
+    registry = getattr(orchestrator, "registry", None)
+    if registry is not None and any(i.agent_type.value == "THREAT_INTEL" for i in registry.identities()):
+        supported.add("THREAT_INTEL")
+        tasks += client.list_tasks(task_type="THREAT_INTEL")
+    if registry is not None and any(i.agent_type.value == "CORRELATION" for i in registry.identities()):
+        supported.add("CORRELATION")
+        tasks += client.list_tasks(task_type="CORRELATION")
+    if registry is not None and any(i.agent_type.value == "RESPONSE" for i in registry.identities()):
+        supported.add("RESPONSE")
+        tasks += client.list_tasks(task_type="RESPONSE")
     for task in tasks:
         cancellation = getattr(orchestrator, "cancellation", None)
         if cancellation is not None and cancellation.is_set():
             break
         if (
-            task.get("task_type") != "INVESTIGATION"
+            task.get("task_type") not in supported
             or task.get("status") not in RECOVERABLE_TASK_STATUSES
         ):
             continue
@@ -182,7 +196,7 @@ def run_polling(
 
         factory = client_factory or ControlPlaneClient
         with factory() as client:
-            registry = AgentRegistry([InvestigationAgent()])
+            registry = AgentRegistry([InvestigationAgent(), configured_agent(), configured_correlation(), ResponseAgent()])
             orchestrator = AgentOrchestrator(registry, client)
             orchestrator.cancellation = stop
             orchestrator.reasoning = configured_reasoning(registry)

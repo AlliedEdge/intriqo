@@ -5,6 +5,8 @@ from __future__ import annotations
 from sqlalchemy import and_, case, false, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from intriqo.auth.agent_scope import worker_task_types
+
 from intriqo.db.models.agent_task import AgentTask
 
 
@@ -98,7 +100,7 @@ class AgentTaskRepository:
             update(AgentTask)
             .where(
                 AgentTask.task_id == task_id,
-                AgentTask.task_type == "INVESTIGATION",
+                AgentTask.task_type.in_(worker_task_types(identity)),
                 AgentTask.status.in_(("PENDING", "IN_PROGRESS")),
                 available_claim,
             )

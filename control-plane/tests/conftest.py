@@ -57,6 +57,10 @@ _ENGINE_KWARGS = {
 # scalar_one() query in test_account_recovery_api never sees leftover rows
 # from a prior test that registered a user in a different session.
 _DELETE_TABLES = [
+    "policy_approvals",
+    "policy_decisions",
+    "security_policy_state",
+    "security_policy_versions",
     "audit_logs",
     "findings",
     "agent_tasks",

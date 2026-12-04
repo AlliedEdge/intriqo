@@ -38,7 +38,7 @@ class InvestigationAdapter(RegisteredAgent):
             agent.name,
             AgentType.INVESTIGATION,
             "0.2.0",
-            Capability((AgentType.INVESTIGATION,), TOOLS),
+            Capability((AgentType.INVESTIGATION,), frozenset(t for t in TOOLS if not t.startswith(("ti_", "cor_", "response_")) and t not in {"get_correlation_context", "get_response_context"})),
         )
 
     @property

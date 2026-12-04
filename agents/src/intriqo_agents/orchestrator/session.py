@@ -64,6 +64,9 @@ class ScopedSession:
         self.failure_category: str | None = None
         self.receipt: dict[str, Any] | None = None
         self.persisted: dict[str, Any] | None = None
+        self._intelligence_records = {}
+        self._correlation_records = {}
+        self._response_records = {}
         self._allowed_events = set(context.task.event_ids)
         self._expiry = context.task.claim_expires_at
         remaining = (
@@ -155,6 +158,47 @@ class ScopedSession:
         self._authorize("list_findings", task_id)
         return self._read("list_findings", lambda: self.__client.list_findings(task_id))
 
+    def get_correlation_context(self):
+        from intriqo_agents.contracts.execution import AgentType
+        from intriqo_agents.correlation.contracts import Finding
+        from intriqo_agents.state.evidence import canonical_json_hash
+        self._authorize("get_correlation_context")
+        if self.context.agent.agent_type != AgentType.CORRELATION or not self.lease_verified:
+            raise PermissionError("Correlation lease required")
+        payload = self._read("get_correlation_context", lambda: self.__client.get_correlation_context(self.context.task.task_id, self.__token))
+        if set(payload) != {"items", "gaps"} or not isinstance(payload["items"], list) or len(payload["items"]) > 8:
+            raise ValueError("Invalid correlation context")
+        records = []
+        for attrs in payload["items"]:
+            ref = "ev:v1:tool:correlation-finding:" + canonical_json_hash(attrs)
+            parsed = Finding(evidence_ref=ref, **attrs)
+            if parsed.incident_id != self.context.task.incident_id or parsed.event_id not in self._allowed_events:
+                raise PermissionError("Foreign finding projection")
+            record = EvidenceRecord(ref, "TOOL_RESULT", "DETERMINISTIC_TOOL", attrs)
+            self._correlation_records[ref] = record.content_hash
+            records.append(record)
+        canonical_json(payload["gaps"])
+        if not isinstance(payload["gaps"], list) or len(payload["gaps"]) > 16 or any(not isinstance(g,str) for g in payload["gaps"]):
+            raise ValueError("Invalid context gaps")
+        return {"items": records, "gaps": payload["gaps"]}
+
+    def register_correlation_graph(self, record):
+        from intriqo_agents.contracts.execution import AgentType
+        from intriqo_agents.correlation.contracts import Graph
+        from intriqo_agents.state.evidence import canonical_json_hash
+        self._authorize("cor_consistency")
+        if self.context.agent.agent_type != AgentType.CORRELATION or not self.lease_verified:
+            raise PermissionError("Correlation lease required")
+        record = EvidenceRecord.from_dict(record.to_dict())
+        attrs = record.to_dict()["attributes"]
+        graph = Graph.model_validate(attrs)
+        if (graph.task_id != self.context.task.task_id or graph.incident_id != self.context.task.incident_id
+            or not set(graph.evidence_refs) <= self.authorized_evidence_refs
+            or record.evidence_ref != "ev:v1:tool:correlation:" + canonical_json_hash(attrs)
+            or record.kind != "TOOL_RESULT" or record.source_environment != "DETERMINISTIC_TOOL"):
+            raise PermissionError("Invalid correlation graph scope")
+        self._correlation_records[record.evidence_ref] = record.content_hash
+
     def renew_task_lease(self, task_id: str, claim_token: str) -> dict[str, Any]:
         self._authorize("renew_task_lease", task_id)
         if claim_token != self.__token:
@@ -191,13 +235,24 @@ class ScopedSession:
         refs = {}
         allowed = {f"ev:v1:cp:event:{eid}" for eid in self._allowed_events}
         allowed.add(f"ev:v1:cp:incident:{self.context.task.incident_id}")
+        allowed.update(self._intelligence_records)
+        allowed.update(self._correlation_records)
+        allowed.update(self._response_records)
         for item in result.evidence:
             record = EvidenceRecord.from_dict(item)
+            if record.evidence_ref in self._intelligence_records and record.content_hash != self._intelligence_records[record.evidence_ref]:
+                raise ValueError("Intelligence record changed after registration")
+            if record.evidence_ref in self._correlation_records and record.content_hash != self._correlation_records[record.evidence_ref]:
+                raise ValueError("Correlation evidence changed after registration")
+            if record.evidence_ref in self._response_records and record.content_hash != self._response_records[record.evidence_ref]:
+                raise ValueError("Response evidence changed after registration")
             if record.evidence_ref not in allowed:
                 raise PermissionError("Evidence exceeds task-authorized references")
             if record.evidence_ref in refs and refs[record.evidence_ref] != record.content_hash:
                 raise ValueError("Conflicting evidence reference")
             refs[record.evidence_ref] = record.content_hash
+        from intriqo_agents.response.validation import validate_result as validate_response_result
+        validate_response_result(result, self.context)
         canonical_json(result.metadata)
         if "grounding" in result.metadata:
             grounding = GroundingAssessment.from_dict(result.metadata["grounding"])
@@ -371,7 +426,62 @@ class ScopedSession:
     def close(self) -> None:
         self.heartbeat.stop_and_join()
 
+    def register_intelligence_evidence(self, record):
+        from intriqo_agents.contracts.execution import AgentType
+        from intriqo_agents.threat_intel.contracts import IntelligenceEvidence
+        from intriqo_agents.state.evidence import canonical_json_hash
+        self._authorize("ti_enrich")
+        if self.context.agent.agent_type != AgentType.THREAT_INTEL or not self.lease_verified:
+            raise PermissionError("Intelligence evidence requires a verified specialist")
+        record = EvidenceRecord.from_dict(record.to_dict())
+        attrs = record.to_dict()["attributes"]
+        parsed = IntelligenceEvidence.model_validate(attrs)
+        parents = {f"ev:v1:cp:event:{eid}" for eid in self._allowed_events}
+        if (parsed.task_id != self.context.task.task_id or parsed.incident_id != self.context.task.incident_id
+                or not set(parsed.parent_refs) <= parents or not set(parsed.indicator.evidence_refs) <= parents
+                or record.kind != "TOOL_RESULT" or record.source_environment != "DETERMINISTIC_TOOL"
+                or record.evidence_ref != "ev:v1:tool:threat-intel:" + canonical_json_hash(attrs)
+                or len(self._intelligence_records) >= 60):
+            raise PermissionError("Invalid intelligence evidence scope")
+        self._intelligence_records[record.evidence_ref] = record.content_hash
+
     @property
     def authorized_evidence_refs(self) -> frozenset[str]:
         return frozenset({f"ev:v1:cp:event:{eid}" for eid in self._allowed_events}
-                         | {f"ev:v1:cp:incident:{self.context.task.incident_id}"})
+                         | {f"ev:v1:cp:incident:{self.context.task.incident_id}"} | set(self._intelligence_records) | set(self._correlation_records) | set(self._response_records))
+
+    def get_response_context(self):
+        from intriqo_agents.contracts.execution import AgentType
+        from intriqo_agents.response.contracts import FindingProjection
+        from intriqo_agents.response.rules import PREFIX
+        from intriqo_agents.state.evidence import canonical_json_hash
+        self._authorize("get_response_context")
+        if self.context.agent.agent_type != AgentType.RESPONSE or not self.lease_verified:
+            raise PermissionError("Response lease required")
+        payload = self._read("get_response_context", lambda: self.__client.get_response_context(self.context.task.task_id, self.__token))
+        if set(payload) != {"items", "gaps"} or not isinstance(payload["items"],list) or len(payload["items"]) > 8:
+            raise ValueError("Invalid response context")
+        records = []
+        for attrs in payload["items"]:
+            parsed = FindingProjection.model_validate(attrs)
+            if parsed.incident_id != self.context.task.incident_id or parsed.event_id not in self._allowed_events or parsed.upstream_task_id == self.context.task.task_id:
+                raise PermissionError("Foreign response finding")
+            record = EvidenceRecord(PREFIX + canonical_json_hash(attrs), "TOOL_RESULT", "DETERMINISTIC_TOOL", attrs)
+            self._response_records[record.evidence_ref] = record.content_hash
+            records.append(record)
+        canonical_json(payload["gaps"])
+        if not isinstance(payload["gaps"],list) or len(payload["gaps"]) > 16 or any(not isinstance(g,str) for g in payload["gaps"]):
+            raise ValueError("Invalid response gaps")
+        return {"items": records, "gaps": payload["gaps"]}
+
+    def register_response_report(self, record):
+        from intriqo_agents.contracts.execution import AgentType
+        from intriqo_agents.response.contracts import Report
+        from intriqo_agents.response.rules import REPORT_PREFIX
+        from intriqo_agents.state.evidence import canonical_json_hash
+        self._authorize("response_assess")
+        attrs = record.to_dict()["attributes"]
+        report = Report.model_validate(attrs)
+        if self.context.agent.agent_type != AgentType.RESPONSE or not self.lease_verified or report.task_id != self.context.task.task_id or report.incident_id != self.context.task.incident_id or not set(report.assessment.evidence_refs) <= self.authorized_evidence_refs or record.evidence_ref != REPORT_PREFIX + canonical_json_hash(attrs) or record.kind != "TOOL_RESULT" or record.source_environment != "DETERMINISTIC_TOOL":
+            raise PermissionError("Invalid response report scope")
+        self._response_records[record.evidence_ref] = record.content_hash
