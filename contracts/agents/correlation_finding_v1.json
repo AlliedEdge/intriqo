@@ -1,0 +1,191 @@
+{
+  "$defs": {
+    "IntelligenceContext": {
+      "additionalProperties": false,
+      "properties": {
+        "observation_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Observation Ref",
+          "type": "string"
+        },
+        "indicator_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Indicator Id",
+          "type": "string"
+        },
+        "source_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "MALICIOUS",
+            "SUSPICIOUS",
+            "BENIGN",
+            "UNKNOWN"
+          ],
+          "title": "Verdict",
+          "type": "string"
+        },
+        "freshness": {
+          "enum": [
+            "FRESH",
+            "STALE",
+            "UNKNOWN",
+            "INVALID_TIME"
+          ],
+          "title": "Freshness",
+          "type": "string"
+        },
+        "retrieved_at": {
+          "title": "Retrieved At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "observation_ref",
+        "indicator_id",
+        "source_id",
+        "verdict",
+        "freshness",
+        "retrieved_at"
+      ],
+      "title": "IntelligenceContext",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "finding_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Finding Id",
+      "type": "string"
+    },
+    "upstream_task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Upstream Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "event_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "agent_name": {
+      "maxLength": 128,
+      "title": "Agent Name",
+      "type": "string"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "maxLength": 32,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Source"
+    },
+    "status": {
+      "enum": [
+        "SUCCESS",
+        "INCONCLUSIVE"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "summary": {
+      "maxLength": 2048,
+      "title": "Summary",
+      "type": "string"
+    },
+    "upstream_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Upstream Refs",
+      "type": "array"
+    },
+    "upstream_hashes": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Upstream Hashes",
+      "type": "array"
+    },
+    "indicators": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 12,
+      "title": "Indicators",
+      "type": "array"
+    },
+    "intelligence": {
+      "items": {
+        "$ref": "#/$defs/IntelligenceContext"
+      },
+      "maxItems": 8,
+      "title": "Intelligence",
+      "type": "array"
+    },
+    "contradictions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Contradictions",
+      "type": "array"
+    },
+    "gaps": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 16,
+      "title": "Gaps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "finding_id",
+    "upstream_task_id",
+    "incident_id",
+    "event_id",
+    "agent_name",
+    "source",
+    "status",
+    "summary",
+    "upstream_refs",
+    "upstream_hashes",
+    "indicators",
+    "contradictions",
+    "gaps"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

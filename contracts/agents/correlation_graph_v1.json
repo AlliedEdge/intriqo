@@ -1,0 +1,577 @@
+{
+  "$defs": {
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "node_id": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Node Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "EVENT",
+            "INCIDENT",
+            "ENTITY",
+            "FINDING",
+            "INTELLIGENCE",
+            "HYPOTHESIS"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 1024,
+          "title": "Label",
+          "type": "string"
+        },
+        "attack_id": {
+          "anyOf": [
+            {
+              "const": "T1046",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attack Id"
+        },
+        "attack_reference": {
+          "anyOf": [
+            {
+              "const": "https://attack.mitre.org/techniques/T1046/",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attack Reference"
+        },
+        "knowledge_version": {
+          "anyOf": [
+            {
+              "const": "3.2; reviewed 2026-12-03",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Knowledge Version"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "node_id",
+        "kind",
+        "label",
+        "evidence_refs"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Pattern": {
+      "additionalProperties": false,
+      "properties": {
+        "event_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 2,
+          "title": "Event Refs",
+          "type": "array"
+        },
+        "event_type": {
+          "maxLength": 128,
+          "title": "Event Type",
+          "type": "string"
+        },
+        "count": {
+          "maximum": 16,
+          "minimum": 2,
+          "title": "Count",
+          "type": "integer"
+        },
+        "span_seconds": {
+          "maximum": 86400,
+          "minimum": 0,
+          "title": "Span Seconds",
+          "type": "number"
+        },
+        "rate_per_minute": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rate Per Minute"
+        },
+        "burst": {
+          "title": "Burst",
+          "type": "boolean"
+        },
+        "explanation": {
+          "maxLength": 256,
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_refs",
+        "event_type",
+        "count",
+        "span_seconds",
+        "burst",
+        "explanation"
+      ],
+      "title": "Pattern",
+      "type": "object"
+    },
+    "Policy": {
+      "additionalProperties": false,
+      "properties": {
+        "window_seconds": {
+          "default": 3600,
+          "maximum": 86400,
+          "minimum": 1,
+          "title": "Window Seconds",
+          "type": "integer"
+        },
+        "adjacency_seconds": {
+          "default": 300,
+          "maximum": 3600,
+          "minimum": 1,
+          "title": "Adjacency Seconds",
+          "type": "integer"
+        },
+        "burst_seconds": {
+          "default": 60,
+          "maximum": 3600,
+          "minimum": 1,
+          "title": "Burst Seconds",
+          "type": "integer"
+        },
+        "burst_count": {
+          "default": 3,
+          "maximum": 16,
+          "minimum": 2,
+          "title": "Burst Count",
+          "type": "integer"
+        },
+        "max_events": {
+          "default": 12,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Max Events",
+          "type": "integer"
+        },
+        "max_findings": {
+          "default": 6,
+          "maximum": 8,
+          "minimum": 0,
+          "title": "Max Findings",
+          "type": "integer"
+        },
+        "max_entities": {
+          "default": 24,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Max Entities",
+          "type": "integer"
+        },
+        "max_relationships": {
+          "default": 32,
+          "maximum": 48,
+          "minimum": 1,
+          "title": "Max Relationships",
+          "type": "integer"
+        }
+      },
+      "title": "Policy",
+      "type": "object"
+    },
+    "Relationship": {
+      "additionalProperties": false,
+      "properties": {
+        "relationship_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+          "title": "Relationship Id",
+          "type": "string"
+        },
+        "source": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "relationship_type": {
+          "enum": [
+            "SAME_SOURCE_IP",
+            "SAME_DESTINATION_IP",
+            "SHARED_INDICATOR",
+            "TEMPORALLY_ADJACENT",
+            "REPEATED_BEHAVIOUR",
+            "RELATED_FINDING",
+            "RELATED_INTELLIGENCE",
+            "FINDING_INDICATOR",
+            "SUPPORTS_HYPOTHESIS"
+          ],
+          "title": "Relationship Type",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "derivation_method": {
+          "maxLength": 128,
+          "title": "Derivation Method",
+          "type": "string"
+        },
+        "observation_timestamps": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "title": "Observation Timestamps",
+          "type": "array"
+        },
+        "explanation": {
+          "maxLength": 512,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "validation_status": {
+          "enum": [
+            "DETERMINISTIC",
+            "HYPOTHESIS"
+          ],
+          "title": "Validation Status",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "DIRECTLY_RELATED",
+            "POTENTIALLY_RELATED",
+            "WEAKLY_RELATED",
+            "UNRELATED",
+            "INSUFFICIENT_EVIDENCE"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "entity_id": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity Id"
+        },
+        "delta_seconds": {
+          "anyOf": [
+            {
+              "maximum": 86400,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delta Seconds"
+        }
+      },
+      "required": [
+        "relationship_id",
+        "source",
+        "target",
+        "relationship_type",
+        "evidence_refs",
+        "derivation_method",
+        "observation_timestamps",
+        "explanation",
+        "validation_status",
+        "classification"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "event_ref": {
+          "maxLength": 256,
+          "minLength": 1,
+          "title": "Event Ref",
+          "type": "string"
+        },
+        "timestamp": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Timestamp"
+        },
+        "event_type": {
+          "maxLength": 128,
+          "title": "Event Type",
+          "type": "string"
+        },
+        "entity_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Entity Refs",
+          "type": "array"
+        },
+        "finding_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 8,
+          "title": "Finding Refs",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 9,
+          "minItems": 1,
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "order": {
+          "anyOf": [
+            {
+              "maximum": 15,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order"
+        },
+        "ordering": {
+          "enum": [
+            "KNOWN",
+            "TIED",
+            "UNKNOWN"
+          ],
+          "title": "Ordering",
+          "type": "string"
+        },
+        "explanation": {
+          "maxLength": 256,
+          "title": "Explanation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_ref",
+        "timestamp",
+        "event_type",
+        "entity_refs",
+        "finding_refs",
+        "evidence_refs",
+        "ordering",
+        "explanation"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "correlation_graph.v1",
+      "default": "correlation_graph.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._~-]*$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/Policy"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "maxItems": 64,
+      "title": "Nodes",
+      "type": "array"
+    },
+    "relationships": {
+      "items": {
+        "$ref": "#/$defs/Relationship"
+      },
+      "maxItems": 48,
+      "title": "Relationships",
+      "type": "array"
+    },
+    "timeline": {
+      "items": {
+        "$ref": "#/$defs/TimelineEntry"
+      },
+      "maxItems": 16,
+      "title": "Timeline",
+      "type": "array"
+    },
+    "patterns": {
+      "items": {
+        "$ref": "#/$defs/Pattern"
+      },
+      "maxItems": 16,
+      "title": "Patterns",
+      "type": "array"
+    },
+    "classification": {
+      "enum": [
+        "DIRECTLY_RELATED",
+        "POTENTIALLY_RELATED",
+        "WEAKLY_RELATED",
+        "UNRELATED",
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "title": "Classification",
+      "type": "string"
+    },
+    "contradictions": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 32,
+      "title": "Contradictions",
+      "type": "array"
+    },
+    "gaps": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 64,
+      "title": "Gaps",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "maxLength": 256,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 25,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "reasoning_mode": {
+      "enum": [
+        "NOT_PERFORMED_DISABLED",
+        "REQUESTED_SHARED_ENGINE"
+      ],
+      "title": "Reasoning Mode",
+      "type": "string"
+    },
+    "confidence_interpretation": {
+      "const": "UNASSESSED_NOT_PROBABILITY",
+      "default": "UNASSESSED_NOT_PROBABILITY",
+      "title": "Confidence Interpretation",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id",
+    "incident_id",
+    "policy",
+    "nodes",
+    "relationships",
+    "timeline",
+    "patterns",
+    "classification",
+    "contradictions",
+    "gaps",
+    "evidence_refs",
+    "reasoning_mode"
+  ],
+  "title": "Graph",
+  "type": "object"
+}
