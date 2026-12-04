@@ -23,3 +23,5 @@ __all__ = [
     "AuthToken",
     "AuthTokenType",
 ]
+
+from intriqo.db.models.policy import PolicyVersion, PolicyState, PolicyDecisionRow, PolicyApproval  # noqa: F401

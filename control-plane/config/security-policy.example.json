@@ -1,0 +1,54 @@
+{
+  "schema_version": "security_policy.v1",
+  "policy_id": "response-security",
+  "version": "2026-12-review-1",
+  "valid_from": "2026-12-04T00:00:00Z",
+  "valid_until": "2027-01-04T00:00:00Z",
+  "approval_ttl_seconds": 300,
+  "blocked_targets": [],
+  "rules": [
+    {
+      "rule_id": "review-only",
+      "actions": [
+        "REVIEW_INCIDENT",
+        "NOTIFY_ANALYST"
+      ],
+      "effect": "HUMAN_APPROVAL",
+      "max_operational_risk": "LOW",
+      "max_security_risk": "HIGH",
+      "require_reversible": false,
+      "require_corroboration": false,
+      "max_evidence_age_seconds": 3600,
+      "reviewer_role": "ADMIN",
+      "min_evidence_refs": 2,
+      "required_evidence_kinds": [
+        "EVENT",
+        "INCIDENT"
+      ]
+    },
+    {
+      "rule_id": "deny-infrastructure",
+      "actions": [
+        "BLOCK_IP",
+        "ISOLATE_HOST",
+        "PRESERVE_EVIDENCE",
+        "INCREASE_MONITORING",
+        "RESTRICT_CONNECTION",
+        "TEMPORARY_NETWORK_RULE",
+        "RATE_LIMIT_SOURCE",
+        "INVESTIGATE_ENDPOINT",
+        "REVIEW_CREDENTIALS",
+        "ESCALATE_SEVERITY",
+        "WATCHLIST_INDICATOR",
+        "ADDITIONAL_LOGGING"
+      ],
+      "effect": "DENY",
+      "max_operational_risk": "LOW",
+      "max_security_risk": "LOW",
+      "require_reversible": true,
+      "require_corroboration": true,
+      "max_evidence_age_seconds": 300,
+      "reviewer_role": "ADMIN"
+    }
+  ]
+}
