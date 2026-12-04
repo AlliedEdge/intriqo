@@ -52,4 +52,4 @@ select = ["E", "F", "I", "UP"]
 ignore = ["E501"]
 
 [tool.setuptools.package-data]
-"intriqo.schemas" = ["evidence_v1.json", "reasoning_receipt_v1.json"]
+"intriqo.schemas" = ["evidence_v1.json", "reasoning_receipt_v1.json", "threat_intelligence_evidence_v1.json", "threat_intelligence_report_v1.json", "correlation_graph_v1.json", "correlation_finding_v1.json", "response_report_v1.json", "response_finding_v1.json", "action_request_v2.json"]

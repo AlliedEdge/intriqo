@@ -14,3 +14,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON
 GRANT SELECT, INSERT ON audit_logs TO intriqo_runtime;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_logs FROM intriqo_runtime;
 -- Do not add blanket default privileges for future tables. Review each addition.
+-- Phase 6: run after migration 0009. Immutable histories have no DML mutation grant.
+GRANT SELECT, INSERT ON security_policy_versions, policy_decisions TO intriqo_runtime;
+GRANT SELECT, INSERT, UPDATE ON security_policy_state, policy_approvals TO intriqo_runtime;
+REVOKE UPDATE, DELETE, TRUNCATE ON security_policy_versions, policy_decisions FROM intriqo_runtime;
+REVOKE DELETE, TRUNCATE ON policy_approvals FROM intriqo_runtime;

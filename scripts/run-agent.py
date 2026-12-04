@@ -13,7 +13,7 @@ from pathlib import Path
 _ALLOWED = frozenset({"PATH", "LANG", "LC_ALL", "TZ", "SSL_CERT_FILE", "SSL_CERT_DIR",
                       "INTRIQO_AGENT_TOKEN", "INTRIQO_CONTROL_PLANE_URL",
                       "INTRIQO_AGENT_HEARTBEAT_SECONDS", "INTRIQO_LLM_CONFIG",
-                      "INTRIQO_LLM_OPENAI_API_KEY"})
+                      "INTRIQO_LLM_OPENAI_API_KEY", "INTRIQO_TI_CONFIG", "INTRIQO_CORRELATION_CONFIG"})
 
 
 def worker_environment(source):

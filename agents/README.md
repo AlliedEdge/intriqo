@@ -201,7 +201,7 @@ python3 agents/main.py
 In alignment with Phase 0 / Foundation scope, the following are **deliberately not implemented**:
 * **LLM Reasoning Providers**: No external LLM dependencies (OpenAI, Anthropic, LangChain, etc.). Agents operate deterministically.
 * **Autonomous Feedback Loop**: The full `observe -> plan -> investigate -> correlate -> respond -> verify -> repeat` cycle is deferred to subsequent phases.
-* **Specialized Peer Agents**: Threat Intelligence Agent, Correlation Agent, and Response Agent are planned for future phases.
+* **Specialized Peer Agents**: Threat Intelligence and Correlation are implemented in Phases 3 and 4; Response remains deferred.
 * **Java Backend Integration**: A narrow, file/JSON-contract integration with the Java detection core now exists (Phase 3, see `docs/phase3-integration.md`). Production transports (HTTP/gRPC/Kafka) remain deferred.
 * **Infrastructure**: No Kafka brokers, Redis caches, or PostgreSQL databases are required or integrated at this stage.
 * **Automated Action Execution**: Response actions will require Java Policy Engine validation in future phases.
@@ -214,3 +214,30 @@ operator-owned configuration. See [Phase 2 architecture, provider setup, securit
 boundaries and tests](../docs/phase-2-shared-reasoning.md) and
 [`config/reasoning.example.json`](config/reasoning.example.json). Model proposals
 never execute tools or authorize security actions automatically.
+
+### Phase 3 Threat Intelligence Agent
+
+The persisted runtime now registers `threat_intelligence_agent` for explicitly
+created `THREAT_INTEL` tasks. It supports deterministic indicator extraction,
+operator-managed local intelligence feeds, source quality/freshness analysis,
+scoped history and conservative ATT&CK mapping. Separate Control Plane enrollment
+is required; reasoning and external intelligence API access remain off by default.
+See [Phase 3 setup and implementation](../docs/phase-3-threat-intelligence.md).
+The earlier foundation-only dependency and planned-specialist descriptions above
+are historical; current dependencies are declared in `pyproject.toml`.
+
+### Phase 4 Correlation Agent
+
+`correlation_agent` now handles explicitly assigned `CORRELATION` tasks through
+the existing persisted runtime. It analyzes incident-scoped event/finding context,
+produces validated graphs and timelines, and leaves deterministic incident
+grouping unchanged. Separate Control Plane enrollment is required. Optional
+reasoning remains disabled by default. See [Phase 4 setup and implementation](../docs/phase-4-correlation.md).
+
+### Phase 5 Response Agent
+
+`response_agent` handles explicitly assigned `RESPONSE` tasks and persists
+validated recommendations using the existing finding path. Enroll its service
+subject in `RESPONSE_AGENT_ACTORS` on the Control Plane. All proposals retain
+`policy_authorization: NOT_EVALUATED`; execution support is unavailable.
+Reasoning remains disabled by default. See [Phase 5 setup and implementation](../docs/phase-5-response.md).

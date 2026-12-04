@@ -144,6 +144,15 @@
           "const": "NOT_EVALUATED",
           "title": "Policy Authorization",
           "type": "string"
+        },
+        "action_requests": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 6,
+          "title": "Action Requests",
+          "type": "array"
         }
       },
       "required": [

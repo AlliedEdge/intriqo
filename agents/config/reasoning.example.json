@@ -46,7 +46,7 @@
       "agent_type": "THREAT_INTEL",
       "agent_ids": [],
       "models": [],
-      "prompt_version": "1.0.0",
+      "prompt_version": "1.1.0",
       "enabled": false,
       "allow_hosted": false,
       "required_capabilities": [
@@ -58,7 +58,7 @@
       "agent_type": "CORRELATION",
       "agent_ids": [],
       "models": [],
-      "prompt_version": "1.0.0",
+      "prompt_version": "1.1.0",
       "enabled": false,
       "allow_hosted": false,
       "required_capabilities": [
@@ -70,7 +70,7 @@
       "agent_type": "RESPONSE",
       "agent_ids": [],
       "models": [],
-      "prompt_version": "1.0.0",
+      "prompt_version": "1.1.0",
       "enabled": false,
       "allow_hosted": false,
       "required_capabilities": [

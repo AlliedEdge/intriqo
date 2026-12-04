@@ -1,5 +1,11 @@
 # Autonomous Agents — Overview
 
+Current implementation: Investigation, Threat Intelligence, Correlation and Response run
+through the Control Plane task/lease boundary. The complete autonomous loop below
+is a design target; response execution remains deferred. Phase 6 adds deterministic
+policy evaluation and human review in the Control Plane, with no execution.
+See [Phase 4](../phase-4-correlation.md) and [Phase 5](../phase-5-response.md) for current specialist behavior. Response produces proposals only. See [Phase 6](../phase-6-policy-engine.md) for the policy boundary.
+
 ← [Back to README](../../README.md)
 
 ---
@@ -81,7 +87,7 @@ flowchart TB
 | [Orchestrator](orchestrator.md) | Routes events, dispatches tasks, manages the autonomous loop | ✅ Implemented |
 | [Investigation Agent](investigation-agent.md) | Gathers evidence using structured tools | ✅ Implemented |
 | [Threat Intelligence Agent](threat-intelligence-agent.md) | Enriches indicators with reputation and context | 📋 Planned |
-| [Correlation Agent](correlation-agent.md) | Connects events into coherent incident timelines | 📋 Planned |
+| [Correlation Agent](correlation-agent.md) | Incident-scoped analytical graph and timeline | Implemented, Phase 4 |
 | [Response Agent](response-agent.md) | Proposes controlled defensive actions | 📋 Planned |
 
 ---
