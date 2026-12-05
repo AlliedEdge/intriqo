@@ -5,7 +5,7 @@ from __future__ import annotations
 import enum
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Enum, String
+from sqlalchemy import Boolean, DateTime, Enum, String, Integer
 from sqlalchemy.orm import Mapped, mapped_column
 
 from intriqo.db.base import Base
@@ -32,6 +32,7 @@ class User(Base):
         nullable=False,
         default=UserRole.ANALYST,
     )
+    auth_version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

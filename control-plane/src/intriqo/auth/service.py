@@ -153,6 +153,8 @@ async def _queue_email(
 async def register_user(
     db: AsyncSession, payload: UserCreate, background_tasks: BackgroundTasks | None = None
 ) -> UserResponse:
+    if get_settings().app_env == "production":
+        raise HTTPException(403, detail="Public registration is disabled")
     repo = UserRepository(db)
     email = str(payload.email).strip().lower()
     username = await _unique_username(repo, payload)
@@ -247,6 +249,9 @@ async def login(db: AsyncSession, payload: LoginRequest) -> TokenResponse:
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if user.role == "AGENT":
+        raise HTTPException(403, detail="Service accounts require operator token issuance")
+
     if not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -267,7 +272,7 @@ async def login(db: AsyncSession, payload: LoginRequest) -> TokenResponse:
     token = create_access_token(
         subject=user.username,
         role=user.role,
-        extra={"user_id": user.id},
+        extra={"user_id": user.id, "auth_version": user.auth_version},
     )
 
     await audit_service.record(
@@ -398,6 +403,7 @@ async def reset_password(db: AsyncSession, payload: ResetPasswordRequest) -> Mes
     user = await UserRepository(db).get_by_id(token.user_id)
     if user is None or not user.is_active:
         raise _invalid_account_token()
+    user.auth_version += 1
     user.hashed_password = hash_password(payload.replacement_password)
     user.updated_at = now
     await token_repo.invalidate_active(user.id, AuthTokenType.PASSWORD_RESET, now)

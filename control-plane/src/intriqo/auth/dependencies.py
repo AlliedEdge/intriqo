@@ -16,7 +16,11 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 
-from intriqo.auth.tokens import decode_access_token
+from intriqo.auth.tokens import decode_access_token, service_scopes
+from intriqo.config import get_settings
+from intriqo.db.session import get_db
+from intriqo.db.models.user import User
+from sqlalchemy.ext.asyncio import AsyncSession
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -29,8 +33,9 @@ class CurrentUser:
     role: str
 
 
-def _extract_user(
+async def _extract_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
     """Validate the Bearer token and return the authenticated user."""
     if credentials is None:
@@ -51,6 +56,14 @@ def _extract_user(
             or payload.get("role") not in {"ADMIN", "ANALYST", "AGENT"}):
         raise HTTPException(status_code=401, detail={"error": {
             "code": "INVALID_TOKEN", "message": "Token identity and role are required"}})
+    if get_settings().app_env == "production":
+        account = await db.get(User, payload.get("user_id", ""))
+        if (account is None or not account.is_active or account.username != payload["sub"]
+                or account.role != payload["role"] or account.auth_version != payload["auth_version"]
+                or (account.role != "AGENT" and service_scopes(account.username))
+                or (account.role == "AGENT" and (not service_scopes(account.username)
+                    or payload["scope"] != service_scopes(account.username)))):
+            raise HTTPException(401, detail={"error": {"code": "IDENTITY_REVOKED", "message": "Identity is no longer authorized"}})
     return CurrentUser(
         user_id=payload.get("user_id", ""),
         username=payload["sub"],
