@@ -29,6 +29,10 @@ class AgentTask(Base):
     task_id: Mapped[str] = mapped_column(String(36), primary_key=True)
     idempotency_key: Mapped[str | None] = mapped_column(String(256), nullable=True)
 
+    workflow_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("agent_workflows.workflow_id", use_alter=True, name="task_workflow_fk"), nullable=True, index=True
+    )
+
     # ── Contract fields (mirrors agent_task_v1.json) ──────────────────────────
     task_type: Mapped[str] = mapped_column(
         String(32), nullable=False

@@ -99,7 +99,7 @@ async def ingest_event(
             and actor_role == "AGENT"
             and actor in settings.trusted_event_ingestion_actors
         ):
-            await create_task(
+            investigation = await create_task(
                 db,
                 AgentTaskCreate(
                     task_type="INVESTIGATION",
@@ -115,6 +115,8 @@ async def ingest_event(
                 actor=actor,
                 idempotency_key=f"INVESTIGATION|event:{event.event_id}",
             )
+            from intriqo.services.workflow_service import admit
+            await admit(db, investigation)
         # The event may have been loaded with an empty select-in relationship
         # before correlation inserted the association row. Refresh it before
         # constructing the response so the POST result is immediately

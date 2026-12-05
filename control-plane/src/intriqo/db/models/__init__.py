@@ -25,3 +25,5 @@ __all__ = [
 ]
 
 from intriqo.db.models.policy import PolicyVersion, PolicyState, PolicyDecisionRow, PolicyApproval  # noqa: F401
+
+from intriqo.db.models.workflow import Workflow, WorkflowStage  # noqa: F401

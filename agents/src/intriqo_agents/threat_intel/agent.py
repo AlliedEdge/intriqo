@@ -25,7 +25,7 @@ from intriqo_agents.threat_intel.sources import SourceRegistry
 from intriqo_agents.threat_intel.tools import IntelligenceTools
 
 BASE_TOOLS = frozenset(
-    {"get_task", "get_event", "get_incident", "list_findings", "submit_finding", "renew_task_lease"}
+    {"get_correlation_context", "get_task", "get_event", "get_incident", "list_findings", "submit_finding", "renew_task_lease"}
 )
 
 
@@ -54,6 +54,17 @@ class ThreatIntelligenceAgent(RegisteredAgent):
             normalize_persisted_incident(incident, collection_timestamp=collected),
         ]
         collection_gaps = []
+        upstream_records = []
+        if context.task.workflow_id:
+            upstream = session.get_correlation_context()
+            upstream_records = upstream["items"]
+            collection_gaps.extend(upstream["gaps"])
+            for record in upstream_records:
+                attrs = record.attributes
+                collection_gaps.extend(attrs["gaps"])
+                collection_gaps.extend("UPSTREAM_CONTRADICTION: " + c for c in attrs["contradictions"])
+                if attrs["status"] != "SUCCESS":
+                    collection_gaps.append("UPSTREAM_INVESTIGATION_INCONCLUSIVE")
         linked = incident.get("linked_event_ids", [])
         if isinstance(linked, list):
             related = sorted(set(linked) - {context.task.event_ids[0]})
@@ -160,6 +171,7 @@ class ThreatIntelligenceAgent(RegisteredAgent):
                     retrieved_at=collected,
                 )
             )
+        records.extend(upstream_records)
         # Generic model output remains separate from the deterministic classification.
         report = IntelligenceReport(
             indicator_count=len(indicators),

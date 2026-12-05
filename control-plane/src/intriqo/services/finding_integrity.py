@@ -34,7 +34,7 @@ async def validate_finding_scope(db, task, payload, actor, *, evaluation_time=No
                 IncidentEvent.incident_id == task.incident_id))).all())
             if task.event_id and task.event_id not in linked:
                 raise ValueError("Assigned event is not a member of assigned incident")
-        allowed_events = linked | ({task.event_id} if task.event_id else set())
+        allowed_events = ({task.event_id} if task.event_id else set()) if task.workflow_id else linked | ({task.event_id} if task.event_id else set())
         allowed_refs = {f"ev:v1:cp:event:{value}" for value in allowed_events}
         if task.incident_id:
             allowed_refs.add(f"ev:v1:cp:incident:{task.incident_id}")
@@ -45,6 +45,13 @@ async def validate_finding_scope(db, task, payload, actor, *, evaluation_time=No
         from intriqo.services.response_context import validate_projections
         from intriqo.schemas.response import validate_response
         projection_refs |= await validate_projections(db, task, payload.evidence, allowed_events)
+        if task.workflow_id and payload.status != "FAILED":
+            from intriqo.db.models.workflow import WorkflowStage
+            expected = await db.scalar(select(WorkflowStage.prerequisites).where(WorkflowStage.task_id == task.task_id))
+            actual = [r["attributes"].get("finding_id") for r in payload.evidence
+                      if r.get("evidence_ref") in projection_refs]
+            if expected is None or len(actual) != len(expected) or set(actual) != set(expected):
+                raise ValueError("Workflow requires its complete persisted prerequisite snapshot")
         await validate_response(db, task, payload, evaluation_time=evaluation_time)
         validate_execution_receipt(task, payload)
         validate_reasoning_receipt(task, payload)

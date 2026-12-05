@@ -10,6 +10,7 @@ from sqlalchemy import select
 from intriqo.auth import agent_scope
 from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.finding import Finding
+from intriqo.db.models.workflow import WorkflowStage
 from intriqo.db.models.incident import IncidentEvent
 from intriqo.schemas.correlation import validate_correlation
 from intriqo.schemas.evidence import canonical, validate_evidence, validate_schema
@@ -146,6 +147,7 @@ async def finding_context(db, task_id, actor, token):
                 )
                 .where(
                     Finding.incident_id == task.incident_id,
+                    Finding.finding_id.in_(await prerequisite_ids(db, task)) if getattr(task, "workflow_id", None) else True,
                     Finding.task_id != task_id,
                     AgentTask.task_type == kind,
                     Finding.status.in_(["SUCCESS", "INCONCLUSIVE"]),
@@ -182,6 +184,7 @@ async def validate_projections(db, task, records, allowed_events):
                 .join(AgentTask, AgentTask.task_id == Finding.task_id)
                 .where(
                     Finding.finding_id == r["attributes"].get("finding_id"),
+                    Finding.finding_id.in_(await prerequisite_ids(db, task)) if getattr(task, "workflow_id", None) else True,
                     Finding.incident_id == task.incident_id,
                     Finding.event_id.in_(allowed_events),
                     Finding.task_id != task.task_id,
@@ -198,3 +201,8 @@ async def validate_projections(db, task, records, allowed_events):
     if len(refs) > 8:
         raise ValueError("Response projection limit")
     return refs
+
+
+async def prerequisite_ids(db, task):
+    value = await db.scalar(select(WorkflowStage.prerequisites).where(WorkflowStage.task_id == task.task_id))
+    return value or []

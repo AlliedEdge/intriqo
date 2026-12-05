@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from intriqo.api.v1 import agent_tasks, audit, auth, events, findings, incidents, policies
+from intriqo.api.v1 import agent_tasks, audit, auth, events, findings, incidents, policies, workflows
 
 v1_router = APIRouter(prefix="/api/v1")
 
@@ -16,3 +16,5 @@ v1_router.include_router(findings.router,    tags=["findings"])
 v1_router.include_router(audit.router,       tags=["audit"])
 
 v1_router.include_router(policies.router, tags=["policies"])
+
+v1_router.include_router(workflows.router, tags=["workflows"])

@@ -188,6 +188,9 @@ async def update_incident(
     actor: str = "system",
 ) -> Incident:
     """Update mutable incident fields."""
+    from sqlalchemy import select
+    from intriqo.db.models.incident import Incident
+    await db.execute(select(Incident.incident_id).where(Incident.incident_id == incident_id).with_for_update())
     repo = IncidentRepository(db)
     incident = await repo.get_by_id(incident_id)
     if incident is None:
@@ -245,4 +248,10 @@ async def update_incident(
             "idempotent": not status_changed and payload.status is not None,
         },
     )
+    if incident.status in {"RESOLVED", "CLOSED", "FALSE_POSITIVE"}:
+        from intriqo.db.models.workflow import Workflow
+        from intriqo.services.workflow_service import reconcile
+        workflow_id = await db.scalar(select(Workflow.workflow_id).where(Workflow.incident_id == incident_id))
+        if workflow_id:
+            await reconcile(db, workflow_id)
     return incident

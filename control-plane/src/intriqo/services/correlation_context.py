@@ -10,6 +10,7 @@ from sqlalchemy import select
 from intriqo.auth import agent_scope
 from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.finding import Finding
+from intriqo.db.models.workflow import WorkflowStage
 from intriqo.db.models.incident import IncidentEvent
 from intriqo.schemas.evidence import canonical, validate_evidence, validate_schema
 from intriqo.schemas.threat_intelligence import validate_intelligence
@@ -97,7 +98,7 @@ async def finding_context(db, task_id, actor, claim_token):
     from intriqo.services.agent_task_service import _require_active_claim
 
     task = await db.scalar(select(AgentTask).where(AgentTask.task_id == task_id))
-    if task is None or task.task_type != "CORRELATION" or task.status != "IN_PROGRESS":
+    if task is None or (task.task_type != "CORRELATION" and not (task.task_type == "THREAT_INTEL" and getattr(task, "workflow_id", None))) or task.status != "IN_PROGRESS":
         agent_scope.deny(actor, "correlation_context")
     _require_active_claim(task, actor, claim_token)
     rows = (
@@ -111,6 +112,7 @@ async def finding_context(db, task_id, actor, claim_token):
             )
             .where(
                 Finding.incident_id == task.incident_id,
+                Finding.finding_id.in_(await prerequisite_ids(db, task)) if getattr(task, "workflow_id", None) else True,
                 Finding.task_id != task_id,
                 Finding.status.in_(["SUCCESS", "INCONCLUSIVE"]),
                 AgentTask.task_type.in_(["INVESTIGATION", "THREAT_INTEL"]),
@@ -138,7 +140,7 @@ async def validate_finding_projections(db, task, records, allowed_events):
         if not ref.startswith(PREFIX):
             continue
         if (
-            task.task_type != "CORRELATION"
+            (task.task_type != "CORRELATION" and not (task.task_type == "THREAT_INTEL" and getattr(task, "workflow_id", None)))
             or record["kind"] != "TOOL_RESULT"
             or record["source_environment"] != "DETERMINISTIC_TOOL"
         ):
@@ -150,6 +152,7 @@ async def validate_finding_projections(db, task, records, allowed_events):
                 .join(AgentTask, AgentTask.task_id == Finding.task_id)
                 .where(
                     Finding.finding_id == attrs.get("finding_id"),
+                    Finding.finding_id.in_(await prerequisite_ids(db, task)) if getattr(task, "workflow_id", None) else True,
                     Finding.incident_id == task.incident_id,
                     Finding.event_id.in_(allowed_events),
                     Finding.task_id != task.task_id,
@@ -165,3 +168,8 @@ async def validate_finding_projections(db, task, records, allowed_events):
     if len(validated) > 8:
         raise ValueError("Finding projection count limit")
     return validated
+
+
+async def prerequisite_ids(db, task):
+    value = await db.scalar(select(WorkflowStage.prerequisites).where(WorkflowStage.task_id == task.task_id))
+    return value or []

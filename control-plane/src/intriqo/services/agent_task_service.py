@@ -134,6 +134,11 @@ async def claim_task(
 ) -> AgentTask:
     """Atomically claim a pending or in-progress task for one lease period."""
     require_worker(identity)
+    from intriqo.services import workflow_service
+    workflow = await workflow_service.lock_task_workflow(db, task_id)
+    if workflow and len(worker_task_types(identity)) != 1:
+        raise TaskNotClaimableError(task_id, "DISTINCT_SPECIALIST_ENROLLMENT_REQUIRED")
+    stage = await workflow_service.before_claim(db, workflow, task_id, claim_token) if workflow else None
     repo = AgentTaskRepository(db)
     task = await repo.claim(
         task_id,
@@ -180,6 +185,8 @@ async def claim_task(
         # the claim and accidentally obscuring the race.
         raise TaskClaimConflictError(task_id, current.claimed_by)
 
+    if workflow:
+        await workflow_service.claimed(db, workflow, stage, identity, claim_token is not None)
     await audit_service.record(
         db,
         actor=identity,
@@ -209,6 +216,10 @@ async def update_task_status(
     """Apply the small, explicit task state machine used by agent runners."""
     if new_status not in VALID_STATUSES:
         raise InvalidStatusTransitionError(f"Invalid task status '{new_status}'")
+    from intriqo.services.workflow_service import lock_task_workflow
+    workflow = await lock_task_workflow(db, task_id)
+    if workflow and (actor_role != "AGENT" or new_status != "IN_PROGRESS"):
+        raise InvalidStatusTransitionError("Workflow tasks complete through validated findings; cancel the workflow explicitly")
     repo = AgentTaskRepository(db)
     task = await repo.get_by_id_for_update(task_id)
     if task is None:
@@ -328,6 +339,8 @@ async def create_task(
             f"task_type must be one of {sorted(VALID_TASK_TYPES)}, got '{payload.task_type}'"
         )
 
+    if "workflow" in payload.context or (payload.idempotency_key or "").startswith("workflow:") or (idempotency_key or "").startswith("workflow:"):
+        raise InvalidTaskTypeError("Workflow state is server-owned")
     repo = AgentTaskRepository(db)
     if payload.task_type == "INVESTIGATION" and payload.event_id:
         # Automatic and analyst-created investigation tasks share one logical
@@ -585,7 +598,7 @@ async def _create_finding(
     )
 
     from intriqo.config import get_settings
-    if task.task_type == "RESPONSE" and actor_role == "AGENT" and payload.status != "FAILED" and get_settings().policy_evaluate_on_submission:
+    if task.task_type == "RESPONSE" and actor_role == "AGENT" and payload.status != "FAILED" and (task.workflow_id or get_settings().policy_evaluate_on_submission):
         from intriqo.auth.dependencies import CurrentUser
         from intriqo.policy.contracts import EvaluationRequest
         from intriqo.policy.engine import digest
@@ -595,6 +608,10 @@ async def _create_finding(
             await evaluate_request(db, CurrentUser("", actor, actor_role), EvaluationRequest(
                 finding_id=finding.finding_id, action_request_id=action["action_request_id"],
                 task_id=task.task_id, incident_id=task.incident_id, action_request_hash=digest(action)))
+
+    if task.workflow_id:
+        from intriqo.services.workflow_service import reconcile
+        await reconcile(db, task.workflow_id)
 
     logger.info(
         "Finding submitted finding_id=%s task_id=%s agent=%s status=%s",
@@ -618,6 +635,10 @@ async def submit_finding(
     finding already submitted by that same authenticated identity after the
     task reached a terminal state; it cannot change any stored value.
     """
+    from intriqo.services.workflow_service import lock_task_workflow
+    workflow = await lock_task_workflow(db, payload.task_id)
+    if workflow and actor_role != "AGENT":
+        raise TaskOverrideRequiredError("workflow findings (worker-only; cancel workflow instead)")
     task_repo = AgentTaskRepository(db)
     task = await task_repo.get_by_id_for_update(payload.task_id)
     if task is None:

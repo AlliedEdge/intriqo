@@ -167,6 +167,7 @@ class ExecutionTask:
     trace_id: str
     claim_expires_at: datetime | None
     prerequisites: tuple[str, ...] = ()
+    workflow_id: str | None = None
     schema_version: str = TASK_SCHEMA
 
     def __post_init__(self) -> None:
@@ -246,6 +247,7 @@ class ExecutionTask:
             if payload.get("claim_expires_at") is not None
             else None,
             prerequisites=tuple(prerequisites),
+            workflow_id=context.get("workflow", {}).get("workflow_id"),
         )
 
 

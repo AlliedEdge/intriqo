@@ -163,7 +163,7 @@ class ScopedSession:
         from intriqo_agents.correlation.contracts import Finding
         from intriqo_agents.state.evidence import canonical_json_hash
         self._authorize("get_correlation_context")
-        if self.context.agent.agent_type != AgentType.CORRELATION or not self.lease_verified:
+        if self.context.agent.agent_type not in {AgentType.CORRELATION, AgentType.THREAT_INTEL} or not self.lease_verified:
             raise PermissionError("Correlation lease required")
         payload = self._read("get_correlation_context", lambda: self.__client.get_correlation_context(self.context.task.task_id, self.__token))
         if set(payload) != {"items", "gaps"} or not isinstance(payload["items"], list) or len(payload["items"]) > 8:
