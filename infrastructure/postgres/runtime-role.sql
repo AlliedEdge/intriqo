@@ -19,3 +19,13 @@ GRANT SELECT, INSERT ON security_policy_versions, policy_decisions TO intriqo_ru
 GRANT SELECT, INSERT, UPDATE ON security_policy_state, policy_approvals TO intriqo_runtime;
 REVOKE UPDATE, DELETE, TRUNCATE ON security_policy_versions, policy_decisions FROM intriqo_runtime;
 REVOKE DELETE, TRUNCATE ON policy_approvals FROM intriqo_runtime;
+
+-- Phase 8.1: optional tables, so this script still supports a 0009 rehearsal.
+DO $$ BEGIN
+    IF to_regclass('public.agent_workflows') IS NOT NULL THEN
+        GRANT SELECT, INSERT, UPDATE ON agent_workflows, agent_workflow_stages TO intriqo_runtime;
+    END IF;
+END $$;
+
+-- Read only migration version for readiness checks.
+GRANT SELECT ON alembic_version TO intriqo_runtime;

@@ -114,7 +114,7 @@ def validate_correlation(task, payload):
     graphs = [r for ref, r in records.items() if ref.startswith(PREFIX)]
     summary = payload.finding_metadata.get("correlation")
     if not graphs and summary is None:
-        if any(ref.startswith(FINDING_PREFIX) for ref in records):
+        if any(ref.startswith(FINDING_PREFIX) for ref in records) and not (task.task_type == "THREAT_INTEL" and getattr(task, "workflow_id", None)):
             raise ValueError("Unattached finding projections")
         return
     try:

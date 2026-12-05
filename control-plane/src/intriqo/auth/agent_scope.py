@@ -77,9 +77,9 @@ async def require_event_read(db, actor: str, event_id: str) -> None:
     require_worker(actor)
     allowed = await db.scalar(select(AgentTask.task_id).where(active_task(actor), or_(
         AgentTask.event_id == event_id,
-        exists(select(IncidentEvent.event_id).where(
+        and_(AgentTask.workflow_id.is_(None), exists(select(IncidentEvent.event_id).where(
             IncidentEvent.incident_id == AgentTask.incident_id,
-            IncidentEvent.event_id == event_id)))).limit(1))
+            IncidentEvent.event_id == event_id))))).limit(1))
     if allowed is None:
         deny(actor, "read_event")
 

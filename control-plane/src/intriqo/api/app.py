@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, status
@@ -24,8 +25,9 @@ async def _database_status() -> str:
         from intriqo.db.session import get_engine
 
         engine = get_engine()
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
+        async with asyncio.timeout(3):
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
     except Exception:
         return "error"
     return "ok"
@@ -35,14 +37,33 @@ async def _database_status() -> str:
 async def lifespan(app: FastAPI):
     """Application lifespan — startup and shutdown."""
     settings = get_settings()
+    settings.security_contract()
     logger.info("Intriqo Control Plane starting up (env=%s)", settings.app_env)
-    yield
+    from intriqo.services.workflow_service import run_reconciler
+    # Always recover already admitted workflows, even when new admission is off.
+    if settings.app_env == "production":
+        from intriqo.services.workflow_service import sweep
+        from intriqo.api.readiness import check_readiness
+        try:
+            await asyncio.wait_for(sweep(), timeout=10)
+        except Exception:
+            raise RuntimeError("Production database initialization failed") from None
+        if any(value != "ok" for value in (await check_readiness()).values()):
+            raise RuntimeError("Production dependency readiness checks failed")
+    reconciler = asyncio.create_task(run_reconciler())
+    try:
+        yield
+    finally:
+        reconciler.cancel()
+        with suppress(asyncio.CancelledError):
+            await reconciler
     logger.info("Intriqo Control Plane shutting down")
 
 
 def create_app() -> FastAPI:
     """Create and configure the Intriqo control-plane FastAPI application."""
     settings = get_settings()
+    settings.security_contract()
 
     app = FastAPI(
         title="Intriqo Control Plane",
@@ -61,9 +82,15 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.cors_allow_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Claim-Token", "Idempotency-Key"],
     )
+
+    from intriqo.api.admission import AdmissionMiddleware
+    from starlette.middleware.trustedhost import TrustedHostMiddleware
+    app.add_middleware(AdmissionMiddleware, settings=settings)
+    if settings.app_env == "production":
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
 
     # ── Error handlers ────────────────────────────────────────────────────────
 
@@ -101,7 +128,7 @@ def create_app() -> FastAPI:
             """Remove non-serialisable values (e.g. exception instances) from one error dict."""
             safe: dict[str, Any] = {}
             for k, v in err.items():
-                if k == "input" and request.url.path.startswith("/api/v1/auth/"):
+                if k in {"input", "ctx"}:
                     continue
                 if k == "ctx" and isinstance(v, dict):
                     safe[k] = {ck: str(cv) if not isinstance(cv, (str, int, float, bool, type(None))) else cv
@@ -129,7 +156,7 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-        logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
+        logger.error("Unhandled request failure (%s)", type(exc).__name__)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -141,6 +168,10 @@ def create_app() -> FastAPI:
         )
 
     # ── Health check ──────────────────────────────────────────────────────────
+    @app.get("/live", tags=["health"])
+    async def liveness():
+        return {"status": "alive"}
+
     @app.get("/health", tags=["health"])
     async def health_check() -> dict[str, Any]:
         """Basic health check — reports application status and DB connectivity."""
@@ -157,15 +188,16 @@ def create_app() -> FastAPI:
     @app.get("/ready", tags=["health"])
     async def readiness_check() -> JSONResponse:
         """Report whether the Control Plane can serve requests that need PostgreSQL."""
-        db_status = await _database_status()
-        ready = db_status == "ok"
+        from intriqo.api.readiness import check_readiness
+        checks = await check_readiness()
+        ready = all(value == "ok" for value in checks.values())
         return JSONResponse(
             status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
                 "status": "ready" if ready else "not_ready",
                 "service": "intriqo-control-plane",
                 "version": "0.1.0",
-                "checks": {"database": db_status},
+                "checks": checks,
             },
         )
 

@@ -25,8 +25,8 @@ class FindingCreate(BaseModel):
     source: str | None = Field(None, max_length=64)
     event_id: str | None = None
     incident_id: str | None = None
-    findings: list[str] = Field(default_factory=list)
-    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    findings: list[str] = Field(default_factory=list, max_length=256)
+    evidence: list[dict[str, Any]] = Field(default_factory=list, max_length=256)
     summary: str | None = None
     error: dict[str, Any] | None = None
     finding_metadata: dict[str, Any] = Field(default_factory=dict)

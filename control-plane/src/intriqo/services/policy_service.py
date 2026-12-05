@@ -187,6 +187,8 @@ async def source(db, user, request, *, allow_changed_hash=False):
     row = await db.get(Finding, request.finding_id)
     if row is None:
         error(404)
+    from intriqo.services.workflow_service import lock_task_workflow
+    await lock_task_workflow(db, row.task_id)
     task = await db.scalar(
         select(AgentTask)
         .where(AgentTask.task_id == row.task_id)

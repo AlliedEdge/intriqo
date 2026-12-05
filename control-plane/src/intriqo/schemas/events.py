@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Any
+import json
+from intriqo.config import get_settings
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -25,6 +27,13 @@ class SecurityEventCreate(BaseModel):
     destination_address: str = Field(..., min_length=1, description="Destination IP address")
     description: str | None = Field(None, description="Human-readable description")
     details: dict[str, Any] = Field(default_factory=dict, description="Detector-specific metadata")
+
+    @field_validator("details")
+    @classmethod
+    def bounded_details(cls, value):
+        if len(json.dumps(value, ensure_ascii=False, allow_nan=False).encode()) > get_settings().event_details_max_bytes:
+            raise ValueError("Event details exceed configured byte limit")
+        return value
 
     @field_validator("severity")
     @classmethod

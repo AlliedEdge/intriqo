@@ -26,17 +26,25 @@ from intriqo.config import get_settings
 
 def _build_engine(database_url: str) -> AsyncEngine:
     settings = get_settings()
-    # Strip any sslmode query param from URL — asyncpg requires ssl via connect_args
-    clean_url = database_url.split("?")[0]
+    from sqlalchemy.engine import make_url
+    import ssl
+
+    url = make_url(database_url)
+    # Never silently remove TLS requests or unrelated URL options.
+    mode = url.query.get("sslmode")
+    if mode is not None and mode != "verify-full":
+        raise ValueError("Only sslmode=verify-full is supported; use DATABASE_TRANSPORT for local access")
+    connect_args = {}
+    if settings.database_transport == "verify-full" or mode == "verify-full":
+        connect_args["ssl"] = ssl.create_default_context(cafile=settings.database_ca_file)
+    else:
+        connect_args["ssl"] = False
+    url = url.difference_update_query(["sslmode"])
     return create_async_engine(
-        clean_url,
-        echo=settings.debug,
-        hide_parameters=True,
-        pool_pre_ping=True,
-        pool_size=10,
-        max_overflow=20,
-        connect_args={"ssl": False},
+        url, echo=False, hide_parameters=True, pool_pre_ping=True,
+        pool_size=10, max_overflow=20, connect_args=connect_args,
     )
+
 
 
 def _build_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

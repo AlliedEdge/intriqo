@@ -153,6 +153,13 @@ async def get_incident(
     await _hydrate_event_links(db, incident)
     response = _to_response(incident)
     if user.role == "AGENT":
+        from intriqo.db.models.agent_task import AgentTask
+        active = list((await db.scalars(select(AgentTask).where(
+            agent_scope.active_task(user.username), AgentTask.incident_id == incident_id))).all())
+        if active and all(t.workflow_id for t in active):
+            response.linked_event_ids = sorted({t.event_id for t in active})
+            response.event_count = len(response.linked_event_ids)
+            response.incident_metadata = {"scope": "WORKFLOW_EVENT_SNAPSHOT", "omitted_events": "UNKNOWN"}
         response.linked_task_ids = []
         response.linked_finding_ids = []
         response.task_count = 0

@@ -314,8 +314,10 @@ try:
     claims = jwt.decode(
         os.environ.get("INTRIQO_JWT_TOKEN", ""),
         os.environ["INTRIQO_JWT_SECRET_KEY"],
-        algorithms=[os.environ["INTRIQO_JWT_ALGORITHM"]],
-        options={"require_exp": True},
+        algorithms=["HS256"],
+        issuer=os.environ.get("JWT_ISSUER", "intriqo-control-plane"),
+        audience=os.environ.get("JWT_AUDIENCE", "intriqo-api"),
+        options={"require_exp": True, "require_iat": True, "require_nbf": True, "require_jti": True},
     )
     expires = claims.get("exp")
     margin = int(os.environ["INTRIQO_JWT_REFRESH_MARGIN_SECONDS"])
@@ -426,7 +428,9 @@ from jose import jwt
 
 now = datetime.now(timezone.utc)
 expires = now + timedelta(minutes=int(os.environ["INTRIQO_JWT_EXPIRE_MINUTES"]))
-common = {"iat": now, "exp": expires}
+common = {"iat": now, "nbf": now, "exp": expires,
+          "iss": os.environ.get("JWT_ISSUER", "intriqo-control-plane"),
+          "aud": os.environ.get("JWT_AUDIENCE", "intriqo-api"), "auth_version": 0}
 for key, subject, role, renew, explicit in (
     ("INTRIQO_CONTROL_PLANE_TOKEN", "ids-engine-local", "AGENT", os.environ["INTRIQO_RENEW_CONTROL"], os.environ["INTRIQO_WRITE_CONTROL"]),
     ("INTRIQO_AGENT_TOKEN", "investigation-agent-local", "AGENT", os.environ["INTRIQO_RENEW_AGENT"], os.environ["INTRIQO_WRITE_AGENT"]),
@@ -440,8 +444,12 @@ for key, subject, role, renew, explicit in (
         "INTRIQO_OPERATOR_TOKEN": "INTRIQO_EXISTING_OPERATOR",
     }[key], "")
     if renew == "true":
-        claims = dict(common, sub=subject, user_id=str(uuid4()), role=role)
-        value = jwt.encode(claims, os.environ["INTRIQO_JWT_SECRET_KEY"], algorithm=os.environ["INTRIQO_JWT_ALGORITHM"])
+        claims = dict(common, sub=subject, user_id=str(uuid4()), role=role, jti=str(uuid4()),
+                      purpose="service_access" if role == "AGENT" else "human_access",
+                      scope=(["EVENT_INGESTION"] if subject == "ids-engine-local" else ["INVESTIGATION"]) if role == "AGENT" else ["human"])
+        if role == "AGENT":
+            claims["exp"] = now + timedelta(minutes=int(os.environ.get("SERVICE_TOKEN_EXPIRE_MINUTES", "15")))
+        value = jwt.encode(claims, os.environ["INTRIQO_JWT_SECRET_KEY"], algorithm="HS256")
     if value:
         print(f"{key}={value}")
 PY

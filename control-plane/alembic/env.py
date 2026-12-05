@@ -27,7 +27,7 @@ import intriqo.db.models  # noqa: E402, F401 — registers all models with Base.
 config = context.config
 
 # ── Override the SQLAlchemy URL from our settings ────────────────────────────
-config.set_main_option("sqlalchemy.url", get_settings().sync_database_url)
+config.set_main_option("sqlalchemy.url", get_settings().sync_database_url.replace("%", "%%"))
 
 # ── Set up Python logging from alembic.ini ────────────────────────────────────
 if config.config_file_name is not None:
