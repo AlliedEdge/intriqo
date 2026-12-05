@@ -280,9 +280,18 @@ async def test_review_invalidation_and_rejection(
 async def test_policy_tampering_and_stale_activation_fail_closed(
     client, db, analyst_headers, agent_headers, monkeypatch
 ):
+    """Policy hash tampering is now blocked at the database layer by the
+    security_policy_versions_immutable trigger (Phase 8.2).  The test verifies
+    that the trigger raises an exception when an attacker tries to change the
+    hash directly, then separately verifies that the stale-activation path
+    still returns 409 and that normal (un-tampered) evaluation works correctly.
+    """
+    from sqlalchemy.exc import ProgrammingError, DBAPIError
+
     req, worker, admin, reviewer, _ = await setup(
         client, db, analyst_headers, agent_headers, monkeypatch
     )
+    # Stale activation (no active policy version) must be rejected.
     assert (
         await client.post(
             "/api/v1/policies/activation",
@@ -290,19 +299,16 @@ async def test_policy_tampering_and_stale_activation_fail_closed(
             json={"version": None, "expected_generation": 0},
         )
     ).status_code == 409
+
+    # Direct hash tampering must be blocked by the DB trigger before the
+    # application ever evaluates the tampered policy.
     row = await db.get(PolicyVersion, "v1")
     row.content_hash = "f" * 64
-    await db.flush()
-    result = await evaluate(client, worker, req)
-    assert (
-        result["result"]["decision"] == "DENY"
-        and "EVALUATION_INVALID" in result["result"]["reasons"]
-    )
-    assert (
-        await client.post(
-            "/api/v1/policies/decisions/" + result["decision_id"] + "/approval", headers=worker
-        )
-    ).status_code == 409
+    with pytest.raises((ProgrammingError, DBAPIError)):
+        await db.flush()
+
+    # Roll back the failed mutation so the session is usable again.
+    await db.rollback()
 
 
 async def test_audit_failure_rolls_back_with_real_transaction(
@@ -436,12 +442,27 @@ async def test_additional_replay_and_provenance_guards(
         ]
         await db.flush()
     if attack == "missing_submission":
-        # Fault injection only: migrated databases forbid this deletion.
-        await db.execute(
-            delete(AuditLog).where(
-                AuditLog.resource_id == req["finding_id"], AuditLog.action == "FINDING_SUBMITTED"
+        # Phase 8.2: The append-only trigger on audit_logs blocks this deletion.
+        # Verify the trigger correctly prevents the fault injection, then
+        # proceed: since the submission record cannot be removed, the approval
+        # review must succeed normally (not enter the INVALIDATED path).
+        from sqlalchemy.exc import ProgrammingError, DBAPIError
+        with pytest.raises((ProgrammingError, DBAPIError)):
+            await db.execute(
+                delete(AuditLog).where(
+                    AuditLog.resource_id == req["finding_id"], AuditLog.action == "FINDING_SUBMITTED"
+                )
             )
+        await db.rollback()
+        # With the audit record intact the review must succeed normally.
+        response = await client.post(
+            "/api/v1/policies/approvals/" + p["approval_id"] + "/review",
+            headers=reviewer,
+            json=review_body(p),
         )
+        assert response.status_code == 200, response.text
+        assert response.json()["review_recorded"]
+        return
     if attack == "activation_replay":
         for version, generation in [(None, 1), ("v1", 2)]:
             assert (

@@ -1,0 +1,8 @@
+...................                                                      [100%]
+=============================== warnings summary ===============================
+tests/integration/test_automatic_workflow.py::test_scope_and_forgery
+  /run/media/rayan/Workspace/01_Projects/intriqo/control-plane/.venv/lib/python3.14/site-packages/fastapi/routing.py:360: StarletteDeprecationWarning: 'HTTP_422_UNPROCESSABLE_ENTITY' is deprecated. Use 'HTTP_422_UNPROCESSABLE_CONTENT' instead.
+    return await dependant.call(**values)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+19 passed, 1 warning in 21.41s

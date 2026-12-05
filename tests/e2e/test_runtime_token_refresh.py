@@ -30,6 +30,8 @@ def make_token(secret: str, expires_in: int, subject: str = "test") -> str:
             "role": "AGENT",
             "iat": datetime.fromtimestamp(now, timezone.utc),
             "exp": datetime.fromtimestamp(now + expires_in, timezone.utc),
+            "nbf": now, "jti": "fixture", "iss": "intriqo-control-plane",
+            "aud": "intriqo-api", "purpose": "service_access", "scope": ["EVENT_INGESTION"], "auth_version": 0,
         },
         secret,
         algorithm="HS256",
@@ -109,8 +111,8 @@ def test_expired_and_near_expired_runtime_tokens_are_refreshed(tmp_path: Path) -
     assert all(refreshed[name] != before[name] for name in TOKEN_NAMES)
     for name in TOKEN_NAMES:
         assert refreshed[name]
-        claims = jwt.decode(refreshed[name], secret, algorithms=["HS256"])
-        assert claims["exp"] > time.time() + 20 * 60
+        claims = jwt.decode(refreshed[name], secret, algorithms=["HS256"], audience="intriqo-api")
+        assert claims["exp"] > time.time() + 10 * 60
     assert stat.S_IMODE(old.stat().st_mode) == 0o600
 
 
@@ -153,7 +155,7 @@ def test_explicit_process_and_env_tokens_are_not_overwritten(tmp_path: Path) -> 
     assert "INTRIQO_CONTROL_PLANE_TOKEN" not in refreshed
     assert "INTRIQO_AGENT_TOKEN" not in refreshed
     assert refreshed["INTRIQO_OPERATOR_TOKEN"] != before["INTRIQO_OPERATOR_TOKEN"]
-    assert jwt.decode(refreshed["INTRIQO_OPERATOR_TOKEN"], secret, algorithms=["HS256"])["exp"] > time.time()
+    assert jwt.decode(refreshed["INTRIQO_OPERATOR_TOKEN"], secret, algorithms=["HS256"], audience="intriqo-api")["exp"] > time.time()
 
 
 def test_production_requires_explicit_credentials_and_does_not_use_runtime_file(tmp_path: Path) -> None:

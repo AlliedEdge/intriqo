@@ -21,9 +21,9 @@ async def test_health_ok(client):
 @pytest.mark.asyncio
 async def test_readiness_reports_unavailable_database(monkeypatch):
     async def unavailable_database() -> str:
-        return "error"
+        return {"database": "error", "migrations": "unknown", "privileges": "unknown", "security": "ok", "reconciliation": "error"}
 
-    monkeypatch.setattr("intriqo.api.app._database_status", unavailable_database)
+    monkeypatch.setattr("intriqo.api.readiness.check_readiness", unavailable_database)
     async with AsyncClient(
         transport=ASGITransport(app=create_app()), base_url="http://test"
     ) as client:
@@ -37,9 +37,9 @@ async def test_readiness_reports_unavailable_database(monkeypatch):
 @pytest.mark.asyncio
 async def test_readiness_reports_ready_database(monkeypatch):
     async def available_database() -> str:
-        return "ok"
+        return {"database": "ok", "migrations": "ok", "privileges": "ok", "security": "ok", "reconciliation": "ok"}
 
-    monkeypatch.setattr("intriqo.api.app._database_status", available_database)
+    monkeypatch.setattr("intriqo.api.readiness.check_readiness", available_database)
     async with AsyncClient(
         transport=ASGITransport(app=create_app()), base_url="http://test"
     ) as client:

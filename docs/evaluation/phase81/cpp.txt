@@ -1,0 +1,319 @@
+Test project /tmp/intriqo-phase81/build
+        Start   1: RuntimeCLI
+        Start   2: ReliabilityHarness
+  1/157 Test   #2: ReliabilityHarness ..................................................................   Passed    0.65 sec
+        Start   3: StateSoakShort
+  2/157 Test   #1: RuntimeCLI ..........................................................................   Passed    1.20 sec
+        Start   4: IPv4Address.DefaultConstructedIsZero
+  3/157 Test   #4: IPv4Address.DefaultConstructedIsZero ................................................   Passed    0.01 sec
+        Start   5: IPv4Address.EqualitySymmetric
+  4/157 Test   #5: IPv4Address.EqualitySymmetric .......................................................   Passed    0.01 sec
+        Start   6: Protocol.TCPHasCorrectWireValue
+  5/157 Test   #6: Protocol.TCPHasCorrectWireValue .....................................................   Passed    0.01 sec
+        Start   7: ParsedPacket.TcpFlagHelpers
+  6/157 Test   #7: ParsedPacket.TcpFlagHelpers .........................................................   Passed    0.01 sec
+        Start   8: ParsedPacket.UdpPacketNotSyn
+  7/157 Test   #8: ParsedPacket.UdpPacketNotSyn ........................................................   Passed    0.01 sec
+        Start   9: ParsedPacket.DefaultValuesAreZero
+  8/157 Test   #9: ParsedPacket.DefaultValuesAreZero ...................................................   Passed    0.01 sec
+        Start  10: FlowKey.EqualityByAllFields
+  9/157 Test  #10: FlowKey.EqualityByAllFields .........................................................   Passed    0.01 sec
+        Start  11: NetworkFlow.DefaultCountersAreZero
+ 10/157 Test  #11: NetworkFlow.DefaultCountersAreZero ..................................................   Passed    0.01 sec
+        Start  12: FlowTable.OrderedNormalHandshakeSetsMetadata
+ 11/157 Test  #12: FlowTable.OrderedNormalHandshakeSetsMetadata ........................................   Passed    0.01 sec
+        Start  13: FlowTable.AckOnlyFirstPacketDoesNotStartHandshake
+ 12/157 Test  #13: FlowTable.AckOnlyFirstPacketDoesNotStartHandshake ...................................   Passed    0.01 sec
+        Start  14: FlowTable.ReverseAckWithoutSynAckDoesNotComplete
+ 13/157 Test  #14: FlowTable.ReverseAckWithoutSynAckDoesNotComplete ....................................   Passed    0.01 sec
+        Start  15: FlowTable.SynAckFirstPacketDoesNotStartHandshake
+ 14/157 Test  #15: FlowTable.SynAckFirstPacketDoesNotStartHandshake ....................................   Passed    0.01 sec
+        Start  16: FlowTable.AckBeforeSynAckDoesNotCompleteInRetrospect
+ 15/157 Test  #16: FlowTable.AckBeforeSynAckDoesNotCompleteInRetrospect ................................   Passed    0.01 sec
+        Start  17: FlowTable.RstAckCannotCompleteHandshake
+ 16/157 Test  #17: FlowTable.RstAckCannotCompleteHandshake .............................................   Passed    0.01 sec
+        Start  18: FlowTable.FeatureExtractionCopiesHandshakeMetadata
+ 17/157 Test  #18: FlowTable.FeatureExtractionCopiesHandshakeMetadata ..................................   Passed    0.01 sec
+        Start  19: FlowState.AllVariantsExist
+ 18/157 Test  #19: FlowState.AllVariantsExist ..........................................................   Passed    0.01 sec
+        Start  20: FlowFeatures.DefaultValuesAreZero
+ 19/157 Test  #20: FlowFeatures.DefaultValuesAreZero ...................................................   Passed    0.01 sec
+        Start  21: FlowFeatureRecord.ExactFrozenJsonContainsOnlySupportedFields
+ 20/157 Test  #21: FlowFeatureRecord.ExactFrozenJsonContainsOnlySupportedFields ........................   Passed    0.01 sec
+        Start  22: FlowFeatureRecord.SnapshotMatchesExistingExtractorAndPreservesDirection
+ 21/157 Test  #22: FlowFeatureRecord.SnapshotMatchesExistingExtractorAndPreservesDirection .............   Passed    0.01 sec
+        Start  23: FlowFeatureRecord.ZeroDurationAndEmptyCountersRemainZero
+ 22/157 Test  #23: FlowFeatureRecord.ZeroDurationAndEmptyCountersRemainZero ............................   Passed    0.01 sec
+        Start  24: FlowFeatureRecord.EverySupportedProtocolAndExportReasonHasItsExactName
+ 23/157 Test  #24: FlowFeatureRecord.EverySupportedProtocolAndExportReasonHasItsExactName ..............   Passed    0.01 sec
+        Start  25: FlowFeatureRecord.FloatingPointValuesRoundTripAtFullPrecision
+ 24/157 Test  #25: FlowFeatureRecord.FloatingPointValuesRoundTripAtFullPrecision .......................   Passed    0.01 sec
+        Start  26: FlowFeatureRecord.SerializationAndUuidGenerationIgnoreTheGlobalLocale
+ 25/157 Test  #26: FlowFeatureRecord.SerializationAndUuidGenerationIgnoreTheGlobalLocale ...............   Passed    0.00 sec
+        Start  27: FlowFeatureRecord.PreEpochAndFractionalTimestampsAreCanonicalUtc
+ 26/157 Test  #27: FlowFeatureRecord.PreEpochAndFractionalTimestampsAreCanonicalUtc ....................   Passed    0.00 sec
+        Start  28: FlowFeatureRecord.ExtremeClockTicksDoNotOverflow
+ 27/157 Test  #28: FlowFeatureRecord.ExtremeClockTicksDoNotOverflow ....................................   Passed    0.01 sec
+        Start  29: FlowFeatureRecord.Ipv4PortsAndIntegerBoundariesAreLossless
+ 28/157 Test  #29: FlowFeatureRecord.Ipv4PortsAndIntegerBoundariesAreLossless ..........................   Passed    0.01 sec
+        Start  30: FlowFeatureRecord.PartialAndMidCaptureHandshakesAreNotInvented
+ 29/157 Test  #30: FlowFeatureRecord.PartialAndMidCaptureHandshakesAreNotInvented ......................   Passed    0.01 sec
+        Start  31: FlowFeatureRecord.GeneratedEngineIdsAreCanonicalVersionFourUuids
+ 30/157 Test  #31: FlowFeatureRecord.GeneratedEngineIdsAreCanonicalVersionFourUuids ....................   Passed    0.00 sec
+        Start  32: FlowFeatureRecord.UnsafeAndNonCanonicalIdsAreRejectedBeforeJsonEscaping
+ 31/157 Test  #32: FlowFeatureRecord.UnsafeAndNonCanonicalIdsAreRejectedBeforeJsonEscaping .............   Passed    0.01 sec
+        Start  33: FlowFeatureRecord.InvalidEnumsZeroIdsAndReversedTimesAreRejected
+ 32/157 Test  #33: FlowFeatureRecord.InvalidEnumsZeroIdsAndReversedTimesAreRejected ....................   Passed    0.01 sec
+        Start  34: FlowFeatureRecord.EveryFloatingMetricRejectsNegativeNanAndInfinity
+ 33/157 Test  #34: FlowFeatureRecord.EveryFloatingMetricRejectsNegativeNanAndInfinity ..................   Passed    0.00 sec
+        Start  35: FlowFeatureRecord.DirectionalTotalsAreCheckedWithoutOverflow
+ 34/157 Test  #35: FlowFeatureRecord.DirectionalTotalsAreCheckedWithoutOverflow ........................   Passed    0.00 sec
+        Start  36: FlowFeatureRecord.TcpCountsAndHandshakeImplicationsAreChecked
+ 35/157 Test  #36: FlowFeatureRecord.TcpCountsAndHandshakeImplicationsAreChecked .......................   Passed    0.00 sec
+        Start  37: FlowFeatureRecord.NonTcpFlowsRejectEveryTcpCounterAndFlag
+ 36/157 Test  #37: FlowFeatureRecord.NonTcpFlowsRejectEveryTcpCounterAndFlag ...........................   Passed    0.00 sec
+        Start  38: FlowFeatureRecord.LegacyConnectionAttemptsIsNeverCopiedOrSerialized
+ 37/157 Test  #38: FlowFeatureRecord.LegacyConnectionAttemptsIsNeverCopiedOrSerialized .................   Passed    0.00 sec
+        Start  39: FlowFeaturesV2.BalancedBidirectionalNormalTcpAndSynAckCountsAsSyn
+ 38/157 Test  #39: FlowFeaturesV2.BalancedBidirectionalNormalTcpAndSynAckCountsAsSyn ...................   Passed    0.01 sec
+        Start  40: FlowFeaturesV2.BalancedUdp
+ 39/157 Test  #40: FlowFeaturesV2.BalancedUdp ..........................................................   Passed    0.00 sec
+        Start  41: FlowFeaturesV2.OneDirectionalSynHeavyAndFinHeavy
+ 40/157 Test  #41: FlowFeaturesV2.OneDirectionalSynHeavyAndFinHeavy ....................................   Passed    0.00 sec
+        Start  42: FlowFeaturesV2.AsymmetricCountsBytesAndOrientationIndependence
+ 41/157 Test  #42: FlowFeaturesV2.AsymmetricCountsBytesAndOrientationIndependence ......................   Passed    0.00 sec
+        Start  43: FlowFeaturesV2.OnePacketAndTwoPacketPopulationStdAreZero
+ 42/157 Test  #43: FlowFeaturesV2.OnePacketAndTwoPacketPopulationStdAreZero ............................   Passed    0.00 sec
+        Start  44: FlowFeaturesV2.MultipleIntervalsUsePopulationNotSampleVariance
+ 43/157 Test  #44: FlowFeaturesV2.MultipleIntervalsUsePopulationNotSampleVariance ......................   Passed    0.01 sec
+        Start  45: FlowFeaturesV2.EqualTimestampsPreserveZeroDurationBehavior
+ 44/157 Test  #45: FlowFeaturesV2.EqualTimestampsPreserveZeroDurationBehavior ..........................   Passed    0.01 sec
+        Start  46: FlowFeaturesV2.NanosecondGapsAreNotLostAtLargeEpoch
+ 45/157 Test  #46: FlowFeaturesV2.NanosecondGapsAreNotLostAtLargeEpoch .................................   Passed    0.00 sec
+        Start  47: FlowFeaturesV2.OutOfOrderTimeInvalidatesV2WithoutChangingV1State
+ 46/157 Test  #47: FlowFeaturesV2.OutOfOrderTimeInvalidatesV2WithoutChangingV1State ....................   Passed    0.01 sec
+        Start  48: FlowFeaturesV2.MissingTimingMeasurementCannotBeInvented
+ 47/157 Test  #48: FlowFeaturesV2.MissingTimingMeasurementCannotBeInvented .............................   Passed    0.01 sec
+        Start  49: FlowFeaturesV2.ZeroDenominatorsAreExplicitAndFinite
+ 48/157 Test  #49: FlowFeaturesV2.ZeroDenominatorsAreExplicitAndFinite .................................   Passed    0.00 sec
+        Start  50: FlowFeaturesV2.NonfiniteAndTamperedValuesAreRejected
+ 49/157 Test  #50: FlowFeaturesV2.NonfiniteAndTamperedValuesAreRejected ................................   Passed    0.01 sec
+        Start  51: FlowFeaturesV2.EnabledV2StreamDoesNotChangeDeterministicSecurityEvents
+ 50/157 Test  #51: FlowFeaturesV2.EnabledV2StreamDoesNotChangeDeterministicSecurityEvents ..............   Passed    0.00 sec
+        Start  52: FlowFeaturesV2.AcceptedIpv4TotalLengthIsMeasuredAndMalformedInputIsolated
+ 51/157 Test  #52: FlowFeaturesV2.AcceptedIpv4TotalLengthIsMeasuredAndMalformedInputIsolated ...........   Passed    0.01 sec
+        Start  53: FlowFeaturesV2.LifecycleExportsUseV2TimingAtFlushExpirationAndCapacity
+ 52/157 Test  #53: FlowFeaturesV2.LifecycleExportsUseV2TimingAtFlushExpirationAndCapacity ..............   Passed    0.01 sec
+        Start  54: Severity.OrderingIsCorrect
+ 53/157 Test  #54: Severity.OrderingIsCorrect ..........................................................   Passed    0.01 sec
+        Start  55: EventType.PortScanHasExpectedValue
+ 54/157 Test  #55: EventType.PortScanHasExpectedValue ..................................................   Passed    0.00 sec
+        Start  56: SecurityEvent.DefaultConstruction
+ 55/157 Test  #56: SecurityEvent.DefaultConstruction ...................................................   Passed    0.00 sec
+        Start  57: IPv4Parser.ParsesTcpAndRejectsTruncation
+ 56/157 Test  #57: IPv4Parser.ParsesTcpAndRejectsTruncation ............................................   Passed    0.00 sec
+        Start  58: IPv4Parser.RejectsInvalidHeaderLength
+ 57/157 Test  #58: IPv4Parser.RejectsInvalidHeaderLength ...............................................   Passed    0.00 sec
+        Start  59: PortScanDetector.EmitsAfterConfiguredDistinctPorts
+ 58/157 Test  #59: PortScanDetector.EmitsAfterConfiguredDistinctPorts ..................................   Passed    0.00 sec
+        Start  60: PortScanDetector.EmitsDistinctUdpScanAndIgnoresTcp
+ 59/157 Test  #60: PortScanDetector.EmitsDistinctUdpScanAndIgnoresTcp ..................................   Passed    0.01 sec
+        Start  61: SynFloodDetector.ReportsExpectedName
+ 60/157 Test  #61: SynFloodDetector.ReportsExpectedName ................................................   Passed    0.00 sec
+        Start  62: SynFloodDetector.NormalCompletedTcpHandshakeDoesNotTrigger
+ 61/157 Test  #62: SynFloodDetector.NormalCompletedTcpHandshakeDoesNotTrigger ..........................   Passed    0.01 sec
+        Start  63: SynFloodDetector.SmallBurstStaysBelowThreshold
+ 62/157 Test  #63: SynFloodDetector.SmallBurstStaysBelowThreshold ......................................   Passed    0.00 sec
+        Start  64: SynFloodDetector.SustainedHighRateIncompleteAttemptsTrigger
+ 63/157 Test  #64: SynFloodDetector.SustainedHighRateIncompleteAttemptsTrigger .........................   Passed    0.00 sec
+        Start  65: SynFloodDetector.HighIncompleteRatioTriggers
+ 64/157 Test  #65: SynFloodDetector.HighIncompleteRatioTriggers ........................................   Passed    0.00 sec
+        Start  66: SynFloodDetector.CompletedHandshakesLowerSuspicion
+ 65/157 Test  #66: SynFloodDetector.CompletedHandshakesLowerSuspicion ..................................   Passed    0.01 sec
+        Start  67: SynFloodDetector.IsolatesSourcesAndDestinations
+ 66/157 Test  #67: SynFloodDetector.IsolatesSourcesAndDestinations .....................................   Passed    0.00 sec
+        Start  68: SynFloodDetector.ExpireRemovesOldBucketAndStartsFreshWindow
+ 67/157 Test  #68: SynFloodDetector.ExpireRemovesOldBucketAndStartsFreshWindow .........................   Passed    0.00 sec
+        Start  69: SynFloodDetector.ExpiresRetainedFlowIdentityWhenCallerNeverRetiresIt
+ 68/157 Test  #69: SynFloodDetector.ExpiresRetainedFlowIdentityWhenCallerNeverRetiresIt ................   Passed    0.00 sec
+        Start  70: SynFloodDetector.AFlowStartingWithSynAckIsNotCountedAsAnInitialAttempt
+ 69/157 Test  #70: SynFloodDetector.AFlowStartingWithSynAckIsNotCountedAsAnInitialAttempt ..............   Passed    0.00 sec
+        Start  71: SynFloodDetector.RejectsNewSourceWhenSourceBucketCapacityIsFull
+ 70/157 Test  #71: SynFloodDetector.RejectsNewSourceWhenSourceBucketCapacityIsFull .....................   Passed    0.00 sec
+        Start  72: SynFloodDetector.RejectsFlowsWhenFlowCapacityIsFull
+ 71/157 Test  #72: SynFloodDetector.RejectsFlowsWhenFlowCapacityIsFull .................................   Passed    0.00 sec
+        Start  73: SynFloodDetector.SuppressesDuplicatesDuringCooldownAndAllowsLaterEvidence
+ 72/157 Test  #73: SynFloodDetector.SuppressesDuplicatesDuringCooldownAndAllowsLaterEvidence ...........   Passed    0.00 sec
+        Start  74: SynFloodDetector.IgnoresMalformedDefaultAndNonTcpInputSafely
+ 73/157 Test  #74: SynFloodDetector.IgnoresMalformedDefaultAndNonTcpInputSafely ........................   Passed    0.00 sec
+        Start  75: SynFloodDetector.EventEvidenceJsonAndStatisticsAreDeterministic
+ 74/157 Test  #75: SynFloodDetector.EventEvidenceJsonAndStatisticsAreDeterministic .....................   Passed    0.00 sec
+        Start  76: SynFloodDetector.ResetClearsLiveStateButRetainsCounters
+ 75/157 Test  #76: SynFloodDetector.ResetClearsLiveStateButRetainsCounters .............................   Passed    0.00 sec
+        Start  77: SynFloodDetector.RetireFlowReleasesDeduplicationIdentity
+ 76/157 Test  #77: SynFloodDetector.RetireFlowReleasesDeduplicationIdentity ............................   Passed    0.00 sec
+        Start  78: SynFloodDetector.ConcurrentEvaluateStatisticsAndRetireAreSafe
+ 77/157 Test  #78: SynFloodDetector.ConcurrentEvaluateStatisticsAndRetireAreSafe .......................   Passed    0.01 sec
+        Start  79: SynFloodDetector.StartupBurstNeedsMinimumObservationAndFiniteJson
+ 78/157 Test  #79: SynFloodDetector.StartupBurstNeedsMinimumObservationAndFiniteJson ...................   Passed    0.01 sec
+        Start  80: SynFloodDetector.HighIncompleteVolumeBelowRateDoesNotAlert
+ 79/157 Test  #80: SynFloodDetector.HighIncompleteVolumeBelowRateDoesNotAlert ..........................   Passed    0.00 sec
+        Start  81: SynFloodDetector.PacketwiseCompletionReducesIncompleteGaugeExactlyOnce
+ 80/157 Test   #3: StateSoakShort ......................................................................   Passed    1.01 sec
+        Start  82: SynFloodDetector.OldFlowCompletionNeverChangesNewWindowForSameKey
+ 81/157 Test  #81: SynFloodDetector.PacketwiseCompletionReducesIncompleteGaugeExactlyOnce ..............   Passed    0.01 sec
+        Start  83: SynFloodDetector.CooldownExpiryAllowsFreshEvidenceInAlreadyOpenWindow
+ 82/157 Test  #82: SynFloodDetector.OldFlowCompletionNeverChangesNewWindowForSameKey ...................   Passed    0.00 sec
+        Start  84: SynFloodDetector.AlertAndCooldownShareOneBoundedKeySlot
+ 83/157 Test  #83: SynFloodDetector.CooldownExpiryAllowsFreshEvidenceInAlreadyOpenWindow ...............   Passed    0.00 sec
+        Start  85: SynFloodDetector.HostileCardinalityAndRepeatedSnapshotsStayBounded
+ 84/157 Test  #84: SynFloodDetector.AlertAndCooldownShareOneBoundedKeySlot .............................   Passed    0.01 sec
+        Start  86: SynFloodDetector.InvalidConfigurationRejectedBeforePacketWork
+ 85/157 Test  #86: SynFloodDetector.InvalidConfigurationRejectedBeforePacketWork .......................   Passed    0.00 sec
+        Start  87: EventSink.FileSinkWritesSerializedEvent
+ 86/157 Test  #87: EventSink.FileSinkWritesSerializedEvent .............................................   Passed    0.00 sec
+        Start  88: EventSink.HttpFailureIsReportedWithoutThrowing
+ 87/157 Test  #88: EventSink.HttpFailureIsReportedWithoutThrowing ......................................   Passed    0.00 sec
+        Start  89: Pipeline.SyntheticPortScanProducesContractEvent
+ 88/157 Test  #89: Pipeline.SyntheticPortScanProducesContractEvent .....................................   Passed    0.01 sec
+        Start  90: Pipeline.RegistryDispatchesSynFloodFromParsedInitialSYNs
+ 89/157 Test  #90: Pipeline.RegistryDispatchesSynFloodFromParsedInitialSYNs ............................   Passed    0.00 sec
+        Start  91: Runtime.SyntheticStartsProcessesDetectsAndEmits
+ 90/157 Test  #91: Runtime.SyntheticStartsProcessesDetectsAndEmits .....................................   Passed    0.00 sec
+        Start  92: Runtime.EmptyInputFlushesWithoutEvents
+ 91/157 Test  #85: SynFloodDetector.HostileCardinalityAndRepeatedSnapshotsStayBounded ..................   Passed    0.04 sec
+        Start  93: Runtime.MalformedAndUnsupportedPacketsAccountedSeparately
+ 92/157 Test  #92: Runtime.EmptyInputFlushesWithoutEvents ..............................................   Passed    0.01 sec
+        Start  94: Runtime.CaptureFailurePropagatesAndFlushes
+ 93/157 Test  #93: Runtime.MalformedAndUnsupportedPacketsAccountedSeparately ...........................   Passed    0.01 sec
+        Start  95: Runtime.SinkFailureStopsAndReportsActualCounters
+ 94/157 Test  #94: Runtime.CaptureFailurePropagatesAndFlushes ..........................................   Passed    0.01 sec
+        Start  96: Runtime.SinkFlushFailureIsNotSilent
+ 95/157 Test  #95: Runtime.SinkFailureStopsAndReportsActualCounters ....................................   Passed    0.01 sec
+        Start  97: Runtime.StopBeforeRunRemainsEffective
+ 96/157 Test  #96: Runtime.SinkFlushFailureIsNotSilent .................................................   Passed    0.01 sec
+        Start  98: Runtime.ConcurrentStopAndMetricsWakeIdleCapture
+ 97/157 Test  #97: Runtime.StopBeforeRunRemainsEffective ...............................................   Passed    0.01 sec
+        Start  99: Runtime.EventObserverFailuresStillFlush
+ 98/157 Test  #98: Runtime.ConcurrentStopAndMetricsWakeIdleCapture .....................................   Passed    0.01 sec
+        Start 100: Runtime.PcapModeDetectsAndCountsExpiration
+ 99/157 Test  #99: Runtime.EventObserverFailuresStillFlush .............................................   Passed    0.01 sec
+        Start 101: Runtime.TruncatedPcapPacketIsRejected
+100/157 Test #100: Runtime.PcapModeDetectsAndCountsExpiration ..........................................   Passed    0.01 sec
+        Start 102: Runtime.DependenciesMustNotBeNull
+101/157 Test #101: Runtime.TruncatedPcapPacketIsRejected ...............................................   Passed    0.01 sec
+        Start 103: Runtime.DropRateIsBoundedWhenKernelDropsExceedDeliveredPackets
+102/157 Test #102: Runtime.DependenciesMustNotBeNull ...................................................   Passed    0.01 sec
+        Start 104: Registry.NamesRegistrationAndFreeze
+103/157 Test #103: Runtime.DropRateIsBoundedWhenKernelDropsExceedDeliveredPackets ......................   Passed    0.01 sec
+        Start 105: Registry.DispatchesEveryRegisteredDetectorAndResets
+104/157 Test #104: Registry.NamesRegistrationAndFreeze .................................................   Passed    0.01 sec
+        Start 106: Capture.SyntheticStopAndSingleUse
+105/157 Test #105: Registry.DispatchesEveryRegisteredDetectorAndResets .................................   Passed    0.01 sec
+        Start 107: Capture.CallbackErrorsPropagateAndMissingCallbackIsError
+106/157 Test #106: Capture.SyntheticStopAndSingleUse ...................................................   Passed    0.01 sec
+        Start 108: Capture.PcapEndianAndTimestampPrecision
+107/157 Test #107: Capture.CallbackErrorsPropagateAndMissingCallbackIsError ............................   Passed    0.01 sec
+        Start 109: Capture.PcapShortHeadersBodiesAndUnsupportedDatalinkFailClearly
+108/157 Test #108: Capture.PcapEndianAndTimestampPrecision .............................................   Passed    0.01 sec
+        Start 110: Capture.PcapEmptyFileWithValidHeaderIsValidInput
+109/157 Test #109: Capture.PcapShortHeadersBodiesAndUnsupportedDatalinkFailClearly .....................   Passed    0.01 sec
+        Start 111: Capture.CookedAndLoopbackFramesNormalizeWithoutFalseTruncation
+110/157 Test #110: Capture.PcapEmptyFileWithValidHeaderIsValidInput ....................................   Passed    0.01 sec
+        Start 112: Capture.RealtimePacingIsInterruptibleWhileIdle
+111/157 Test #111: Capture.CookedAndLoopbackFramesNormalizeWithoutFalseTruncation ......................   Passed    0.01 sec
+        Start 113: Capture.LiveUnsupportedOrInvalidInterfaceReportsErrorWithoutHardware
+112/157 Test #112: Capture.RealtimePacingIsInterruptibleWhileIdle ......................................   Passed    0.01 sec
+        Start 114: HardeningFlow.EligibleExpiryBeforeAdmissionAndCapacityBound
+113/157 Test #113: Capture.LiveUnsupportedOrInvalidInterfaceReportsErrorWithoutHardware ................   Passed    0.01 sec
+        Start 115: HardeningFlow.OldestIdleEvictionIsDeterministic
+114/157 Test #114: HardeningFlow.EligibleExpiryBeforeAdmissionAndCapacityBound .........................   Passed    0.01 sec
+        Start 116: HardeningFlow.ReverseDirectionAndLateTimeDoNotCorruptState
+115/157 Test #115: HardeningFlow.OldestIdleEvictionIsDeterministic .....................................   Passed    0.00 sec
+        Start 117: HardeningFlow.RepeatedUpdatesDoNotGrowIndexes
+116/157 Test #116: HardeningFlow.ReverseDirectionAndLateTimeDoNotCorruptState ..........................   Passed    0.00 sec
+        Start 118: HardeningFlow.InvalidConfigurationRejected
+117/157 Test #118: HardeningFlow.InvalidConfigurationRejected ..........................................   Passed    0.01 sec
+        Start 119: HardeningDetector.SourceExpiryDoesNotRecountActiveFlow
+118/157 Test #119: HardeningDetector.SourceExpiryDoesNotRecountActiveFlow ..............................   Passed    0.00 sec
+        Start 120: HardeningDetector.SourceAndObservationAdmissionHaveExplicitBounds
+119/157 Test #120: HardeningDetector.SourceAndObservationAdmissionHaveExplicitBounds ...................   Passed    0.00 sec
+        Start 121: HardeningDetector.BufferedLatePacketWithinWindowIsAccepted
+120/157 Test #121: HardeningDetector.BufferedLatePacketWithinWindowIsAccepted ..........................   Passed    0.00 sec
+        Start 122: HardeningDetector.WindowBoundaryAndOneEventPerSource
+121/157 Test #122: HardeningDetector.WindowBoundaryAndOneEventPerSource ................................   Passed    0.00 sec
+        Start 123: HardeningDetector.ConcurrentEvaluationAndSnapshotsAreRaceSafe
+122/157 Test #117: HardeningFlow.RepeatedUpdatesDoNotGrowIndexes .......................................   Passed    0.03 sec
+        Start 124: HardeningPipeline.IdleMaintenanceAndShutdownClearBoundedState
+123/157 Test #124: HardeningPipeline.IdleMaintenanceAndShutdownClearBoundedState .......................   Passed    0.00 sec
+        Start 125: HardeningRuntime.EventObserverSeesCurrentDetectorMetrics
+124/157 Test #123: HardeningDetector.ConcurrentEvaluationAndSnapshotsAreRaceSafe .......................   Passed    0.01 sec
+        Start 126: HardeningRuntime.CaptureCountersDoNotConflateKernelParserAndProcessing
+125/157 Test #125: HardeningRuntime.EventObserverSeesCurrentDetectorMetrics ............................   Passed    0.00 sec
+        Start 127: HardeningRuntime.UnavailableCaptureStatisticsRemainExplicit
+126/157 Test #126: HardeningRuntime.CaptureCountersDoNotConflateKernelParserAndProcessing ..............   Passed    0.00 sec
+        Start 128: HardeningRuntime.FailedPcapIsAnObservableCaptureError
+127/157 Test #127: HardeningRuntime.UnavailableCaptureStatisticsRemainExplicit .........................   Passed    0.00 sec
+        Start 129: HardeningRuntime.SlowSynchronousSinkTimeIsMeasuredWithoutAQueue
+128/157 Test #128: HardeningRuntime.FailedPcapIsAnObservableCaptureError ...............................   Passed    0.00 sec
+        Start 130: HardeningRuntime.NewInstancesSupportRepeatedStartStopCycles
+129/157 Test #130: HardeningRuntime.NewInstancesSupportRepeatedStartStopCycles .........................   Passed    0.00 sec
+        Start 131: QueuedDelivery.AdmissionIsNotAcknowledgmentAndShutdownDrainsInOrder
+130/157 Test #131: QueuedDelivery.AdmissionIsNotAcknowledgmentAndShutdownDrainsInOrder .................   Passed    0.00 sec
+        Start 132: QueuedDelivery.CapacityPlusOneInFlightRejectsOverflowAndCountsItOnce
+131/157 Test #132: QueuedDelivery.CapacityPlusOneInFlightRejectsOverflowAndCountsItOnce ................   Passed    0.00 sec
+        Start 133: QueuedDelivery.IdleMaintenanceNoticesAsynchronousHttpEquivalentFailure
+132/157 Test #133: QueuedDelivery.IdleMaintenanceNoticesAsynchronousHttpEquivalentFailure ..............   Passed    0.00 sec
+        Start 134: QueuedDelivery.PacketReceiptNoticesAsynchronousFailureEvenForRejectedPacket
+133/157 Test #134: QueuedDelivery.PacketReceiptNoticesAsynchronousFailureEvenForRejectedPacket .........   Passed    0.00 sec
+        Start 135: QueuedDelivery.SubsequentEventCountsFailedDeliveryAndRejectedAdmissionSeparately
+134/157 Test #129: HardeningRuntime.SlowSynchronousSinkTimeIsMeasuredWithoutAQueue .....................   Passed    0.02 sec
+        Start 136: QueuedDelivery.ShutdownSurfacesWorkerFailureWithoutCountingFailedFlushAgain
+135/157 Test #135: QueuedDelivery.SubsequentEventCountsFailedDeliveryAndRejectedAdmissionSeparately ....   Passed    0.00 sec
+        Start 137: QueuedDelivery.InitializationAndUnderlyingFlushFailuresUseAuthoritativeCounts
+136/157 Test #136: QueuedDelivery.ShutdownSurfacesWorkerFailureWithoutCountingFailedFlushAgain .........   Passed    0.01 sec
+        Start 138: QueuedDelivery.OrdinarySinkPreservesSynchronousAcknowledgmentsAndFailureCounting
+137/157 Test #137: QueuedDelivery.InitializationAndUnderlyingFlushFailuresUseAuthoritativeCounts .......   Passed    0.00 sec
+        Start 139: FlowFeatureSink.WritesActualOrderedJsonlAndCreatesPrivateFile
+138/157 Test #138: QueuedDelivery.OrdinarySinkPreservesSynchronousAcknowledgmentsAndFailureCounting ....   Passed    0.01 sec
+        Start 140: FlowFeatureSink.AppendsAndKeepsOnePersistentDescriptor
+139/157 Test #139: FlowFeatureSink.WritesActualOrderedJsonlAndCreatesPrivateFile .......................   Passed    0.01 sec
+        Start 141: FlowFeatureSink.DestructionDrainsAdmittedRecordsBeforeReturning
+140/157 Test #140: FlowFeatureSink.AppendsAndKeepsOnePersistentDescriptor ..............................   Passed    0.01 sec
+        Start 142: FlowFeatureSink.InvalidConfigurationThrowsWithoutStartingDelivery
+141/157 Test #141: FlowFeatureSink.DestructionDrainsAdmittedRecordsBeforeReturning .....................   Passed    0.01 sec
+        Start 143: FlowFeatureSink.RejectsMissingParentsSymlinksFifoDirectoriesAndDevices
+142/157 Test #142: FlowFeatureSink.InvalidConfigurationThrowsWithoutStartingDelivery ...................   Passed    0.01 sec
+        Start 144: FlowFeatureSink.BoundedDropNewestAndConcurrentSnapshotsAndFlush
+143/157 Test #143: FlowFeatureSink.RejectsMissingParentsSymlinksFifoDirectoriesAndDevices ..............   Passed    0.01 sec
+        Start 145: FlowFeatureSink.FailedWriteDropsInFlightPendingAndFutureWithoutRetryOrRecount
+144/157 Test #144: FlowFeatureSink.BoundedDropNewestAndConcurrentSnapshotsAndFlush .....................   Passed    0.01 sec
+        Start 146: FlowFeatureSink.HandlesEintrAndPartialWritesAndDoesNotRetryAfterFatalFailure
+145/157 Test #145: FlowFeatureSink.FailedWriteDropsInFlightPendingAndFutureWithoutRetryOrRecount .......   Passed    0.01 sec
+        Start 147: FlowFeatureSink.InvalidRecordsAreBoundedAndDoNotDisableRemainingGoodData
+146/157 Test #146: FlowFeatureSink.HandlesEintrAndPartialWritesAndDoesNotRetryAfterFatalFailure ........   Passed    0.01 sec
+        Start 148: FlowFeatureSink.ConcurrentAdmissionSnapshotsAndClosingAccountForEveryAttempt
+147/157 Test #147: FlowFeatureSink.InvalidRecordsAreBoundedAndDoNotDisableRemainingGoodData ............   Passed    0.01 sec
+        Start 149: FlowFeaturePipeline.IdleMaintenanceExportsEveryFlowOnceBeforeShutdown
+148/157 Test #148: FlowFeatureSink.ConcurrentAdmissionSnapshotsAndClosingAccountForEveryAttempt ........   Passed    0.01 sec
+        Start 150: FlowFeaturePipeline.FailedFeatureAdmissionAndFlushDoNotStopDeterministicDetection
+149/157 Test #149: FlowFeaturePipeline.IdleMaintenanceExportsEveryFlowOnceBeforeShutdown ...............   Passed    0.01 sec
+        Start 151: FlowFeatureLifecycle.FinRstRemainCountersAndNoPacketSnapshotsAreEmitted
+150/157 Test #150: FlowFeaturePipeline.FailedFeatureAdmissionAndFlushDoNotStopDeterministicDetection ...   Passed    0.01 sec
+        Start 152: FlowFeatureLifecycle.IncompleteShortAndUdpFlowsExpireBeforePacketAdmission
+151/157 Test #151: FlowFeatureLifecycle.FinRstRemainCountersAndNoPacketSnapshotsAreEmitted .............   Passed    0.00 sec
+        Start 153: FlowFeatureLifecycle.CapacityEvictionAndShutdownKeepFlowsIndependent
+152/157 Test #152: FlowFeatureLifecycle.IncompleteShortAndUdpFlowsExpireBeforePacketAdmission ..........   Passed    0.00 sec
+        Start 154: FlowFeatureLifecycle.BadGenerationCannotInterruptDeterministicDetection
+153/157 Test #153: FlowFeatureLifecycle.CapacityEvictionAndShutdownKeepFlowsIndependent ................   Passed    0.01 sec
+        Start 155: FlowFeatureLifecycle.CallbackFailureStillExportsFinalFlows
+154/157 Test #154: FlowFeatureLifecycle.BadGenerationCannotInterruptDeterministicDetection .............   Passed    0.01 sec
+        Start 156: FlowFeatureLifecycle.PortScanAndSynFloodEvidenceMatchesDisabledStream
+155/157 Test #155: FlowFeatureLifecycle.CallbackFailureStillExportsFinalFlows ..........................   Passed    0.01 sec
+        Start 157: FlowFeatureLifecycle.EngineLifetimesScopeTheSameExistingFlowId
+156/157 Test #156: FlowFeatureLifecycle.PortScanAndSynFloodEvidenceMatchesDisabledStream ...............   Passed    0.01 sec
+157/157 Test #157: FlowFeatureLifecycle.EngineLifetimesScopeTheSameExistingFlowId ......................   Passed    0.01 sec
+
+100% tests passed, 0 tests failed out of 157
+
+Total Test time (real) =   1.94 sec

@@ -6,11 +6,23 @@ They never fall back to the development database.
 Isolation strategy:
   - A fresh engine + session are created per test (function scope).
   - This avoids asyncpg "operation in progress" and event-loop scope conflicts.
-  - After each test, rows are removed via DELETE (not TRUNCATE, which requires
-    exclusive locks that may conflict with open connections).
+  - After each test rows are removed.  Tables with append-only or no-delete
+    statement-level triggers (audit_logs, policy_approvals, policy_decisions,
+    security_policy_versions) are cleared with ALTER TABLE ... DISABLE TRIGGER USER
+    before DELETE and re-enabled afterward.  DISABLE TRIGGER USER is permitted
+    for the table owner without superuser; it disables only user-defined triggers,
+    not system FK constraint triggers.
   - ssl=False is passed via connect_args — the Docker Postgres has no TLS cert
     and asyncpg will otherwise try to load certs from ~/.postgresql/ which may
     not exist or may be permission-denied.
+
+Required privileges on the TEST_DATABASE_URL user for the full suite:
+  - CREATEDB       — migration tests create disposable databases.
+  - CREATEROLE     — migration tests create disposable runtime roles.
+  - SUPERUSER      — migration tests use SET session_replication_role = replica
+                     to verify ALWAYS triggers fire in replica mode.
+  Example setup (disposable test host only):
+      CREATE USER intriqo_test WITH PASSWORD '...' SUPERUSER CREATEDB CREATEROLE;
 """
 
 from __future__ import annotations
@@ -52,18 +64,42 @@ _ENGINE_KWARGS = {
     "connect_args": {"ssl": False},
 }
 
-# DELETE order respects FK constraints (children before parents).
-# auth_tokens is cascaded on user delete but listed explicitly so the
-# scalar_one() query in test_account_recovery_api never sees leftover rows
-# from a prior test that registered a user in a different session.
+# Teardown strategy:
+#
+#   PROTECTED_TABLES — tables that have append-only or no-delete statement-level
+#   triggers that fire on DELETE or TRUNCATE.  The test user owns all tables in
+#   the disposable database so ALTER TABLE ... DISABLE TRIGGER ALL is permitted.
+#   Triggers are disabled for the cleanup transaction and re-enabled immediately
+#   afterward so they remain active for the following test.
+#
+#   DELETE_TABLES — all tables in FK-safe child-first order.  Rows from both
+#   protected and unprotected tables are deleted after trigger suppression.
+#   auth_tokens is cascaded on user delete but listed explicitly so
+#   scalar_one() queries in test_account_recovery_api never see leftover rows
+#   from a prior test that registered a user in a different session.
+
+_PROTECTED_TABLES = [
+    # Has policy_review_no_delete (BEFORE DELETE FOR EACH STATEMENT) and
+    # policy_review_guard (BEFORE INSERT/UPDATE/DELETE FOR EACH ROW ALWAYS).
+    "policy_approvals",
+    # Has policy_decisions_immutable (BEFORE DELETE/UPDATE/TRUNCATE FOR EACH STATEMENT).
+    "policy_decisions",
+    # Has security_policy_versions_immutable (same kind).
+    "security_policy_versions",
+    # Has audit_logs_no_mutation (BEFORE DELETE/UPDATE/TRUNCATE FOR EACH STATEMENT).
+    "audit_logs",
+]
+
 _DELETE_TABLES = [
     "policy_approvals",
     "policy_decisions",
     "security_policy_state",
     "security_policy_versions",
     "audit_logs",
+    "agent_workflow_stages",
     "findings",
     "agent_tasks",
+    "agent_workflows",
     "incident_events",
     "incidents",
     "security_events",
@@ -103,10 +139,22 @@ async def db():
         # Ensure the session is cleanly closed before we delete rows
         await session.close()
 
-    # Cleanup: delete all rows in dependency order
+    # Cleanup: disable append-only/no-delete user-defined triggers on protected
+    # tables (the test user owns all tables in the disposable DB so
+    # ALTER TABLE ... DISABLE TRIGGER USER is permitted), clear all rows in
+    # FK-safe order, then re-enable the triggers.
+    # DISABLE TRIGGER USER disables only user-defined triggers, not system FK
+    # constraint triggers, so no superuser privilege is required.
     async with engine.begin() as conn:
-        for table in _DELETE_TABLES:
-            await conn.execute(text(f"DELETE FROM {table}"))
+        for table in _PROTECTED_TABLES:
+            await conn.execute(text(f"ALTER TABLE {table} DISABLE TRIGGER USER"))
+        try:
+            for table in _DELETE_TABLES:
+                await conn.execute(text(f"DELETE FROM {table}"))
+        finally:
+            # Always re-enable, even if a DELETE fails mid-way.
+            for table in _PROTECTED_TABLES:
+                await conn.execute(text(f"ALTER TABLE {table} ENABLE TRIGGER USER"))
 
     await engine.dispose()
 

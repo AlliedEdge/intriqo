@@ -219,7 +219,13 @@ async def test_real_investigator_http_persistence_round_trip(client, analyst_hea
 
 @pytest.mark.parametrize("role", [None, "UNKNOWN", ""])
 async def test_missing_or_invalid_signed_role_is_rejected(client, role):
-    token = create_access_token("test", "ANALYST", extra={"role": role})
+    from jose import jwt
+    from intriqo.config import get_settings
+    # The issuer now forbids overriding reserved claims. Construct the malicious
+    # signed fixture directly so this still exercises decoder/API rejection.
+    payload = jwt.get_unverified_claims(create_access_token("test", "ANALYST"))
+    payload["role"] = role
+    token = jwt.encode(payload, get_settings().jwt_secret_key, algorithm="HS256")
     response = await client.get("/api/v1/auth/me", headers={"Authorization": "Bearer " + token})
     assert response.status_code == 401
 

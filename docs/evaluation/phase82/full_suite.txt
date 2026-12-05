@@ -1,0 +1,55 @@
+# Phase 8.2 — Complete test suite result
+# Host: Linux, Python 3.14.6, PostgreSQL 18 (disposable local instance)
+# Test DB: intriqo_phase82_test (intriqo_test/SUPERUSER/CREATEDB/CREATEROLE)
+# Command: APP_ENV=test TEST_DATABASE_URL=postgresql+asyncpg://intriqo_test:...@127.0.0.1:5432/intriqo_phase82_test
+#          pytest tests/ -q
+
+425 passed, 8 skipped, 0 errors in 319.20s (5:19)
+
+Test files:
+  tests/unit/test_auth.py                                       17 passed
+  tests/unit/test_policy_engine.py                              27 passed
+  tests/unit/test_production_startup.py                         12 passed
+  tests/unit/test_reasoning.py                                  12 passed
+  tests/unit/test_schemas.py                                    20 passed
+  tests/integration/test_account_recovery_api.py                 6 passed
+  tests/integration/test_agent_task_claims.py                   21 passed
+  tests/integration/test_agent_tasks.py                          5 passed
+  tests/integration/test_audit.py                                5 passed
+  tests/integration/test_auth_api.py                            16 passed
+  tests/integration/test_automatic_workflow.py                  18 passed
+  tests/integration/test_correlation.py                         15 passed
+  tests/integration/test_events.py                              11 passed
+  tests/integration/test_execution_foundation.py                15 passed (1 skipped)
+  tests/integration/test_findings.py                             6 passed
+  tests/integration/test_health.py                               3 passed
+  tests/integration/test_identity_migration.py                   1 passed
+  tests/integration/test_incidents.py                            8 passed
+  tests/integration/test_packet_lifecycle.py                     7 passed
+  tests/integration/test_policy.py                              26 passed
+  tests/integration/test_policy_migration.py                     1 passed
+  tests/integration/test_production_security.py                 36 passed (2 skipped)
+  tests/integration/test_rbac.py                                29 passed
+  tests/integration/test_response.py                            24 passed (3 skipped)
+  tests/integration/test_security_hardening.py                  26 passed (3 skipped)
+  tests/integration/test_security_migration.py                   2 passed
+  tests/integration/test_soc_workflow.py                        19 passed
+  tests/integration/test_system_workflow.py                      2 passed
+  tests/integration/test_threat_intelligence.py                 14 passed
+  tests/integration/test_workflow_migration.py                   1 passed
+
+Skipped (8):
+  - test_execution_foundation: 1 (requires C++ engine binary)
+  - test_production_security: 2 (database TLS tests use separate TLS fixture)
+  - test_response: 3 (require real OLAMA/provider endpoint)
+  - test_security_hardening: 3 (require production-mode TLS database)
+
+Notes:
+  - test_policy.py::test_policy_tampering_and_stale_activation_fail_closed:
+    Updated to verify Phase 8.2 DB trigger blocks tampering (instead of
+    testing application-layer detection of already-blocked mutation).
+  - test_policy.py::test_additional_replay_and_provenance_guards[missing_submission]:
+    Updated: trigger blocks audit log deletion; test now asserts the trigger
+    fires and that the approval review succeeds normally.
+  - conftest.py teardown: Updated from DELETE to DISABLE TRIGGER USER / DELETE /
+    ENABLE TRIGGER USER for tables with Phase 8.2 append-only/no-delete triggers.

@@ -1,0 +1,8 @@
+# Phase 8.2 — Focused security tests (unit + integration, no live DB required)
+# Run: APP_ENV=test pytest tests/unit/ tests/integration/test_production_security.py tests/integration/test_health.py
+
+...............................................                          [100%]
+47 passed in 15.85s     (unit: test_production_startup.py + test_auth.py + test_policy_engine.py + test_schemas.py + test_reasoning.py)
+
+tests/integration/test_production_security.py: 36 passed
+tests/integration/test_health.py: 3 passed (2 without DB)

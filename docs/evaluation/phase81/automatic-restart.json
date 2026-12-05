@@ -1,0 +1,440 @@
+{
+  "restart_requested": true,
+  "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+  "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+  "elapsed_seconds": 15.81843660300001,
+  "workflow": {
+    "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+    "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+    "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+    "revision": 1,
+    "status": "PARTIAL",
+    "max_attempts": 3,
+    "created_at": "2026-12-04T16:37:52.886651+00:00",
+    "updated_at": "2026-12-04T16:38:08.371483+00:00",
+    "reason": "ALL_STAGES_ACCEPTED",
+    "stages": [
+      {
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+        "stage": 0,
+        "task_type": "INVESTIGATION",
+        "status": "SUCCESS",
+        "task_id": "b57d098b-5310-4251-b361-1e4e67a16885",
+        "finding_id": "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80",
+        "prerequisites": [],
+        "attempts": 1,
+        "reason": "FINDING_ACCEPTED",
+        "updated_at": "2026-12-04T16:37:54.530830+00:00"
+      },
+      {
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+        "stage": 1,
+        "task_type": "THREAT_INTEL",
+        "status": "INCONCLUSIVE",
+        "task_id": "925f3ba4-5c13-5db2-8ee8-1b9e493fbaa3",
+        "finding_id": "578885ec-1070-4779-9e7b-fb7356e9ddce",
+        "prerequisites": [
+          "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80"
+        ],
+        "attempts": 1,
+        "reason": "FINDING_ACCEPTED",
+        "updated_at": "2026-12-04T16:37:59.167678+00:00"
+      },
+      {
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+        "stage": 2,
+        "task_type": "CORRELATION",
+        "status": "INCONCLUSIVE",
+        "task_id": "331c1ce9-2c70-554e-bab5-ca66602e940c",
+        "finding_id": "ebfb793e-6a64-412c-b3e3-e9db976e7906",
+        "prerequisites": [
+          "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80",
+          "578885ec-1070-4779-9e7b-fb7356e9ddce"
+        ],
+        "attempts": 1,
+        "reason": "FINDING_ACCEPTED",
+        "updated_at": "2026-12-04T16:38:01.321988+00:00"
+      },
+      {
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+        "stage": 3,
+        "task_type": "RESPONSE",
+        "status": "INCONCLUSIVE",
+        "task_id": "6cbc2475-b105-5685-80a8-7b398a4a2bde",
+        "finding_id": "6a090184-625c-4955-86e3-2ba31d546cb1",
+        "prerequisites": [
+          "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80",
+          "578885ec-1070-4779-9e7b-fb7356e9ddce",
+          "ebfb793e-6a64-412c-b3e3-e9db976e7906"
+        ],
+        "attempts": 1,
+        "reason": "FINDING_ACCEPTED",
+        "updated_at": "2026-12-04T16:38:08.350191+00:00"
+      }
+    ],
+    "execution_permitted": false
+  },
+  "execution_order": [
+    {
+      "stage": "INVESTIGATION",
+      "task_id": "b57d098b-5310-4251-b361-1e4e67a16885",
+      "finding_id": "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80",
+      "status": "SUCCESS",
+      "created_at": "2026-12-04T16:37:54.294303Z",
+      "duration_seconds": 0.4993386260000534,
+      "worker": "acceptance-inv"
+    },
+    {
+      "stage": "THREAT_INTEL",
+      "task_id": "925f3ba4-5c13-5db2-8ee8-1b9e493fbaa3",
+      "finding_id": "578885ec-1070-4779-9e7b-fb7356e9ddce",
+      "status": "INCONCLUSIVE",
+      "created_at": "2026-12-04T16:37:58.608975Z",
+      "duration_seconds": 0.7674100939998425,
+      "worker": "acceptance-ti"
+    },
+    {
+      "stage": "CORRELATION",
+      "task_id": "331c1ce9-2c70-554e-bab5-ca66602e940c",
+      "finding_id": "ebfb793e-6a64-412c-b3e3-e9db976e7906",
+      "status": "INCONCLUSIVE",
+      "created_at": "2026-12-04T16:38:00.911105Z",
+      "duration_seconds": 0.8845924489999106,
+      "worker": "acceptance-cor"
+    },
+    {
+      "stage": "RESPONSE",
+      "task_id": "6cbc2475-b105-5685-80a8-7b398a4a2bde",
+      "finding_id": "6a090184-625c-4955-86e3-2ba31d546cb1",
+      "status": "INCONCLUSIVE",
+      "created_at": "2026-12-04T16:38:04.995048Z",
+      "duration_seconds": 1.5369791410000744,
+      "worker": "acceptance-res"
+    }
+  ],
+  "decisions": [
+    {
+      "decision_id": "ddf88a7d-5ed2-4511-bf88-233b2d3efaa8",
+      "result": "DENY"
+    },
+    {
+      "decision_id": "22669ff1-7431-4204-a786-2731bfe88bf6",
+      "result": "DENY"
+    },
+    {
+      "decision_id": "c72e68df-f09d-4c30-99f3-857d61760507",
+      "result": "DENY"
+    },
+    {
+      "decision_id": "79a13c78-f1d7-4733-9534-371079101206",
+      "result": "DENY"
+    },
+    {
+      "decision_id": "3708ff6c-3ab7-47a1-a9f8-376e31c9d869",
+      "result": "DENY"
+    }
+  ],
+  "audit_count": 48,
+  "workflow_audit": [
+    {
+      "id": "a8fe3b7e-4e37-4fe4-8ce9-3208bd1240cb",
+      "actor": "workflow-scheduler",
+      "action": "WORKFLOW_COMPLETED",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "status": "PARTIAL",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69"
+      },
+      "created_at": "2026-12-04T16:38:08.357542Z"
+    },
+    {
+      "id": "b201f67c-7152-44c5-a5bd-69aeee978bb6",
+      "actor": "acceptance-res",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "RESPONSE",
+        "reason": "FINDING_ACCEPTED",
+        "status": "INCONCLUSIVE",
+        "attempt": 1,
+        "task_id": "6cbc2475-b105-5685-80a8-7b398a4a2bde",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:38:08.350191+00:00",
+        "finding_id": "6a090184-625c-4955-86e3-2ba31d546cb1",
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:38:08.355518Z"
+    },
+    {
+      "id": "ad04889c-ad70-4fbb-bf91-10e6af358823",
+      "actor": "acceptance-res",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "RESPONSE",
+        "reason": "LEASE_ACQUIRED",
+        "status": "RUNNING",
+        "attempt": 1,
+        "task_id": "6cbc2475-b105-5685-80a8-7b398a4a2bde",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:38:01.974627+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:38:01.976762Z"
+    },
+    {
+      "id": "271ec0bb-b67d-404e-b606-2ae0e2d7cb02",
+      "actor": "workflow-scheduler",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "RESPONSE",
+        "reason": "PREREQUISITES_ACCEPTED",
+        "status": "READY",
+        "attempt": 0,
+        "task_id": "6cbc2475-b105-5685-80a8-7b398a4a2bde",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:38:01.337200+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:38:01.343728Z"
+    },
+    {
+      "id": "30f61e84-bf86-454e-a40d-644e9ebbdd14",
+      "actor": "acceptance-cor",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "CORRELATION",
+        "reason": "FINDING_ACCEPTED",
+        "status": "INCONCLUSIVE",
+        "attempt": 1,
+        "task_id": "331c1ce9-2c70-554e-bab5-ca66602e940c",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:38:01.321988+00:00",
+        "finding_id": "ebfb793e-6a64-412c-b3e3-e9db976e7906",
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:38:01.328049Z"
+    },
+    {
+      "id": "8b9449e9-b2d3-41b9-bb4d-2cd30cbac90b",
+      "actor": "acceptance-cor",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "CORRELATION",
+        "reason": "LEASE_ACQUIRED",
+        "status": "RUNNING",
+        "attempt": 1,
+        "task_id": "331c1ce9-2c70-554e-bab5-ca66602e940c",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:59.702265+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:59.707912Z"
+    },
+    {
+      "id": "9feefd7e-6caa-4d67-b30c-e027e06bbb76",
+      "actor": "workflow-scheduler",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "CORRELATION",
+        "reason": "PREREQUISITES_ACCEPTED",
+        "status": "READY",
+        "attempt": 0,
+        "task_id": "331c1ce9-2c70-554e-bab5-ca66602e940c",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:59.183599+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:59.188934Z"
+    },
+    {
+      "id": "13aff278-46d0-456e-a58d-d033d2957cb8",
+      "actor": "acceptance-ti",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "THREAT_INTEL",
+        "reason": "FINDING_ACCEPTED",
+        "status": "INCONCLUSIVE",
+        "attempt": 1,
+        "task_id": "925f3ba4-5c13-5db2-8ee8-1b9e493fbaa3",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:59.167678+00:00",
+        "finding_id": "578885ec-1070-4779-9e7b-fb7356e9ddce",
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:59.174729Z"
+    },
+    {
+      "id": "9984bbe1-660d-4687-a3e5-5a1ec79cc897",
+      "actor": "acceptance-ti",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "THREAT_INTEL",
+        "reason": "LEASE_ACQUIRED",
+        "status": "RUNNING",
+        "attempt": 1,
+        "task_id": "925f3ba4-5c13-5db2-8ee8-1b9e493fbaa3",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:57.532941+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:57.541272Z"
+    },
+    {
+      "id": "d3311e80-78b4-494f-890a-a5de1a8afb6b",
+      "actor": "workflow-scheduler",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "THREAT_INTEL",
+        "reason": "PREREQUISITES_ACCEPTED",
+        "status": "READY",
+        "attempt": 0,
+        "task_id": "925f3ba4-5c13-5db2-8ee8-1b9e493fbaa3",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:54.546277+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:54.549522Z"
+    },
+    {
+      "id": "d01d92cd-1090-471a-8fb5-57851954e8a3",
+      "actor": "acceptance-inv",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "INVESTIGATION",
+        "reason": "FINDING_ACCEPTED",
+        "status": "SUCCESS",
+        "attempt": 1,
+        "task_id": "b57d098b-5310-4251-b361-1e4e67a16885",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:54.530830+00:00",
+        "finding_id": "99f48de7-63a6-4ca6-96f1-4fc71cf9bd80",
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:54.541049Z"
+    },
+    {
+      "id": "6882cdfb-cefe-4c57-88e5-540fea6b5169",
+      "actor": "acceptance-inv",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "INVESTIGATION",
+        "reason": "LEASE_ACQUIRED",
+        "status": "RUNNING",
+        "attempt": 1,
+        "task_id": "b57d098b-5310-4251-b361-1e4e67a16885",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:53.539059+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:53.553464Z"
+    },
+    {
+      "id": "6ee33301-52f6-45e1-a2e2-d1876ebe2f7f",
+      "actor": "workflow-scheduler",
+      "action": "WORKFLOW_STAGE_TRANSITION",
+      "resource_type": "workflow",
+      "resource_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04",
+      "outcome": "SUCCESS",
+      "detail": null,
+      "extra": {
+        "stage": "INVESTIGATION",
+        "reason": "AUTHORIZED_EVENT",
+        "status": "READY",
+        "attempt": 0,
+        "task_id": "b57d098b-5310-4251-b361-1e4e67a16885",
+        "event_id": "fa7efe16-23cb-45a9-8b26-d74f66d8cfdd",
+        "revision": 1,
+        "timestamp": "2026-12-04T16:37:52.896716+00:00",
+        "finding_id": null,
+        "incident_id": "9cff02bb-d5e3-4224-add5-e532ab4bad69",
+        "workflow_id": "411c5edb-ec30-53ce-bfb8-13390fc79f04"
+      },
+      "created_at": "2026-12-04T16:37:52.900775Z"
+    }
+  ],
+  "passed": true,
+  "separate_worker_processes": 4,
+  "restricted_runtime_role": "intriqo_acceptance_38d9115a9a20",
+  "manual_specialist_task_calls": 0,
+  "llm": "disabled",
+  "security_execution": "NO_EXECUTOR",
+  "final_restart_preserves_history": true,
+  "owned_database_and_processes_removed": true
+}
