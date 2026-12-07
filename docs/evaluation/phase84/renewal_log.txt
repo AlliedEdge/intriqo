@@ -1,0 +1,44 @@
+2026-12-07T11:32:58 [INFO] intriqo-renew: renewal supervisor starting: 5 identities, lead=30s, interval=10s
+2026-12-07T11:34:28 [INFO] intriqo-renew: token for engine-ingester expires in 30s (lead=30s) — renewing
+2026-12-07T11:34:29 [INFO] intriqo-renew: no PID file for engine-ingester — credential written, reload on next start
+2026-12-07T11:34:29 [INFO] intriqo-renew: token renewed for engine-ingester
+2026-12-07T11:34:29 [INFO] intriqo-renew: token for inv-worker expires in 29s (lead=30s) — renewing
+2026-12-07T11:34:29 [INFO] intriqo-renew: token renewed for inv-worker
+2026-12-07T11:34:29 [INFO] intriqo-renew: token for ti-worker expires in 29s (lead=30s) — renewing
+2026-12-07T11:34:29 [INFO] intriqo-renew: token renewed for ti-worker
+2026-12-07T11:34:29 [INFO] intriqo-renew: token for cor-worker expires in 29s (lead=30s) — renewing
+2026-12-07T11:34:29 [INFO] intriqo-renew: token renewed for cor-worker
+2026-12-07T11:34:29 [INFO] intriqo-renew: token for response-worker expires in 29s (lead=30s) — renewing
+2026-12-07T11:34:29 [INFO] intriqo-renew: token renewed for response-worker
+2026-12-07T11:36:08 [INFO] intriqo-renew: token for engine-ingester expires in 21s (lead=30s) — renewing
+2026-12-07T11:36:08 [INFO] intriqo-renew: no PID file for engine-ingester — credential written, reload on next start
+2026-12-07T11:36:08 [INFO] intriqo-renew: token renewed for engine-ingester
+2026-12-07T11:36:08 [INFO] intriqo-renew: token for inv-worker expires in 21s (lead=30s) — renewing
+2026-12-07T11:36:08 [INFO] intriqo-renew: token renewed for inv-worker
+2026-12-07T11:36:08 [INFO] intriqo-renew: token for ti-worker expires in 21s (lead=30s) — renewing
+2026-12-07T11:36:08 [INFO] intriqo-renew: token renewed for ti-worker
+2026-12-07T11:36:08 [INFO] intriqo-renew: token for cor-worker expires in 21s (lead=30s) — renewing
+2026-12-07T11:36:08 [INFO] intriqo-renew: token renewed for cor-worker
+2026-12-07T11:36:08 [INFO] intriqo-renew: token for response-worker expires in 21s (lead=30s) — renewing
+2026-12-07T11:36:08 [INFO] intriqo-renew: token renewed for response-worker
+2026-12-07T11:37:38 [INFO] intriqo-renew: token for engine-ingester expires in 30s (lead=30s) — renewing
+2026-12-07T11:37:38 [INFO] intriqo-renew: no PID file for engine-ingester — credential written, reload on next start
+2026-12-07T11:37:38 [INFO] intriqo-renew: token renewed for engine-ingester
+2026-12-07T11:37:38 [INFO] intriqo-renew: token for inv-worker expires in 30s (lead=30s) — renewing
+2026-12-07T11:37:38 [INFO] intriqo-renew: token renewed for inv-worker
+2026-12-07T11:37:38 [INFO] intriqo-renew: token for ti-worker expires in 30s (lead=30s) — renewing
+2026-12-07T11:37:38 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:37:43 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:37:53 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:37:53 [ERROR] intriqo-renew: renewal failed for ti-worker after 3 attempts (total failures: 1)
+2026-12-07T11:37:53 [INFO] intriqo-renew: token for cor-worker expires in 15s (lead=30s) — renewing
+2026-12-07T11:37:53 [INFO] intriqo-renew: token renewed for cor-worker
+2026-12-07T11:37:53 [INFO] intriqo-renew: token for response-worker expires in 15s (lead=30s) — renewing
+2026-12-07T11:37:53 [INFO] intriqo-renew: token renewed for response-worker
+2026-12-07T11:38:03 [INFO] intriqo-renew: token for ti-worker expires in 4s (lead=30s) — renewing
+2026-12-07T11:38:03 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:38:03 [INFO] intriqo-renew: received signal 15 — stopping after current cycle
+2026-12-07T11:38:08 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:38:18 [WARNING] intriqo-renew: token issuance failed for ti-worker: ValueError
+2026-12-07T11:38:18 [ERROR] intriqo-renew: renewal failed for ti-worker after 3 attempts (total failures: 2)
+2026-12-07T11:38:18 [INFO] intriqo-renew: renewal supervisor stopped

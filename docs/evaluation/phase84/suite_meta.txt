@@ -1,0 +1,42 @@
+# Phase 8.4 test evidence
+# All runs: 2026-12-07, Asia/Kolkata
+# Git: 12ffa395587c24b77e7cdeff1081aed2c818dc65 + working-tree modifications
+# Engine: build/intriqo-runtime-release (Phase 8.4 build with token reload)
+# Cluster: /tmp/intriqo_pg84, 127.0.0.1:15840, PostgreSQL 18
+
+# Control Plane full suite
+full_suite_start=2026-12-07T06:38:18Z
+full_suite_end=2026-12-07T06:43:43Z
+full_suite_passed=479
+full_suite_skipped=0
+full_suite_failed=0
+full_suite_exit=0
+full_suite_note=479 includes 45 new Phase 8.4 tests (renewal_security + spool_delivery) + all previous tests with C++ engine binary
+
+# Agents suite
+agents_passed=366
+agents_skipped=1
+agents_failed=0
+agents_exit=0
+agents_skip_reason=live LLM test
+
+# Dashboard
+dashboard_typecheck_exit=0
+dashboard_vitest_passed=25
+dashboard_vitest_files=8
+dashboard_vitest_exit=0
+
+# TLS
+tls_verified_encrypted=true
+tls_hostname_mismatch_rejected=true
+tls_untrusted_ca_rejected=true
+tls_exit=0
+
+# Operational recovery acceptance
+acceptance_start=2026-12-07T06:02:54Z
+acceptance_end=2026-12-07T06:08:23Z
+acceptance_duration=5m29s
+acceptance_token_lifetime_minutes=2
+acceptance_boundaries_crossed=2
+acceptance_all_27_checks_passed=true
+acceptance_exit=0

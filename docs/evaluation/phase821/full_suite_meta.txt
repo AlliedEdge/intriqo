@@ -1,0 +1,14 @@
+suite_start=2026-12-06T10:03:38Z
+cluster_host=127.0.0.1:15821
+test_db=intriqo821_test
+test_user=intriqo821_admin
+python=Python 3.14.6
+git_rev=12ffa395587c24b77e7cdeff1081aed2c818dc65
+git_dirty=3 files modified
+suite_end=2026-12-06T10:06:54Z
+pytest_exit=0
+passed=426
+skipped=8
+failed=0
+errors=0
+skip_reason=all_8_require_INTRIQO_ENGINE_BINARY

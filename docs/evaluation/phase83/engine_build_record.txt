@@ -1,0 +1,12 @@
+build_timestamp=2026-12-06T12:02:32Z
+compiler=gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cmake=cmake version 4.2.3
+arch=x86-64
+build_type=Release
+cmake_flags=-march=x86-64
+pcap_required=false
+binary=build/intriqo-runtime-release/engine/intriqo-engine
+binary_sha256=4b20bc10d35df6d40b37352dab418701ae619cae3d1b3f2057e8bc5ba646586b
+binary_size_bytes=658784
+smoke_test=PASSED
+runtime_libs=libpcap.so.0.8 libstdc++.so.6 libm.so.6 libgcc_s.so.1 libc.so.6 libibverbs.so.1 libdbus-1.so.3 libnl-route-3.so.200 libnl-3.so.200 libsystemd.so.0

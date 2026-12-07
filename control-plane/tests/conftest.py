@@ -68,7 +68,7 @@ _ENGINE_KWARGS = {
 #
 #   PROTECTED_TABLES — tables that have append-only or no-delete statement-level
 #   triggers that fire on DELETE or TRUNCATE.  The test user owns all tables in
-#   the disposable database so ALTER TABLE ... DISABLE TRIGGER ALL is permitted.
+#   the disposable database so ALTER TABLE ... DISABLE TRIGGER USER is permitted.
 #   Triggers are disabled for the cleanup transaction and re-enabled immediately
 #   afterward so they remain active for the following test.
 #

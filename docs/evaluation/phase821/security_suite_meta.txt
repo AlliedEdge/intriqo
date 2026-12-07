@@ -1,0 +1,11 @@
+start=2026-12-06T10:26:31Z
+end=2026-12-06T10:27:14Z
+duration=43s
+engine=build/flow-release/engine/intriqo-engine
+test_db=intriqo821_test@127.0.0.1:15821
+files=test_execution_foundation.py,test_packet_lifecycle.py,test_production_security.py,test_production_startup.py
+passed=74
+skipped=0
+failed=0
+exit=0
+previously_skipped_now_run=7 (all INTRIQO_ENGINE_BINARY tests)

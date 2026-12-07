@@ -1,0 +1,91 @@
+2026-12-07T11:32:58 [INFO] intriqo.spool: spool starting: input=/tmp/p84/run1/events.jsonl db=/tmp/p84/run1/spool/events.db max_events=50000
+2026-12-07T11:32:58 [DEBUG] intriqo.spool: enqueued event 7cf6081c-ac01-44
+2026-12-07T11:32:58 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:32:58 [DEBUG] httpcore.connection: connect_tcp.complete return_value=<httpcore._backends.sync.SyncStream object at 0x797af8916cf0>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_headers.started request=<Request [b'POST']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_headers.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_body.started request=<Request [b'POST']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_body.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_headers.started request=<Request [b'POST']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_headers.complete return_value=(b'HTTP/1.1', 409, b'Conflict', [(b'date', b'Mon, 07 Dec 2026 06:02:58 GMT'), (b'server', b'uvicorn'), (b'content-length', b'108'), (b'content-type', b'application/json'), (b'vary', b'Origin')])
+2026-12-07T11:32:58 [INFO] httpx: HTTP Request: POST http://127.0.0.1:18840/api/v1/events "HTTP/1.1 409 Conflict"
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_body.started request=<Request [b'POST']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_body.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: response_closed.started
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: response_closed.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_headers.started request=<Request [b'GET']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_headers.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_body.started request=<Request [b'GET']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: send_request_body.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_headers.started request=<Request [b'GET']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'date', b'Mon, 07 Dec 2026 06:02:58 GMT'), (b'server', b'uvicorn'), (b'content-length', b'530'), (b'content-type', b'application/json'), (b'vary', b'Origin')])
+2026-12-07T11:32:58 [INFO] httpx: HTTP Request: GET http://127.0.0.1:18840/api/v1/events/7cf6081c-ac01-4407-99f1-b177d5b61298 "HTTP/1.1 200 OK"
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_body.started request=<Request [b'GET']>
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: receive_response_body.complete
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: response_closed.started
+2026-12-07T11:32:58 [DEBUG] httpcore.http11: response_closed.complete
+2026-12-07T11:32:58 [INFO] intriqo.spool: event 7cf6081c-ac01-44 already accepted (idempotent 409)
+2026-12-07T11:32:58 [INFO] intriqo.spool: spool health: pending=0 delivered=1 quarantined=0 overflow=0 disk_pressure=False
+2026-12-07T11:34:59 [INFO] intriqo.spool: spool health: pending=0 delivered=1 quarantined=0 overflow=0 disk_pressure=False
+2026-12-07T11:35:17 [DEBUG] intriqo.spool: enqueued event 89478e4a-f49c-44
+2026-12-07T11:35:17 [DEBUG] httpcore.connection: close.started
+2026-12-07T11:35:17 [DEBUG] httpcore.connection: close.complete
+2026-12-07T11:35:17 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:35:17 [DEBUG] httpcore.connection: connect_tcp.complete return_value=<httpcore._backends.sync.SyncStream object at 0x797af8973390>
+2026-12-07T11:35:17 [DEBUG] httpcore.http11: send_request_headers.started request=<Request [b'POST']>
+2026-12-07T11:35:17 [DEBUG] httpcore.http11: send_request_headers.complete
+2026-12-07T11:35:17 [DEBUG] httpcore.http11: send_request_body.started request=<Request [b'POST']>
+2026-12-07T11:35:17 [DEBUG] httpcore.http11: send_request_body.complete
+2026-12-07T11:35:17 [DEBUG] httpcore.http11: receive_response_headers.started request=<Request [b'POST']>
+2026-12-07T11:35:18 [DEBUG] httpcore.http11: receive_response_headers.complete return_value=(b'HTTP/1.1', 201, b'Created', [(b'date', b'Mon, 07 Dec 2026 06:05:17 GMT'), (b'server', b'uvicorn'), (b'content-length', b'606'), (b'content-type', b'application/json'), (b'vary', b'Origin')])
+2026-12-07T11:35:18 [INFO] httpx: HTTP Request: POST http://127.0.0.1:18840/api/v1/events "HTTP/1.1 201 Created"
+2026-12-07T11:35:18 [DEBUG] httpcore.http11: receive_response_body.started request=<Request [b'POST']>
+2026-12-07T11:35:18 [DEBUG] httpcore.http11: receive_response_body.complete
+2026-12-07T11:35:18 [DEBUG] httpcore.http11: response_closed.started
+2026-12-07T11:35:18 [DEBUG] httpcore.http11: response_closed.complete
+2026-12-07T11:35:18 [INFO] intriqo.spool: delivered event 89478e4a-f49c-44 (attempt 1)
+2026-12-07T11:36:59 [INFO] intriqo.spool: spool health: pending=0 delivered=2 quarantined=0 overflow=0 disk_pressure=False
+2026-12-07T11:37:28 [DEBUG] intriqo.spool: enqueued event 16339a8b-5e9f-45
+2026-12-07T11:37:28 [DEBUG] httpcore.connection: close.started
+2026-12-07T11:37:28 [DEBUG] httpcore.connection: close.complete
+2026-12-07T11:37:28 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:37:28 [DEBUG] httpcore.connection: connect_tcp.complete return_value=<httpcore._backends.sync.SyncStream object at 0x797af8973750>
+2026-12-07T11:37:28 [DEBUG] httpcore.http11: send_request_headers.started request=<Request [b'POST']>
+2026-12-07T11:37:28 [DEBUG] httpcore.http11: send_request_headers.complete
+2026-12-07T11:37:28 [DEBUG] httpcore.http11: send_request_body.started request=<Request [b'POST']>
+2026-12-07T11:37:28 [DEBUG] httpcore.http11: send_request_body.complete
+2026-12-07T11:37:28 [DEBUG] httpcore.http11: receive_response_headers.started request=<Request [b'POST']>
+2026-12-07T11:37:29 [DEBUG] httpcore.http11: receive_response_headers.complete return_value=(b'HTTP/1.1', 201, b'Created', [(b'date', b'Mon, 07 Dec 2026 06:07:28 GMT'), (b'server', b'uvicorn'), (b'content-length', b'606'), (b'content-type', b'application/json'), (b'vary', b'Origin')])
+2026-12-07T11:37:29 [INFO] httpx: HTTP Request: POST http://127.0.0.1:18840/api/v1/events "HTTP/1.1 201 Created"
+2026-12-07T11:37:29 [DEBUG] httpcore.http11: receive_response_body.started request=<Request [b'POST']>
+2026-12-07T11:37:29 [DEBUG] httpcore.http11: receive_response_body.complete
+2026-12-07T11:37:29 [DEBUG] httpcore.http11: response_closed.started
+2026-12-07T11:37:29 [DEBUG] httpcore.http11: response_closed.complete
+2026-12-07T11:37:29 [INFO] intriqo.spool: delivered event 16339a8b-5e9f-45 (attempt 1)
+2026-12-07T11:37:30 [DEBUG] intriqo.spool: enqueued event 2d4e022e-6220-4c
+2026-12-07T11:37:30 [DEBUG] httpcore.connection: close.started
+2026-12-07T11:37:30 [DEBUG] httpcore.connection: close.complete
+2026-12-07T11:37:30 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:37:30 [DEBUG] httpcore.connection: connect_tcp.failed exception=ConnectError(ConnectionRefusedError(111, 'Connection refused'))
+2026-12-07T11:37:30 [DEBUG] intriqo.spool: event 2d4e022e-6220-4c retry 1 scheduled in 2s: connection_refused
+2026-12-07T11:37:32 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:37:32 [DEBUG] httpcore.connection: connect_tcp.failed exception=ConnectError(ConnectionRefusedError(111, 'Connection refused'))
+2026-12-07T11:37:32 [DEBUG] intriqo.spool: event 2d4e022e-6220-4c retry 2 scheduled in 4s: connection_refused
+2026-12-07T11:37:36 [DEBUG] httpcore.connection: connect_tcp.started host='127.0.0.1' port=18840 local_address=None timeout=10.0 socket_options=None
+2026-12-07T11:37:36 [DEBUG] httpcore.connection: connect_tcp.complete return_value=<httpcore._backends.sync.SyncStream object at 0x797af8943100>
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: send_request_headers.started request=<Request [b'POST']>
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: send_request_headers.complete
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: send_request_body.started request=<Request [b'POST']>
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: send_request_body.complete
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: receive_response_headers.started request=<Request [b'POST']>
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: receive_response_headers.complete return_value=(b'HTTP/1.1', 201, b'Created', [(b'date', b'Mon, 07 Dec 2026 06:07:36 GMT'), (b'server', b'uvicorn'), (b'content-length', b'606'), (b'content-type', b'application/json'), (b'vary', b'Origin')])
+2026-12-07T11:37:36 [INFO] httpx: HTTP Request: POST http://127.0.0.1:18840/api/v1/events "HTTP/1.1 201 Created"
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: receive_response_body.started request=<Request [b'POST']>
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: receive_response_body.complete
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: response_closed.started
+2026-12-07T11:37:36 [DEBUG] httpcore.http11: response_closed.complete
+2026-12-07T11:37:36 [INFO] intriqo.spool: delivered event 2d4e022e-6220-4c (attempt 3)
+2026-12-07T11:38:03 [INFO] intriqo.spool: received signal 15 — stopping
+2026-12-07T11:38:03 [DEBUG] httpcore.connection: close.started
+2026-12-07T11:38:03 [DEBUG] httpcore.connection: close.complete
+2026-12-07T11:38:03 [INFO] intriqo.spool: spool stopped

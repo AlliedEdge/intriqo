@@ -1,0 +1,21 @@
+
+ RUN  v1.6.1 /run/media/rayan/Workspace/01_Projects/intriqo/frontend/dashboard
+
+ ✓ src/lib/format.test.ts  (5 tests) 5ms
+ ✓ src/api/client.test.ts  (2 tests) 4ms
+ ✓ src/api/auth.test.ts  (2 tests) 8ms
+ ✓ src/lib/soc.test.ts  (5 tests) 9ms
+ ✓ src/features/policy.test.ts  (3 tests) 15ms
+ ✓ src/features/auth.test.ts  (3 tests) 11ms
+ ✓ src/api/workflow.test.ts  (4 tests) 15ms
+ ✓ src/features/SpecialistWorkflow.test.tsx  (1 test) 37ms
+stderr | src/features/SpecialistWorkflow.test.tsx > renders hypotheses, risk and no-execution boundaries without treating source text as markup
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer's output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at MemoryRouter (/run/media/rayan/Workspace/01_Projects/intriqo/frontend/dashboard/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+
+ Test Files  8 passed (8)
+      Tests  25 passed (25)
+   Start at  12:14:22
+   Duration  1.18s (transform 799ms, setup 2ms, collect 1.31s, tests 104ms, environment 6ms, prepare 1.40s)
+

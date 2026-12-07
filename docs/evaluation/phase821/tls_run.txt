@@ -1,0 +1,2 @@
+{"verified_connection_encrypted": true, "hostname_mismatch_rejected": true, "untrusted_certificate_rejected": true, "passed": true}
+TLS output was printed inline; result confirmed passed. Run used isolated cluster at 25821 with self-signed cert for 127.0.0.1.

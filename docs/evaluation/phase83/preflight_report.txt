@@ -1,0 +1,78 @@
+=== INTRIQO Deployment Preflight ===
+Host    : ubuntu-victus
+Date    : 2026-12-06T13:48:19Z
+Kernel  : 7.0.0-44-generic
+
+
+── Operating system ──
+  ✓ PASS  Architecture: x86_64
+  ✓ PASS  OS: Ubuntu 26.04.1 LTS
+
+── CPU compatibility ──
+  ✓ PASS  SSE4.2 supported (required for engine)
+  ✓ PASS  AVX present (engine uses x86-64 baseline; AVX not required)
+  ✓ PASS  CPU cores: 12
+
+── Memory ──
+  ✓ PASS  Total memory: 23138 MB
+
+── Disk space ──
+  ✓ PASS  Available disk: 146 GB
+
+── Python runtime ──
+  ✓ PASS  python3.14 found: Python 3.14.6
+
+── Runtime libraries ──
+  ✓ PASS  Library: libpcap.so.0.8
+  ✗ FAIL  Library missing: libstdc++.so.6
+
+── PostgreSQL ──
+  ✓ PASS  psql found: psql (PostgreSQL) 18.6 (Ubuntu 18.6-0ubuntu0.26.04.1)
+  ✓ PASS  PostgreSQL version >= 16
+127.0.0.1:5432 - no response
+  ⚠ WARN  PostgreSQL not responding on 127.0.0.1 (may need to be started/configured)
+
+── Port availability ──
+  ✓ PASS  Port 8000 available (intriqo-api (uvicorn))
+  ✓ PASS  Port 443 available (intriqo-proxy (nginx HTTPS))
+  ✓ PASS  Port 80 available (intriqo-proxy (nginx HTTP redirect))
+
+── Service accounts ──
+  ✗ FAIL  Account missing: intriqo-api (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-engine (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-inv (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-ti (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-cor (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-res (run provision-users.sh)
+  ✗ FAIL  Account missing: intriqo-proxy (run provision-users.sh)
+
+── Existing application coexistence ──
+  ⚠ WARN  Cannot verify existing application resource usage without server access
+  ⚠ WARN  Measure existing app CPU/RAM/disk BEFORE deployment to verify headroom
+  ⚠ WARN  Confirm no port conflicts with existing application services
+
+── Credential files ──
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/api-signing-key (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/database.env (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/engine-token (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/inv-token (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/ti-token (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/cor-token (run provision-credentials.sh)
+  ⚠ WARN  Credential file missing: /etc/intriqo/secrets/res-token (run provision-credentials.sh)
+
+── Configuration files ──
+  ⚠ WARN  Config missing: /etc/intriqo/api.env (run provision-credentials.sh)
+  ⚠ WARN  Config missing: /etc/intriqo/engine.env (run provision-credentials.sh)
+  ⚠ WARN  Config missing: /etc/intriqo/worker-common.env (run provision-credentials.sh)
+  ⚠ WARN  nginx config missing: /etc/intriqo/nginx.conf (copy from infrastructure/nginx/intriqo.conf)
+
+── Release artifacts ──
+  ⚠ WARN  Engine binary not installed: /opt/intriqo/current/bin/intriqo-engine
+  ⚠ WARN  Control plane venv not installed: /opt/intriqo/current/venvs/control-plane/bin/python
+
+── Summary ──
+  Passed : 14
+  Warned : 17
+  Failed : 8
+
+RESULT: PREFLIGHT FAILED — resolve failures before deploying

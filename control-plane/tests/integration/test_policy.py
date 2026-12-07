@@ -536,3 +536,71 @@ async def test_commit_failure_is_not_a_successful_decision(
     response = await client.post("/api/v1/policies/evaluations", headers=worker, json=req)
     assert response.status_code == 500
     assert len((await db.scalars(select(PolicyDecisionRow))).all()) == before
+
+
+@pytest.mark.asyncio
+async def test_application_level_hash_mismatch_produces_evaluation_invalid(
+    client, db, analyst_headers, agent_headers, monkeypatch
+):
+    """Application-layer hash-mismatch detection (Phase 8.2.1 regression).
+
+    Phase 8.2 added a DB trigger that blocks direct mutation of
+    security_policy_versions.content_hash.  That prevents the original
+    fault-injection approach.  This test exercises the same application code
+    paths without DB mutation by monkeypatching policy_hash inside
+    policy_service to return a wrong value at read time.
+
+    The two checked code paths are:
+      src/intriqo/services/policy_service.py  policy()     hash check → EVALUATION_INVALID
+      src/intriqo/services/policy_service.py  activate()   hash check → 409
+    """
+    from intriqo.services import policy_service as svc
+
+    req, worker, admin, reviewer, _ = await setup(
+        client, db, analyst_headers, agent_headers, monkeypatch
+    )
+
+    # ── Path 1: policy() returns (None, row) when hash does not match ───────
+    # Patch policy_hash so it always returns the wrong digest at read time.
+    # This simulates a stored hash that no longer matches the document content.
+    original_hash_fn = svc.policy_hash
+
+    def wrong_hash(_policy):
+        return "f" * 64
+
+    monkeypatch.setattr(svc, "policy_hash", wrong_hash)
+
+    # Evaluation with a corrupt hash must DENY with EVALUATION_INVALID.
+    result = await client.post("/api/v1/policies/evaluations", headers=worker, json=req)
+    assert result.status_code == 201
+    body = result.json()
+    assert body["result"]["decision"] == "DENY"
+    assert "EVALUATION_INVALID" in body["result"]["reasons"]
+
+    # Approval of an EVALUATION_INVALID decision must be rejected.
+    decision_id = body["decision_id"]
+    approval_resp = await client.post(
+        f"/api/v1/policies/decisions/{decision_id}/approval", headers=worker
+    )
+    assert approval_resp.status_code == 409
+
+    # ── Path 2: activate() rejects a version with a corrupt stored hash ─────
+    # With wrong_hash still active the hash computed at activation time will
+    # differ from the stored hash, so activate() must return 409.
+    # First deactivate so we can re-activate with an explicit version.
+    deactivate_resp = await client.post(
+        "/api/v1/policies/activation",
+        headers=admin,
+        json={"version": None, "expected_generation": 1},
+    )
+    assert deactivate_resp.status_code == 200
+
+    activate_resp = await client.post(
+        "/api/v1/policies/activation",
+        headers=admin,
+        json={"version": "v1", "expected_generation": 2},
+    )
+    assert activate_resp.status_code == 409
+
+    # Restore the real hash function so teardown and other tests are unaffected.
+    monkeypatch.setattr(svc, "policy_hash", original_hash_fn)

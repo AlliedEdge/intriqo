@@ -1,0 +1,42 @@
+# Phase 8.3 test evidence
+# All runs: 2026-12-06, Asia/Kolkata
+# Isolated cluster: /tmp/intriqo_pg83, 127.0.0.1:15830 (PostgreSQL 18)
+# Git: 12ffa395587c24b77e7cdeff1081aed2c818dc65 + working-tree modifications
+# Engine: build/intriqo-runtime-release/engine/intriqo-engine (SHA256 4b20bc10..., x86-64 Release)
+# Fresh venv: /tmp/intriqo_pkg83/fresh-venv (python3.14 from /usr/bin/python3.14)
+
+full_suite_start=2026-12-06T13:42:15Z
+full_suite_end=2026-12-06T13:47:13Z
+full_suite_passed=434
+full_suite_skipped=0
+full_suite_failed=0
+full_suite_exit=0
+full_suite_note=All 8 previously-skipped C++ tests now pass (INTRIQO_ENGINE_BINARY set to new release binary)
+
+agents_start=2026-12-06T13:47:28Z
+agents_end=2026-12-06T13:47:30Z
+agents_passed=366
+agents_skipped=1
+agents_failed=0
+agents_exit=0
+agents_skip_reason=live LLM test (opt-in, no provider)
+
+dashboard_typecheck_exit=0
+dashboard_vitest_passed=25
+dashboard_vitest_files=8
+dashboard_vitest_exit=0
+
+tls_start=2026-12-06T13:48:03Z
+tls_end=2026-12-06T13:48:04Z
+tls_verified_encrypted=true
+tls_hostname_mismatch_rejected=true
+tls_untrusted_ca_rejected=true
+tls_exit=0
+
+acceptance_start=2026-12-06T13:40:34Z
+acceptance_end=2026-12-06T13:41:05Z
+acceptance_passed=true
+acceptance_all_14_checks=PASS
+acceptance_fresh_venv=true
+acceptance_new_release_engine=true
+acceptance_exit=0

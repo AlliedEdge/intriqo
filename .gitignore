@@ -313,3 +313,6 @@ $RECYCLE.BIN/
 *.swo
 *.orig
 *.bak
+
+# Issued service credentials — never commit
+*.jwt
