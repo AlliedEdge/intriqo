@@ -25,7 +25,7 @@
 #   - ML requirements spec (disabled by default; artifacts not included)
 #   - Production frontend assets (dist/)
 #   - Database migrations (Alembic chain 0001–0011)
-#   - PostgreSQL runtime-role SQL
+#   - PostgreSQL runtime-role SQL + Docker Compose project (intriqo-db)
 #   - Systemd service definitions + slice
 #   - nginx configuration template
 #   - All deployment scripts
@@ -147,6 +147,14 @@ mkdir -p "$STAGE_DIR/infrastructure/postgres"
 cp "$REPO_ROOT/infrastructure/postgres/runtime-role.sql" "$STAGE_DIR/infrastructure/postgres/"
 cp "$REPO_ROOT/infrastructure/postgres/provision-database.sh" "$STAGE_DIR/infrastructure/postgres/" 2>/dev/null || true
 
+# Docker Compose project for PostgreSQL 17 (Phase 8.6A)
+mkdir -p "$STAGE_DIR/infrastructure/docker/postgres-init"
+cp "$REPO_ROOT/infrastructure/docker/intriqo-postgres.yml" "$STAGE_DIR/infrastructure/docker/"
+install -m 0755 "$REPO_ROOT/infrastructure/docker/postgres-init/01-create-roles.sh" \
+    "$STAGE_DIR/infrastructure/docker/postgres-init/"
+install -m 0755 "$REPO_ROOT/infrastructure/docker/postgres-init/02-post-migration-grants.sh" \
+    "$STAGE_DIR/infrastructure/docker/postgres-init/"
+
 # Scripts
 mkdir -p "$STAGE_DIR/scripts/deployment" "$STAGE_DIR/scripts/validation"
 install -m 0755 "$REPO_ROOT/scripts/intriqo-renew.py"  "$STAGE_DIR/scripts/"
@@ -233,8 +241,8 @@ cat > "$MANIFEST_PATH" << MANIFEST
     "locked_model_sha256": "69d7df6a027eebcaa64c227c3ab34d8a9fd44d4a0158264e86c3fb93db960cb5",
     "locked_threshold_sha256": "28ebd68f65e255e9c32aa433b609c4dc969402605d936b8d49c357c5979058b2"
   },
-  "installation": "See scripts/deployment/install.sh and docs/phase-8.3-deployment-packaging.md",
-  "remaining_blockers": "Dell OS/glibc verification, PostgreSQL version, port audit, management hostname, TLS certificate, service UID assignments"
+  "installation": "See scripts/deployment/install.sh and docs/deployment/dell-installation-runbook.md",
+  "remaining_blockers": "Physical deployment to Dell target pending operator approval (Phase 8.6B). Pre-deployment: run preflight.sh on Dell, start intriqo-db Compose project, run alembic upgrade head, issue credentials with provision-credentials.sh."
 }
 MANIFEST
 
@@ -292,6 +300,8 @@ if [[ "$TEST_EXTRACT" == true ]]; then
         "infrastructure/systemd/intriqo.target"
         "infrastructure/nginx/intriqo.conf"
         "infrastructure/postgres/runtime-role.sql"
+        "infrastructure/docker/intriqo-postgres.yml"
+        "infrastructure/docker/postgres-init/01-create-roles.sh"
         "scripts/intriqo-renew.py"
         "scripts/intriqo-spool.py"
         "scripts/run-agent.py"
