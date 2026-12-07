@@ -1,0 +1,69 @@
+[Unit]
+Description=INTRIQO Event Delivery Spool
+Documentation=https://github.com/AlliedEdge/intriqo
+After=network.target intriqo-api.service
+Wants=intriqo-api.service
+PartOf=intriqo.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=intriqo-engine
+Group=intriqo-engine
+
+EnvironmentFile=/etc/intriqo/engine.env
+EnvironmentFile=-/etc/intriqo/secrets/engine-token
+
+Environment=INTRIQO_SPOOL_INPUT_FILE=/var/lib/intriqo/engine/events.jsonl
+Environment=INTRIQO_SPOOL_DB=/var/lib/intriqo/spool/events.db
+Environment=INTRIQO_SPOOL_STATUS_FILE=/run/intriqo/spool-status.json
+Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
+
+ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
+    /opt/intriqo/current/scripts/intriqo-spool.py
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=30
+TimeoutStopSec=20
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=intriqo-spool
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+ReadWritePaths=/var/lib/intriqo/engine /var/lib/intriqo/spool /var/log/intriqo /run/intriqo
+ReadOnlyPaths=/opt/intriqo/current /etc/intriqo/secrets/engine-token
+InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
+                  /etc/intriqo/secrets/database.env \
+                  /etc/intriqo/secrets/inv-token \
+                  /etc/intriqo/secrets/ti-token \
+                  /etc/intriqo/secrets/cor-token \
+                  /etc/intriqo/secrets/res-token
+
+RuntimeDirectory=intriqo
+RuntimeDirectoryMode=0750
+
+MemoryMax=256M
+MemoryHigh=200M
+CPUQuota=50%
+TasksMax=64
+
+[Install]
+WantedBy=intriqo.target
