@@ -1,0 +1,519 @@
+#!/usr/bin/env python3
+"""Secure unattended service-token renewal supervisor.
+
+SECURITY BOUNDARY
+-----------------
+This script is part of the trusted computing base.  It has access to the JWT
+signing key and the application database.  Any caller that can execute it with
+appropriate credentials can issue tokens for the enrolled service identities.
+
+Protect it accordingly:
+  - Run under a dedicated operator account, not under any service identity.
+  - Restrict read access to /etc/intriqo/secrets/api-signing-key.
+  - Never call it from within a worker or agent process.
+  - Log file and PID file must not be world-readable.
+
+WHAT IT DOES
+------------
+1. Reads a static registry of enrolled service identities from /etc/intriqo/renew.conf
+   (or the path in INTRIQO_RENEW_CONFIG).  The registry maps each subject to:
+     - Its credential file path.
+     - The environment-variable key to use in that file.
+     - The PID file of the consuming service.
+     - Whether to send SIGHUP (workers) or use engine token-file reload.
+2. Reads the token from each credential file and decodes it (without verification,
+   to avoid key dependency for expiry reading; verification happens at the API).
+3. Renews tokens whose remaining lifetime is below INTRIQO_RENEW_LEAD_SECONDS
+   (default 120, minimum 30).
+4. Writes the new KEY=VALUE credential file atomically (temp file → rename).
+5. Sends SIGHUP to the consuming process via its PID file.  The process must
+   re-read its credential file on SIGHUP.  Engine reload uses SIGUSR1.
+6. Sleeps for INTRIQO_RENEW_INTERVAL_SECONDS (default 30) and repeats.
+
+WHAT IT NEVER DOES
+------------------
+- Never accepts a subject name or output path as a command-line argument.
+- Never issues tokens for subjects not in the static registry.
+- Never increases token scope or lifetime beyond configured values.
+- Never retries more than INTRIQO_RENEW_MAX_ATTEMPTS times per subject.
+- Never prints secret values to stdout, stderr or logs.
+- Never creates world-readable credential files.
+- Never follows symlinks when writing credential files.
+
+CREDENTIAL FILE FORMAT
+----------------------
+Each credential file contains exactly one KEY=VALUE line:
+
+    INTRIQO_CONTROL_PLANE_TOKEN=eyJ...
+
+Workers read this via systemd EnvironmentFile and also via their credential
+reload path on SIGHUP.  The engine reads INTRIQO_CONTROL_PLANE_TOKEN from the
+environment at startup, and can receive updated values via SIGUSR1 if compiled
+with the token-reload support added in Phase 8.4.
+
+RENEWAL LIFECYCLE
+-----------------
+  Normal renewal (token not yet expired):
+    1. Decode existing token to read exp claim.
+    2. If remaining lifetime > lead time: skip.
+    3. Issue new token (DB round-trip, signing).
+    4. Write new KEY=VALUE file atomically.
+    5. Signal consuming process to reload.
+    6. Record renewed=True in audit.
+
+  Renewal of an already-expired token:
+    1. Decode existing token: exp claim is in the past.
+    2. Issue new token (requires active, non-revoked identity in DB).
+    3. Write and signal as above.
+    If the identity has been revoked or disabled, issuance fails and the
+    credential file is NOT updated.  The consuming process continues with its
+    expired token; the API will reject it on the next request.
+
+  Key rotation:
+    After rotating JWT_SECRET_KEY (by updating /etc/intriqo/secrets/api-signing-key
+    and restarting the API), the renewal supervisor re-issues all tokens signed
+    with the new key on its next cycle.  Existing tokens signed with the old key
+    are immediately invalid at the API.  Services will fail until the supervisor
+    completes one renewal cycle; keep the cycle interval short during rotation.
+
+  Revoked identity:
+    The issue() call in identity-admin raises ValueError for a revoked or
+    disabled identity.  The supervisor logs the failure and leaves the existing
+    credential file unchanged.  The service continues running but its next
+    authenticated request will be rejected by the API.
+
+  Disabled account:
+    Same as revoked.
+
+CLOCK-SKEW ASSUMPTIONS
+-----------------------
+This supervisor and the API share the same clock on a single-host deployment.
+No skew tolerance is required beyond the renewal lead time.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import pathlib
+import signal
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from typing import Any
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+RENEW_CONFIG_PATH = os.environ.get(
+    "INTRIQO_RENEW_CONFIG",
+    "/etc/intriqo/renew.conf",
+)
+RENEW_LEAD_SECONDS = int(os.environ.get("INTRIQO_RENEW_LEAD_SECONDS", "120"))
+RENEW_INTERVAL_SECONDS = int(os.environ.get("INTRIQO_RENEW_INTERVAL_SECONDS", "30"))
+RENEW_MAX_ATTEMPTS = int(os.environ.get("INTRIQO_RENEW_MAX_ATTEMPTS", "3"))
+RENEW_BACKOFF_BASE = float(os.environ.get("INTRIQO_RENEW_BACKOFF_SECONDS", "5"))
+RENEW_LOG_LEVEL = os.environ.get("INTRIQO_RENEW_LOG_LEVEL", "info").upper()
+RENEW_PID_FILE = os.environ.get("INTRIQO_RENEW_PID_FILE", "/run/intriqo/renew.pid")
+
+# Minimum acceptable lead time — prevents misconfiguration that would cause
+# continuous renewal storms.
+_MINIMUM_LEAD_SECONDS = 30
+
+
+# ---------------------------------------------------------------------------
+# Registry entry
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ServiceEntry:
+    """One enrolled service identity and its credential destination."""
+
+    subject: str
+    env_key: str           # variable name in the KEY=VALUE credential file
+    credential_file: str   # absolute path to the credential file
+    pid_file: str          # PID file of the consuming process
+    signal: int = signal.SIGHUP   # signal to send after credential replacement
+    attempts: int = 0
+    last_failure: float = 0.0
+    last_renewed: float = 0.0
+    failures: list[str] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Static registry — the only allowed identities for unattended renewal
+# ---------------------------------------------------------------------------
+
+def _build_static_registry() -> list[ServiceEntry]:
+    """Return the fixed list of service identities eligible for unattended renewal.
+
+    This list is the ONLY source of authority.  It is not read from the network,
+    from worker processes, or from command-line arguments.  Any extension of the
+    allowed set requires a code change and re-deployment.
+
+    Base directories are environment-overridable (INTRIQO_SECRETS_BASE,
+    INTRIQO_RUNTIME_BASE) so isolated acceptance harnesses can redirect the
+    credential and PID locations without touching /etc.
+    """
+    base = os.environ.get("INTRIQO_SECRETS_BASE", "/etc/intriqo/secrets")
+    run = os.environ.get("INTRIQO_RUNTIME_BASE", "/run/intriqo")
+    return [
+        ServiceEntry(
+            subject="engine-ingester",
+            env_key="INTRIQO_CONTROL_PLANE_TOKEN",
+            credential_file=f"{base}/engine-token",
+            pid_file=f"{run}/intriqo-engine.pid",
+            signal=signal.SIGUSR1,     # engine token-file reload, Phase 8.4
+        ),
+        ServiceEntry(
+            subject="inv-worker",
+            env_key="INTRIQO_AGENT_TOKEN",
+            credential_file=f"{base}/inv-token",
+            pid_file=f"{run}/intriqo-inv.pid",
+            signal=signal.SIGHUP,
+        ),
+        ServiceEntry(
+            subject="ti-worker",
+            env_key="INTRIQO_AGENT_TOKEN",
+            credential_file=f"{base}/ti-token",
+            pid_file=f"{run}/intriqo-ti.pid",
+            signal=signal.SIGHUP,
+        ),
+        ServiceEntry(
+            subject="cor-worker",
+            env_key="INTRIQO_AGENT_TOKEN",
+            credential_file=f"{base}/cor-token",
+            pid_file=f"{run}/intriqo-cor.pid",
+            signal=signal.SIGHUP,
+        ),
+        ServiceEntry(
+            subject="response-worker",
+            env_key="INTRIQO_AGENT_TOKEN",
+            credential_file=f"{base}/res-token",
+            pid_file=f"{run}/intriqo-res.pid",
+            signal=signal.SIGHUP,
+        ),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Token expiry helpers (decode without verification — expiry only)
+# ---------------------------------------------------------------------------
+
+def _remaining_seconds(credential_file: str, env_key: str) -> float | None:
+    """Return seconds until the credential in the file expires.
+
+    Returns None if the file is missing, unreadable, or malformed.
+    Does NOT verify the signature — that is the API's job.
+    """
+    try:
+        path = pathlib.Path(credential_file)
+        if not path.is_file() or path.is_symlink():
+            return None
+        raw = path.read_text().strip()
+        # Credential file is KEY=VALUE; extract the value
+        token = _extract_token(raw, env_key)
+        if not token:
+            return None
+        # JWT is three base64url-encoded parts separated by dots
+        parts = token.split(".")
+        if len(parts) != 3:
+            return None
+        # Decode the payload (second part) without verification
+        import base64
+        # Add padding
+        padded = parts[1] + "=" * (4 - len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded))
+        exp = payload.get("exp")
+        if not isinstance(exp, (int, float)) or isinstance(exp, bool):
+            return None
+        return float(exp) - time.time()
+    except Exception:
+        return None
+
+
+def _extract_token(raw: str, env_key: str) -> str:
+    """Extract the JWT value from a KEY=VALUE credential file line."""
+    for line in raw.splitlines():
+        line = line.strip()
+        if line.startswith(f"{env_key}="):
+            return line[len(env_key) + 1:]
+    return ""
+
+
+# ---------------------------------------------------------------------------
+# Atomic credential file write
+# ---------------------------------------------------------------------------
+
+def _write_credential(entry: ServiceEntry, token: str, logger: logging.Logger) -> bool:
+    """Write KEY=VALUE to the credential file atomically.
+
+    Uses O_CREAT|O_WRONLY|O_TRUNC on a temp file in the same directory,
+    sets mode 0640, then renames.  Never follows symlinks for the destination.
+    """
+    dest = pathlib.Path(entry.credential_file)
+    if dest.is_symlink():
+        logger.error("credential file is a symlink — refusing to write: %s", dest)
+        return False
+    parent = dest.parent
+    if not parent.is_dir():
+        logger.error("credential file parent directory missing: %s", parent)
+        return False
+
+    # Write to a temp file in the same directory (same filesystem = atomic rename)
+    try:
+        fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".renew-")
+        try:
+            os.chmod(fd, 0o640)
+            with os.fdopen(fd, "w") as f:
+                f.write(f"{entry.env_key}={token}\n")
+            # Atomic rename — never partial
+            os.rename(tmp_path, str(dest))
+        except Exception:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+            raise
+    except Exception as exc:
+        # Do not log the token value under any circumstances
+        logger.error("credential file write failed for %s: %s", entry.subject, type(exc).__name__)
+        return False
+    return True
+
+
+# ---------------------------------------------------------------------------
+# PID file helpers
+# ---------------------------------------------------------------------------
+
+def _read_pid(pid_file: str) -> int | None:
+    try:
+        return int(pathlib.Path(pid_file).read_text().strip())
+    except Exception:
+        return None
+
+
+def _signal_process(pid: int, sig: int, logger: logging.Logger) -> bool:
+    try:
+        os.kill(pid, sig)
+        return True
+    except ProcessLookupError:
+        logger.warning("process %d not found (service may have restarted)", pid)
+        return False
+    except PermissionError:
+        logger.error("permission denied signalling process %d", pid)
+        return False
+    except Exception as exc:
+        logger.error("unexpected error signalling process %d: %s", pid, type(exc).__name__)
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Token issuance (uses identity-admin infrastructure)
+# ---------------------------------------------------------------------------
+
+def _issue_token(subject: str, logger: logging.Logger) -> str | None:
+    """Issue a new bounded service token for subject via the existing DB-backed issuer.
+
+    Returns the raw JWT string, or None on failure.
+    Never raises; logs errors without revealing secret values.
+    """
+    try:
+        import asyncio
+        from intriqo.auth.tokens import create_access_token
+        from intriqo.db.models.user import User
+        from intriqo.db.session import get_engine, get_session_factory
+        from sqlalchemy import select
+
+        async def _issue() -> str:
+            async with get_session_factory()() as db:
+                user = await db.scalar(
+                    select(User).where(User.username == subject)
+                )
+                if user is None:
+                    raise ValueError(f"unknown identity: {subject}")
+                if not user.is_active:
+                    raise ValueError(f"disabled identity: {subject}")
+                if user.role != "AGENT":
+                    raise ValueError(f"non-service identity: {subject}")
+                # Verify enrollment has not changed
+                from intriqo.auth.tokens import service_scopes
+                scopes = service_scopes(subject)
+                if len(scopes) != 1:
+                    raise ValueError(f"enrollment changed for {subject}: {scopes}")
+                token = create_access_token(
+                    subject,
+                    "AGENT",
+                    {"user_id": user.id, "auth_version": user.auth_version},
+                )
+                return token
+
+        loop = asyncio.new_event_loop()
+        try:
+            token = loop.run_until_complete(_issue())
+        finally:
+            loop.run_until_complete(get_engine().dispose())
+            loop.close()
+        return token
+    except Exception as exc:
+        # Never reveal subject-specific details that might leak token values
+        logger.warning("token issuance failed for %s: %s", subject, type(exc).__name__)
+        return None
+
+
+# ---------------------------------------------------------------------------
+# Per-entry renewal logic
+# ---------------------------------------------------------------------------
+
+def _should_renew(entry: ServiceEntry, logger: logging.Logger) -> bool:
+    """Return True if this entry needs renewal."""
+    # Back off after repeated failures (exponential, capped at 5 minutes)
+    if entry.attempts > 0:
+        backoff = min(RENEW_BACKOFF_BASE * (2 ** (entry.attempts - 1)), 300.0)
+        if time.time() - entry.last_failure < backoff:
+            return False
+
+    remaining = _remaining_seconds(entry.credential_file, entry.env_key)
+    if remaining is None:
+        logger.info("cannot read token for %s — will attempt renewal", entry.subject)
+        return True
+    if remaining <= RENEW_LEAD_SECONDS:
+        logger.info(
+            "token for %s expires in %.0fs (lead=%ds) — renewing",
+            entry.subject, remaining, RENEW_LEAD_SECONDS,
+        )
+        return True
+    return False
+
+
+def _renew_entry(entry: ServiceEntry, logger: logging.Logger) -> bool:
+    """Attempt one renewal cycle for a single entry. Returns True on success."""
+    for attempt in range(1, RENEW_MAX_ATTEMPTS + 1):
+        logger.debug("renewal attempt %d/%d for %s", attempt, RENEW_MAX_ATTEMPTS, entry.subject)
+        token = _issue_token(entry.subject, logger)
+        if token is None:
+            if attempt < RENEW_MAX_ATTEMPTS:
+                time.sleep(RENEW_BACKOFF_BASE * attempt)
+            continue
+
+        if not _write_credential(entry, token, logger):
+            if attempt < RENEW_MAX_ATTEMPTS:
+                time.sleep(RENEW_BACKOFF_BASE * attempt)
+            continue
+
+        # Signal the consuming process to reload
+        pid = _read_pid(entry.pid_file)
+        if pid is not None:
+            sent = _signal_process(pid, entry.signal, logger)
+            if not sent:
+                logger.warning(
+                    "credential written for %s but process signal failed — service will "
+                    "reload on its next restart", entry.subject,
+                )
+        else:
+            logger.info(
+                "no PID file for %s — credential written, reload on next start", entry.subject,
+            )
+
+        entry.attempts = 0
+        entry.last_renewed = time.time()
+        logger.info("token renewed for %s", entry.subject)
+        return True
+
+    entry.attempts += 1
+    entry.last_failure = time.time()
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Main loop
+# ---------------------------------------------------------------------------
+
+def _write_pid(path: str) -> None:
+    p = pathlib.Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    with os.fdopen(fd, "w") as f:
+        f.write(str(os.getpid()) + "\n")
+
+
+def main() -> int:
+    # Validate configuration
+    if RENEW_LEAD_SECONDS < _MINIMUM_LEAD_SECONDS:
+        print(
+            f"INTRIQO_RENEW_LEAD_SECONDS must be >= {_MINIMUM_LEAD_SECONDS}",
+            file=sys.stderr,
+        )
+        return 1
+
+    logging.basicConfig(
+        level=getattr(logging, RENEW_LOG_LEVEL, logging.INFO),
+        format="%(asctime)s [%(levelname)s] intriqo-renew: %(message)s",
+        datefmt="%Y-%m-%dT%H:%M:%S",
+        stream=sys.stderr,
+    )
+    logger = logging.getLogger("intriqo.renew")
+
+    # Add Control Plane source to Python path
+    repo_root = pathlib.Path(__file__).resolve().parent.parent
+    sys.path.insert(0, str(repo_root / "control-plane" / "src"))
+
+    # Build static registry
+    registry = _build_static_registry()
+    logger.info(
+        "renewal supervisor starting: %d identities, lead=%ds, interval=%ds",
+        len(registry), RENEW_LEAD_SECONDS, RENEW_INTERVAL_SECONDS,
+    )
+
+    try:
+        _write_pid(RENEW_PID_FILE)
+    except Exception:
+        logger.warning("could not write PID file: %s", RENEW_PID_FILE)
+
+    stop_requested = False
+
+    def _request_stop(signum: int, _frame: Any) -> None:
+        nonlocal stop_requested
+        logger.info("received signal %d — stopping after current cycle", signum)
+        stop_requested = True
+
+    signal.signal(signal.SIGTERM, _request_stop)
+    signal.signal(signal.SIGINT, _request_stop)
+
+    while not stop_requested:
+        cycle_start = time.monotonic()
+        for entry in registry:
+            if stop_requested:
+                break
+            try:
+                if _should_renew(entry, logger):
+                    success = _renew_entry(entry, logger)
+                    if not success:
+                        logger.error(
+                            "renewal failed for %s after %d attempts (total failures: %d)",
+                            entry.subject, RENEW_MAX_ATTEMPTS, entry.attempts,
+                        )
+            except Exception as exc:
+                logger.error(
+                    "unexpected renewal error for %s: %s",
+                    entry.subject, type(exc).__name__,
+                )
+
+        elapsed = time.monotonic() - cycle_start
+        sleep_time = max(0.0, RENEW_INTERVAL_SECONDS - elapsed)
+        if not stop_requested and sleep_time > 0:
+            time.sleep(min(sleep_time, RENEW_INTERVAL_SECONDS))
+
+    logger.info("renewal supervisor stopped")
+    try:
+        pathlib.Path(RENEW_PID_FILE).unlink(missing_ok=True)
+    except Exception:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -188,9 +188,12 @@ def create_app() -> FastAPI:
     @app.get("/ready", tags=["health"])
     async def readiness_check() -> JSONResponse:
         """Report whether the Control Plane can serve requests that need PostgreSQL."""
-        from intriqo.api.readiness import check_readiness
+        from intriqo.api.readiness import check_readiness, operational_signals
         checks = await check_readiness()
-        ready = all(value == "ok" for value in checks.values())
+        # Core dependency checks gate readiness; Phase 8.4 operational signals
+        # (credential expiry, spool) are informational and never block startup.
+        ready = all(checks.get(k) == "ok" for k in
+                    ("database", "migrations", "privileges", "security", "reconciliation"))
         return JSONResponse(
             status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
@@ -198,6 +201,7 @@ def create_app() -> FastAPI:
                 "service": "intriqo-control-plane",
                 "version": "0.1.0",
                 "checks": checks,
+                "signals": operational_signals(),
             },
         )
 

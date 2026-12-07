@@ -1,6 +1,24 @@
-"""Cheap cached dependency checks. No credentials or exception details leave this module."""
+"""Cheap cached dependency checks. No credentials or exception details leave this module.
+
+Phase 8.4 additions (informational operational signals, NOT startup gates):
+  - credential_expiry: seconds remaining on monitored service credentials.
+  - spool state: pending/quarantined depth, disk pressure, delivery failures.
+
+The startup/readiness GATE (what makes /ready return 503) covers only the core
+dependency checks: database, migrations, privileges, security, reconciliation.
+The Phase 8.4 signals are exposed for monitoring under "signals" and never block
+startup — a credential nearing expiry is an operational warning for the renewal
+supervisor to act on, not a reason to refuse to serve.
+"""
+
+from __future__ import annotations
 
 import asyncio
+import base64
+import json
+import os
+import pathlib
+import time as _time
 from time import monotonic
 
 from sqlalchemy import text
@@ -12,8 +30,92 @@ _cache = None
 _checked = 0.0
 _lock = asyncio.Lock()
 
+# Core checks that gate readiness.  Phase 8.4 signals are excluded.
+_CORE_KEYS = ("database", "migrations", "privileges", "security", "reconciliation")
+
+
+# ---------------------------------------------------------------------------
+# Credential expiry helpers (Phase 8.4)
+# ---------------------------------------------------------------------------
+
+def _token_remaining_seconds(token: str) -> float | None:
+    """Return seconds until a JWT expires, or None on parse failure.
+    Never raises.  Does not verify the signature.
+    """
+    try:
+        parts = token.strip().split(".")
+        if len(parts) != 3:
+            return None
+        padded = parts[1] + "=" * (4 - len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(padded))
+        exp = payload.get("exp")
+        if not isinstance(exp, (int, float)) or isinstance(exp, bool):
+            return None
+        return float(exp) - _time.time()
+    except Exception:
+        return None
+
+
+def _credential_file_remaining(path: str) -> float | None:
+    """Read a KEY=VALUE credential file and return seconds until the token expires."""
+    try:
+        p = pathlib.Path(path)
+        if p.is_symlink() or not p.is_file():
+            return None
+        raw = p.read_text()
+        for line in raw.splitlines():
+            line = line.strip()
+            # KEY=VALUE format
+            if "=" in line and not line.startswith("#"):
+                token = line.split("=", 1)[1]
+                remaining = _token_remaining_seconds(token)
+                if remaining is not None:
+                    return remaining
+    except Exception:
+        pass
+    return None
+
+
+def _minimum_credential_remaining() -> float | None:
+    """Return the minimum credential lifetime remaining across all monitored files.
+    Returns None if no credential files are configured.
+    """
+    files: list[str] = []
+    engine_cred = os.environ.get("INTRIQO_ENGINE_CREDENTIAL_FILE", "")
+    if engine_cred:
+        files.append(engine_cred)
+    worker_creds = os.environ.get("INTRIQO_WORKER_CREDENTIAL_FILES", "")
+    if worker_creds:
+        files.extend(f.strip() for f in worker_creds.split(",") if f.strip())
+    if not files:
+        return None
+    minimums = [_credential_file_remaining(f) for f in files]
+    valid = [v for v in minimums if v is not None]
+    return min(valid) if valid else None
+
+
+# ---------------------------------------------------------------------------
+# Spool status helpers (Phase 8.4)
+# ---------------------------------------------------------------------------
+
+def _read_spool_status() -> dict:
+    """Read the spool status JSON file.  Returns {} if unavailable."""
+    path = os.environ.get("INTRIQO_SPOOL_STATUS_FILE", "/run/intriqo/spool-status.json")
+    try:
+        p = pathlib.Path(path)
+        if p.is_file() and not p.is_symlink():
+            return json.loads(p.read_text())
+    except Exception:
+        pass
+    return {}
+
+
+# ---------------------------------------------------------------------------
+# Main readiness check
+# ---------------------------------------------------------------------------
 
 async def check_readiness():
+    """Return the core dependency checks (gates readiness)."""
     global _cache, _checked
     async with _lock:
         if _cache is not None and monotonic() - _checked < 2:
@@ -103,6 +205,7 @@ async def check_readiness():
                         checks["privileges"] = "ok"
         except Exception:
             pass
+
         from intriqo.services import workflow_service
 
         age = monotonic() - workflow_service.last_successful_sweep
@@ -111,3 +214,55 @@ async def check_readiness():
         )
         _cache, _checked = checks, monotonic()
         return dict(checks)
+
+
+def operational_signals() -> dict:
+    """Return Phase 8.4 informational signals.  Never gates readiness.
+
+    Computed fresh on every call (cheap file reads, no DB, no caching) so the
+    renewal supervisor's latest writes are visible immediately.
+    """
+    signals: dict = {}
+
+    # --- credential expiry ---
+    try:
+        remaining = _minimum_credential_remaining()
+        if remaining is None:
+            signals["credential_expiry"] = "unknown"
+        elif remaining < 0:
+            signals["credential_expiry"] = "error"   # already expired
+        elif remaining < 60:
+            signals["credential_expiry"] = "warning"  # expiring soon
+        else:
+            signals["credential_expiry"] = "ok"
+        signals["credential_expiry_seconds"] = (
+            round(remaining, 1) if remaining is not None else None
+        )
+    except Exception:
+        signals["credential_expiry"] = "unknown"
+
+    # --- spool status ---
+    try:
+        spool = _read_spool_status()
+        if not spool:
+            signals["spool"] = "unknown"
+        else:
+            pending = spool.get("pending", 0)
+            quarantined = spool.get("quarantined", 0)
+            disk_pressure = spool.get("disk_pressure", False)
+            oldest = spool.get("oldest_pending_age_seconds")
+            if disk_pressure or quarantined > 0:
+                signals["spool"] = "warning"
+            elif oldest is not None and oldest > 300:
+                signals["spool"] = "warning"
+            else:
+                signals["spool"] = "ok"
+            signals["spool_pending"] = pending
+            signals["spool_quarantined"] = quarantined
+            signals["spool_disk_pressure"] = disk_pressure
+            signals["spool_oldest_age_seconds"] = oldest
+            signals["spool_delivery_failures"] = spool.get("delivery_failures", 0)
+    except Exception:
+        signals["spool"] = "unknown"
+
+    return signals

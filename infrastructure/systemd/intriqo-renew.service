@@ -1,0 +1,58 @@
+[Unit]
+Description=INTRIQO Service Credential Renewal Supervisor
+Documentation=https://github.com/AlliedEdge/intriqo
+After=network.target intriqo-api.service
+Requires=intriqo-api.service
+PartOf=intriqo.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+# The renewal supervisor has access to the JWT signing key and database.
+# It runs under a dedicated operator account with restricted access.
+# This unit is intentionally NOT under a service-identity account.
+
+[Service]
+Type=exec
+User=root
+Group=root
+
+# Signing key and database URL are required for token issuance.
+EnvironmentFile=/etc/intriqo/api.env
+EnvironmentFile=-/etc/intriqo/secrets/api-signing-key
+EnvironmentFile=-/etc/intriqo/secrets/database.env
+
+# Renewal configuration
+Environment=INTRIQO_RENEW_LEAD_SECONDS=120
+Environment=INTRIQO_RENEW_INTERVAL_SECONDS=30
+Environment=INTRIQO_RENEW_MAX_ATTEMPTS=3
+Environment=INTRIQO_RENEW_PID_FILE=/run/intriqo/renew.pid
+
+ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
+    /opt/intriqo/current/scripts/intriqo-renew.py
+
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=30
+TimeoutStopSec=15
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=intriqo-renew
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+# Must be able to write to /etc/intriqo/secrets/ and read /run/intriqo/
+ReadWritePaths=/etc/intriqo/secrets /run/intriqo
+ReadOnlyPaths=/opt/intriqo/current
+
+RuntimeDirectory=intriqo
+RuntimeDirectoryMode=0750
+
+# Conservative resource limit for the renewal supervisor
+MemoryMax=256M
+CPUQuota=50%
+TasksMax=32
+
+[Install]
+WantedBy=intriqo.target

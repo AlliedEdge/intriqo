@@ -1,0 +1,42 @@
+# ML Worker — runtime dependency specification.
+#
+# QUALIFICATION STATUS: PARTIALLY QUALIFIED (Phase 8.4)
+#
+# The model was trained with scikit-learn 1.9.1.  The Phase 8.3 specification
+# incorrectly listed >=1.4.0.  The correct runtime requires scikit-learn==1.9.1.
+#
+# scikit-learn 1.9.1 is available on PyPI and Python 3.14 wheels exist.
+# The ML worker requires a SEPARATE Python environment from the control-plane
+# because scikit-learn has complex C-extension dependencies that may conflict.
+#
+# Recommended ML environment setup:
+#   python3.14 -m venv /opt/intriqo/releases/<version>/venvs/ml
+#   /opt/intriqo/releases/<version>/venvs/ml/bin/pip install -r ml/requirements-runtime.txt
+#   /opt/intriqo/releases/<version>/venvs/ml/bin/pip install --no-deps -e ml
+#
+# After installation, verify compatibility:
+#   /opt/intriqo/venvs/ml/bin/python -c "
+#   import warnings; warnings.filterwarnings('error', category=InconsistentVersionWarning)
+#   import joblib
+#   model = joblib.load('/opt/intriqo/current/ml/artifacts/.../model.joblib')
+#   print('Model load: OK')
+#   "
+#
+# REMAINING BLOCKER: live representative ML acceptance on the target Python and
+# OS version has not been performed.  The training dependency chain (joblib, numpy,
+# scipy, threadpoolctl) must also be validated at runtime.  Keep
+# INTRIQO_ML_ENABLED=false until that acceptance passes.
+#
+# SHA-256 of the locked model: 69d7df6a027eebcaa64c227c3ab34d8a9fd44d4a0158264e86c3fb93db960cb5
+# SHA-256 of the threshold:    28ebd68f65e255e9c32aa433b609c4dc969402605d936b8d49c357c5979058b2
+#
+# These hashes are checked by intriqo-runtime.sh at startup when ML is enabled.
+
+scikit-learn==1.9.1
+numpy>=1.26.0
+pandas>=2.2.0
+joblib>=1.3.0
+httpx>=0.27.0
+pydantic>=2.0.0
+pyarrow>=14.0.0
+matplotlib>=3.8.0
