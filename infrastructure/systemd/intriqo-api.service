@@ -1,8 +1,11 @@
 [Unit]
 Description=INTRIQO Control Plane API
 Documentation=https://github.com/AlliedEdge/intriqo
-After=network.target postgresql.service
-Requires=postgresql.service
+# The PostgreSQL 17 database runs as a Docker Compose project (intriqo-db),
+# NOT as a native postgresql.service.  SQLAlchemy opens connections lazily;
+# the DB container must be healthy before this service is started (enforced
+# by the runbook), but no hard systemd dependency is needed or correct here.
+After=network.target docker.service
 PartOf=intriqo.target
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -28,7 +31,7 @@ ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     --no-access-log \
     --no-proxy-headers \
     --host 127.0.0.1 \
-    --port 8000 \
+    --port 18000 \
     --workers 1
 
 # Uvicorn is started with --no-proxy-headers. The API itself
@@ -84,7 +87,11 @@ InaccessiblePaths=/etc/intriqo/secrets/engine-token \
 RuntimeDirectory=intriqo
 RuntimeDirectoryMode=0750
 
-# Resource limits — conservative for Dell i7-3770 coexistence
+# Resource limits — conservative for Dell i7-3770 coexistence.
+# CPUQuota=200% = 2 of 8 logical cores.  The aggregate slice budget is 300%;
+# this single unit must not consume it alone — engine and 4 workers also compete.
+# DB container (PostgreSQL 17 Docker) is outside intriqo.slice; its CPU/RAM
+# usage does not count against these limits.
 MemoryMax=1200M
 MemoryHigh=1000M
 CPUQuota=200%

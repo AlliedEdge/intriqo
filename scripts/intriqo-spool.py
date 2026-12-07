@@ -69,7 +69,7 @@ Environment variables (all optional):
   INTRIQO_SPOOL_RETRY_MAX_WAIT Maximum backoff seconds
                                Default: 300
   INTRIQO_CONTROL_PLANE_URL    API base URL
-                               Default: http://127.0.0.1:8000
+                               Default: http://127.0.0.1:18000
   INTRIQO_CONTROL_PLANE_TOKEN  Bearer token (or use INTRIQO_CREDENTIAL_FILE)
   INTRIQO_CREDENTIAL_FILE      KEY=VALUE credential file for token reload
   INTRIQO_SPOOL_LOG_LEVEL      Logging level (default: info)
@@ -115,7 +115,7 @@ class Config:
     retry_base: float = float(os.environ.get("INTRIQO_SPOOL_RETRY_BASE", "2"))
     retry_max_wait: float = float(os.environ.get("INTRIQO_SPOOL_RETRY_MAX_WAIT", "300"))
     base_url: str = os.environ.get(
-        "INTRIQO_CONTROL_PLANE_URL", "http://127.0.0.1:8000"
+        "INTRIQO_CONTROL_PLANE_URL", "http://127.0.0.1:18000"
     ).rstrip("/")
     token: str = os.environ.get("INTRIQO_CONTROL_PLANE_TOKEN", "")
     credential_file: str = os.environ.get("INTRIQO_CREDENTIAL_FILE", "")
@@ -129,6 +129,25 @@ class Config:
     ))
     # Maximum quarantined events before health reports degraded status.
     max_quarantine_warn: int = int(os.environ.get("INTRIQO_SPOOL_MAX_QUARANTINE_WARN", "10"))
+    # Phase 8.6A: enforceable input rotation.
+    # When the input file exceeds this size AND all bytes have been ingested
+    # (cursor is at EOF), the spool rotates it to <name>.N (no longer read)
+    # and starts a fresh file.  The engine appends to the new file.
+    # The rotated file is deleted after rotation_retention_seconds (default
+    # 24h) — all events in it are already in SQLite.
+    input_rotate_bytes: int = int(os.environ.get(
+        "INTRIQO_SPOOL_INPUT_ROTATE_BYTES", str(128 * 1024 * 1024)
+    ))
+    # How long rotated files are kept on disk (seconds). 0 = delete immediately
+    # after rotation.  Default: 24h for forensic inspection.
+    rotation_retention_seconds: int = int(os.environ.get(
+        "INTRIQO_SPOOL_ROTATION_RETENTION_SECONDS", str(86400)
+    ))
+    # Hard cap on quarantined events.  When reached, NEW events are dropped
+    # (overflow counter incremented) until the operator resolves the quarantine.
+    max_quarantine_hard: int = int(os.environ.get(
+        "INTRIQO_SPOOL_MAX_QUARANTINE_HARD", "1000"
+    ))
 
 
 cfg = Config()
@@ -407,6 +426,22 @@ def _ingest_line(db: sqlite3.Connection, line: bytes) -> bool:
                                cfg.max_events, event_id[:16])
                 return False
 
+            # Phase 8.6A: hard quarantine cap — new events are dropped when
+            # too many events are already quarantined and unresolved.
+            quarantined = db.execute(
+                "SELECT COUNT(*) FROM spool WHERE state = 'QUARANTINED'"
+            ).fetchone()[0]
+            if quarantined >= cfg.max_quarantine_hard:
+                db.execute(
+                    "UPDATE spool_stats SET total_overflow = total_overflow + 1 WHERE id = 1"
+                )
+                logger.error(
+                    "quarantine cap reached (%d/%d) — dropping new event %s; "
+                    "operator must resolve quarantined events",
+                    quarantined, cfg.max_quarantine_hard, event_id[:16],
+                )
+                return False
+
             try:
                 db.execute(
                     """INSERT INTO spool(event_id, content_hash, payload, state,
@@ -634,6 +669,89 @@ def _safe_file_size(path: str) -> int | None:
         return None
 
 
+def _rotate_input_file(db: sqlite3.Connection) -> bool:
+    """Rotate the input JSONL file when it is fully ingested and large.
+
+    Phase 8.6A enforceable storage bound.  Rotation conditions:
+      - input file size >= cfg.input_rotate_bytes
+      - cursor (byte_pos) is at the current EOF (all bytes ingested)
+
+    Rotation procedure (crash-safe):
+      1. Confirm cursor is at EOF one more time under the lock.
+      2. Rename the current file to <name>.rot-<unix_ts>.
+      3. Create an empty new file at the original path (the engine's open
+         with O_APPEND will recreate it automatically, but we do it
+         explicitly so the tail does not see a gap).
+      4. Reset the cursor to 0.
+
+    If a crash occurs between 2 and 4 the cursor still points at the old
+    EOF, but the file is now the new empty file, so the cursor is reset
+    to 0 on the next cycle (pos > end triggers the existing reset logic).
+    No events are lost because rotation only occurs when all bytes were
+    already ingested into SQLite.
+
+    Returns True if rotation occurred.
+    """
+    with _db_lock:
+        input_path = pathlib.Path(cfg.input_file)
+        if not input_path.is_file():
+            return False
+        size = input_path.stat().st_size
+        if size < cfg.input_rotate_bytes:
+            return False
+        # Must be fully ingested
+        row = db.execute("SELECT byte_pos FROM read_position WHERE id = 1").fetchone()
+        pos = row[0] if row else 0
+        if pos < size:
+            return False  # not fully ingested yet
+
+        rotated = f"{cfg.input_file}.rot-{int(time.time())}"
+        try:
+            os.rename(cfg.input_file, rotated)
+            # Create fresh empty file
+            open(cfg.input_file, "w").close()
+            # Reset cursor
+            with db:
+                db.execute("UPDATE read_position SET byte_pos = 0 WHERE id = 1")
+            logger.info("input file rotated: %s -> %s (size was %d bytes)",
+                        cfg.input_file, rotated, size)
+        except OSError as exc:
+            logger.error("input rotation failed: %s", exc)
+            return False
+
+    # Clean up old rotated files (outside lock — filesystem op)
+    try:
+        parent = input_path.parent
+        cutoff = time.time() - cfg.rotation_retention_seconds
+        for old in parent.glob(input_path.name + ".rot-*"):
+            try:
+                if old.stat().st_mtime < cutoff:
+                    old.unlink()
+                    logger.info("deleted expired rotation: %s", old.name)
+            except OSError:
+                pass
+    except Exception:
+        pass
+    return True
+
+
+def _prune_expired_rotations() -> None:
+    """Delete rotated input files older than rotation_retention_seconds."""
+    try:
+        parent = pathlib.Path(cfg.input_file).parent
+        if not parent.is_dir():
+            return
+        cutoff = time.time() - cfg.rotation_retention_seconds
+        for old in parent.glob(pathlib.Path(cfg.input_file).name + ".rot-*"):
+            try:
+                if old.stat().st_mtime < cutoff:
+                    old.unlink()
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+
 def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
     row = db.execute(
         "SELECT state, COUNT(*), MIN(created_at) FROM spool GROUP BY state"
@@ -744,13 +862,41 @@ def main() -> int:
 
     with httpx.Client(timeout=10.0) as client:
         cycle = 0
+        disk_paused = False
         while not stop:
-            tail_input_file(db)
+            # Phase 8.6A: disk-pressure gate — pause ingestion (not delivery)
+            # when free space is below the configured threshold.  This prevents
+            # the spool from filling the disk when delivery is failing.
+            disk_free = _safe_file_size("/")  # not meaningful; use statvfs below
+            try:
+                st = os.statvfs(pathlib.Path(cfg.db_path).parent)
+                actual_free = st.f_bavail * st.f_frsize
+            except OSError:
+                actual_free = None
+            if actual_free is not None and actual_free < cfg.disk_free_min:
+                if not disk_paused:
+                    logger.error(
+                        "disk pressure: %d bytes free < %d minimum — "
+                        "pausing ingestion; delivery of already-spooled events continues",
+                        actual_free, cfg.disk_free_min,
+                    )
+                disk_paused = True
+            else:
+                if disk_paused and actual_free is not None:
+                    logger.info("disk space recovered: %d bytes — resuming ingestion", actual_free)
+                disk_paused = False
+
+            if not disk_paused:
+                tail_input_file(db)
             deliver_pending(db, client)
+
+            # Phase 8.6A: input rotation check (enforceable bound)
+            _rotate_input_file(db)
 
             # Periodic capacity maintenance
             if cycle % 60 == 0:
                 _capacity_check(db)
+                _prune_expired_rotations()
 
             # Periodic health log (every 5 minutes) and status file write (every cycle)
             _write_status(db)
@@ -758,9 +904,9 @@ def main() -> int:
                 snap = health_snapshot(db)
                 logger.info(
                     "spool health: pending=%d delivered=%d quarantined=%d "
-                    "overflow=%d disk_pressure=%s",
+                    "overflow=%d disk_pressure=%s disk_paused=%s",
                     snap["pending"], snap["delivered"], snap["quarantined"],
-                    snap["total_overflow"], snap["disk_pressure"],
+                    snap["total_overflow"], snap["disk_pressure"], disk_paused,
                 )
 
             cycle += 1

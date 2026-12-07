@@ -6,7 +6,7 @@
 #
 set -euo pipefail
 
-API_URL=${INTRIQO_API_URL:-http://127.0.0.1:8000}
+API_URL=${INTRIQO_API_URL:-http://127.0.0.1:18000}
 PASS=0; FAIL=1; WARN=2
 FAILED=0
 

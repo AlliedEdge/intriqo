@@ -13,15 +13,22 @@
 # NEVER use the existing application's PostgreSQL instance without an audit.
 # NEVER run against a PostgreSQL instance that already has an intriqo database.
 #
-# Usage:
-#   PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres \
+# Phase 8.6A: INTRIQO uses a dedicated PostgreSQL 17 Docker Compose project.
+# The DB listens on 127.0.0.1:15432 (not the default 5432).
+# Start the DB container before running this script:
+#   docker compose -p intriqo-db -f infrastructure/docker/intriqo-postgres.yml up -d
+#
+# The Docker init script (postgres-init/01-create-roles.sh) already creates
+# intriqo_owner and intriqo_api with the correct passwords on first start.
+# This script is for MANUAL re-provisioning or for non-Docker PG targets.
+#
+# Usage (Docker Compose target, port 15432):
+#   PGHOST=127.0.0.1 PGPORT=15432 PGUSER=postgres \
+#     PGPASSWORD=<superuser-password> \
 #     scripts/deployment/provision-database.sh \
 #     --db intriqo \
 #     --owner-user intriqo_owner \
 #     --api-user intriqo_api
-#
-# For a fresh private PostgreSQL install, run as:
-#   sudo -u postgres scripts/deployment/provision-database.sh
 #
 set -euo pipefail
 

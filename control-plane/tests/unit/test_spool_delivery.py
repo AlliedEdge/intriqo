@@ -456,3 +456,150 @@ class TestCapacityPruning:
             "SELECT COUNT(*) FROM spool WHERE event_id LIKE 'pending-old-%'"
         ).fetchone()[0]
         assert count == 5  # never pruned
+
+
+# ---------------------------------------------------------------------------
+# Phase 8.6A: Input rotation and storage bounds
+# ---------------------------------------------------------------------------
+
+class TestInputRotation:
+    def _setup_spool_db(self, tmp_path):
+        return spool.open_db(str(tmp_path / "rot_test.db"))
+
+    def test_rotation_when_fully_ingested(self, tmp_path):
+        """When input exceeds rotate_bytes and cursor is at EOF, rotate."""
+        db = self._setup_spool_db(tmp_path)
+        input_file = tmp_path / "events.jsonl"
+        original_input = spool.cfg.input_file
+        original_rotate = spool.cfg.input_rotate_bytes
+        try:
+            spool.cfg.input_file = str(input_file)
+            spool.cfg.input_rotate_bytes = 100  # tiny for test
+            # Write a fully-ingestible file (small — all lines complete)
+            input_file.write_text(
+                _make_event("rot-1") + "\n" + _make_event("rot-2") + "\n"
+            )
+            # Ingest all lines
+            spool.tail_input_file(db)
+            # Verify cursor is at EOF
+            pos = db.execute("SELECT byte_pos FROM read_position WHERE id=1").fetchone()[0]
+            size = input_file.stat().st_size
+            assert pos == size, f"cursor {pos} != size {size}"
+            # Write more to exceed the 100-byte threshold... already is
+            assert size >= 100
+            # Rotate
+            assert _rotate_safe(db, input_file)
+            # New file is empty
+            assert input_file.stat().st_size == 0
+            # Cursor is reset
+            pos = db.execute("SELECT byte_pos FROM read_position WHERE id=1").fetchone()[0]
+            assert pos == 0
+            # Rotated file exists
+            rotations = list(tmp_path.glob("events.jsonl.rot-*"))
+            assert len(rotations) == 1
+            assert rotations[0].stat().st_size == size
+        finally:
+            spool.cfg.input_file = original_input
+            spool.cfg.input_rotate_bytes = original_rotate
+
+    def test_no_rotation_when_not_fully_ingested(self, tmp_path):
+        """Rotation is refused when the cursor has not reached EOF."""
+        db = self._setup_spool_db(tmp_path)
+        input_file = tmp_path / "events.jsonl"
+        original_input = spool.cfg.input_file
+        original_rotate = spool.cfg.input_rotate_bytes
+        try:
+            spool.cfg.input_file = str(input_file)
+            spool.cfg.input_rotate_bytes = 10
+            # Write a line with no trailing newline (partial — not ingestible)
+            input_file.write_text(_make_event("partial") + "\n" + "incomplete-line-without-newline")
+            spool.tail_input_file(db)
+            # Cursor should not be at EOF (partial line remains)
+            pos = db.execute("SELECT byte_pos FROM read_position WHERE id=1").fetchone()[0]
+            size = input_file.stat().st_size
+            assert pos < size
+            # Rotation should be refused
+            assert not _rotate_safe(db, input_file)
+        finally:
+            spool.cfg.input_file = original_input
+            spool.cfg.input_rotate_bytes = original_rotate
+
+    def test_rotation_preserves_events_in_db(self, tmp_path):
+        """After rotation, the events are already in the spool DB."""
+        db = self._setup_spool_db(tmp_path)
+        input_file = tmp_path / "events.jsonl"
+        original_input = spool.cfg.input_file
+        original_rotate = spool.cfg.input_rotate_bytes
+        try:
+            spool.cfg.input_file = str(input_file)
+            spool.cfg.input_rotate_bytes = 10
+            input_file.write_text(_make_event("rot-keep-1") + "\n")
+            spool.tail_input_file(db)
+            count = db.execute(
+                "SELECT COUNT(*) FROM spool WHERE event_id='rot-keep-1'").fetchone()[0]
+            assert count == 1
+            _rotate_safe(db, input_file)
+            # Event still in DB after rotation
+            count = db.execute(
+                "SELECT COUNT(*) FROM spool WHERE event_id='rot-keep-1'").fetchone()[0]
+            assert count == 1
+        finally:
+            spool.cfg.input_file = original_input
+            spool.cfg.input_rotate_bytes = original_rotate
+
+    def test_quarantine_hard_cap_drops_new_events(self, tmp_path):
+        """When quarantine reaches the hard cap, new events are dropped."""
+        db = self._setup_spool_db(tmp_path)
+        original_hard = spool.cfg.max_quarantine_hard
+        try:
+            spool.cfg.max_quarantine_hard = 2
+            # Fill quarantine
+            for i in range(2):
+                db.execute(
+                    "INSERT INTO spool(event_id, content_hash, payload, state, "
+                    "next_attempt, created_at, updated_at) VALUES(?,?,?,?,?,?,?)",
+                    (f"q-{i}", "h", "{}", "QUARANTINED", 0, time.time(), time.time()),
+                )
+            db.commit()
+            # Try to ingest a new event
+            result = spool._ingest_line(db, _make_event("cap-drop").encode())
+            # The event should be dropped (returns False)
+            assert result is False
+            # Overflow counter incremented
+            overflow = db.execute(
+                "SELECT total_overflow FROM spool_stats WHERE id=1").fetchone()[0]
+            assert overflow >= 1
+        finally:
+            spool.cfg.max_quarantine_hard = original_hard
+
+    def test_expired_rotation_deleted(self, tmp_path):
+        """Rotated files older than retention are deleted."""
+        db = self._setup_spool_db(tmp_path)
+        input_file = tmp_path / "events.jsonl"
+        original_input = spool.cfg.input_file
+        original_retention = spool.cfg.rotation_retention_seconds
+        try:
+            spool.cfg.input_file = str(input_file)
+            spool.cfg.rotation_retention_seconds = 0  # expire immediately
+            # Create a fake old rotation
+            old_rot = tmp_path / "events.jsonl.rot-1000000000"
+            old_rot.write_text("old data\n")
+            # Set mtime to the past
+            import os as _os
+            past = time.time() - 100000
+            _os.utime(old_rot, (past, past))
+            # Prune
+            spool._prune_expired_rotations()
+            # Should be deleted
+            assert not old_rot.exists()
+        finally:
+            spool.cfg.input_file = original_input
+            spool.cfg.rotation_retention_seconds = original_retention
+
+
+def _rotate_safe(db, input_file):
+    """Call spool's rotation function with error handling."""
+    try:
+        return spool._rotate_input_file(db)
+    except Exception:
+        return False

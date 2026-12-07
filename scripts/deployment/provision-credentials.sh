@@ -233,7 +233,7 @@ echo "Written: $API_ENV_FILE"
 WORKER_COMMON_FILE="/etc/intriqo/worker-common.env"
 cat > "$WORKER_COMMON_FILE" << ENV
 # Shared worker environment — no secrets.
-INTRIQO_CONTROL_PLANE_URL=http://127.0.0.1:8000
+INTRIQO_CONTROL_PLANE_URL=http://127.0.0.1:18000
 INTRIQO_AGENT_POLL_INTERVAL=2
 ENV
 chown root:intriqo-svc "$WORKER_COMMON_FILE"
@@ -245,7 +245,7 @@ ENGINE_ENV_FILE="/etc/intriqo/engine.env"
 cat > "$ENGINE_ENV_FILE" << ENV
 # INTRIQO Engine environment — no secrets.
 # INTRIQO_CONTROL_PLANE_TOKEN is in /etc/intriqo/secrets/engine-token.
-INTRIQO_CONTROL_PLANE_URL=http://127.0.0.1:8000
+INTRIQO_CONTROL_PLANE_URL=http://127.0.0.1:18000
 INTRIQO_ENGINE_LOG_LEVEL=info
 # Default: synthetic mode (safe, no capture privilege needed)
 # To enable live capture:

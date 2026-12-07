@@ -1,5 +1,5 @@
 [Unit]
-Description=INTRIQO Management Proxy (nginx)
+Description=INTRIQO Management Proxy (nginx, unprivileged)
 Documentation=https://github.com/AlliedEdge/intriqo
 After=network.target intriqo-api.service
 Wants=intriqo-api.service
@@ -10,10 +10,13 @@ StartLimitBurst=3
 [Service]
 Slice=intriqo.slice
 Type=forking
-# nginx master runs as root to bind port 443; it immediately forks workers
-# that drop to the user specified in nginx.conf (intriqo-proxy).
-# The master process holds only the capabilities listed below.
-User=root
+# Phase 8.6A: nginx listens on the unprivileged management port 18443.
+# It no longer needs to bind port 443 or switch identities, so it runs
+# entirely as the intriqo-proxy user with no capabilities and
+# NoNewPrivileges=yes.  The operator accesses the dashboard through SSH
+# local port forwarding to 127.0.0.1:18443.
+User=intriqo-proxy
+Group=intriqo-proxy
 
 PIDFile=/run/intriqo/nginx.pid
 ExecStartPre=/usr/sbin/nginx -t -c /etc/intriqo/nginx.conf
@@ -29,16 +32,20 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=intriqo-proxy
 
-# CAP_NET_BIND_SERVICE: bind port 443.
-# CAP_SETUID / CAP_SETGID: drop worker processes to intriqo-proxy identity.
-# CAP_DAC_READ_SEARCH is NOT required; it would bypass file permission checks.
-# NoNewPrivileges must be 'no' so the master can setuid/setgid to worker identity.
-NoNewPrivileges=no
-CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_SETUID CAP_SETGID
+# Unprivileged port (18443 > 1024) — no capabilities required at all.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
 
-# ALTERNATIVE: use an unprivileged management port (e.g. 8443 or 10443) and
-# set NoNewPrivileges=yes.  Requires firewall port forwarding or CAP_NET_BIND_SERVICE
-# dropped from the bounding set.  Document the choice before deploying.
+# nginx needs write access to its PID file and temp paths
+ReadWritePaths=/run/intriqo /var/log/intriqo
+ReadOnlyPaths=/etc/intriqo /opt/intriqo/current
+
+RuntimeDirectory=intriqo
+RuntimeDirectoryMode=0750
+
+MemoryMax=128M
+CPUQuota=25%
 
 [Install]
 WantedBy=intriqo.target

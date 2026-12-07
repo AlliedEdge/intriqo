@@ -1,7 +1,13 @@
 [Unit]
 Description=INTRIQO Security Operations Centre
 Documentation=https://github.com/AlliedEdge/intriqo
-After=network.target postgresql.service
+# network.target ensures loopback is up before any service tries to connect.
+# The PostgreSQL 17 database runs as a Docker Compose project (intriqo-db),
+# NOT as a native postgresql.service — do NOT add postgresql.service here.
+# The DB container must be running before this target is started; this is
+# enforced by the installation runbook (docker compose -p intriqo-db up -d),
+# not by a systemd Requires= on a service that may not exist on the Dell host.
+After=network.target docker.service
 Requires=intriqo-api.service
 Wants=intriqo-engine.service \
       intriqo-spool.service \
@@ -11,6 +17,11 @@ Wants=intriqo-engine.service \
       intriqo-worker@cor.service \
       intriqo-worker@res.service \
       intriqo-proxy.service
+
+# Stopping intriqo.target propagates to all units that have PartOf=intriqo.target.
+# Starting intriqo.target starts intriqo-api.service (Requires) and all Wants.
+# Kibolens, Docker daemon, Caddy, and all other existing services on the Dell
+# are NOT referenced here — stopping INTRIQO does not affect them.
 
 [Install]
 WantedBy=multi-user.target

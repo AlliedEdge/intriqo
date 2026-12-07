@@ -3,32 +3,52 @@ Description=INTRIQO services aggregate resource boundary
 Documentation=https://github.com/AlliedEdge/intriqo
 
 # This slice provides a configurable aggregate ceiling for all INTRIQO
-# services on the Dell i7-3770 (14 GB RAM, 8 logical cores).
+# services on the Dell i7-3770 (13 GiB usable RAM, 8 logical cores — i7-3770).
 #
 # Combined per-service ceilings (from individual units):
 #   intriqo-api:    1200 MiB + 200% CPU
-#   intriqo-engine:  512 MiB + 100% CPU
+#   intriqo-engine:  512 MiB + 100% CPU  (synthetic mode)
 #   4× workers:     2048 MiB + 400% CPU
 #   intriqo-renew:   256 MiB +  50% CPU
 #   intriqo-spool:   256 MiB +  50% CPU
 #   ─────────────────────────────────────
 #   Sum:            4272 MiB + 800% CPU
 #
-# The aggregate slice limits below are set slightly above the per-unit sum
-# to allow headroom; individual unit limits remain the primary control.
+# Individual unit limits remain the primary enforcement mechanism.
+# This slice provides an aggregate safety net only.
 #
-# PostgreSQL, nginx and the existing hosted application are NOT in this slice.
-# Adjust MemoryMax and CPUQuota to fit actual Dell coexistence measurements.
+# WHAT IS NOT IN THIS SLICE:
+#   • PostgreSQL 17 Docker container  (managed by docker-compose, separate cgroup)
+#   • nginx worker processes          (intriqo-proxy.service IS in this slice)
+#   • Kibolens containers             (separate Docker project, unaffected)
+#   • Docker daemon itself
+#
+# COEXISTENCE BUDGET (Dell target, Phase 8.6A initial conservative values):
+#   Total logical CPUs          : 8 (= 800%)
+#   Reserved for Kibolens + OS  : ~500% (safe headroom for existing workload)
+#   Reserved for DB container   : separate cgroup; Docker default limits apply
+#   INTRIQO aggregate ceiling   : 300% (conservative initial; tune after measurement)
+#
+#   Total physical RAM          : ~13 GiB usable (after BIOS/kernel overhead)
+#   Kibolens + Docker overhead  : ~1 GiB observed
+#   System + buffers reserve    : ~2 GiB
+#   DB container (PG 17)        : ~512 MiB (see infrastructure/docker/intriqo-postgres.yml)
+#   INTRIQO aggregate ceiling   : 4096 MiB (conservative initial; tune after measurement)
+#
+# TUNING: After first week of production measurements on the Dell,
+#   raise CPUQuota in 50% increments if p99 CPU stays below 200%.
+#   Raise MemoryMax if MemoryHigh is regularly breached.
 
 [Slice]
-# Aggregate memory ceiling — adjust once actual Dell headroom is measured.
-# Recommended: set to available_ram_after_existing_app - 2 GiB (system reserve).
-# Default: 4.5 GiB (conservative for 14 GB with existing app).
-MemoryMax=4608M
-MemoryHigh=4096M
+# Aggregate memory ceiling — conservative initial value for Dell coexistence.
+# Per-service sum is 4272 MiB; slice cap is set to 4096 MiB to enforce
+# the aggregate budget. Individual units self-limit below their ceilings.
+MemoryMax=4096M
+MemoryHigh=3584M
 
-# Aggregate CPU ceiling — 8 logical cores = 800%; leave 200% for existing app.
-CPUQuota=750%
+# Aggregate CPU ceiling — conservative initial: 300% of 800% available.
+# Leaves 500% for Kibolens + OS + DB container cgroup.
+CPUQuota=300%
 
 # Task limit covers all processes in all INTRIQO units.
 TasksMax=1024

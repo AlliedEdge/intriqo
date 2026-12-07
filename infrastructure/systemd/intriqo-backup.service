@@ -1,12 +1,30 @@
 [Unit]
-Description=INTRIQO PostgreSQL backup
-After=postgresql.service
+Description=INTRIQO PostgreSQL backup (one-shot, triggered by timer)
+Documentation=https://github.com/AlliedEdge/intriqo
+# The DB is a Docker container; no postgresql.service dependency.
+# The backup script connects via DATABASE_URL to 127.0.0.1:15432.
+# This unit is intentionally NOT PartOf=intriqo.target — the timer
+# fires independently and stopping INTRIQO does not cancel a running backup.
+After=network.target docker.service
 
 [Service]
 Slice=intriqo.slice
 Type=oneshot
+# Root is required to read /etc/intriqo/secrets/database.env (mode 640, root:intriqo-api).
+# The backup script drops privileges before writing the dump file if supported.
+# Future: replace with a dedicated intriqo-backup system account.
 User=root
 EnvironmentFile=/etc/intriqo/secrets/database.env
 ExecStart=/opt/intriqo/current/scripts/backup-database.sh
 StandardOutput=journal
+StandardError=journal
 SyslogIdentifier=intriqo-backup
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ReadWritePaths=/var/backups/intriqo
+ReadOnlyPaths=/opt/intriqo/current /etc/intriqo
+
+[Install]
+WantedBy=timers.target

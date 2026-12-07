@@ -169,20 +169,54 @@ class TestExpiryDetection:
         link.symlink_to(real)
         assert _credential_file_remaining(str(link)) is None
 
-    def test_minimum_across_multiple_files(self, tmp_path):
-        from intriqo.api.readiness import _minimum_credential_remaining
-        p1 = tmp_path / "engine.env"
-        p2 = tmp_path / "inv.env"
-        p1.write_text(f"INTRIQO_CONTROL_PLANE_TOKEN={_make_jwt('e', 'AGENT', 900)}\n")
-        p2.write_text(f"INTRIQO_AGENT_TOKEN={_make_jwt('i', 'AGENT', 100)}\n")
-        os.environ["INTRIQO_ENGINE_CREDENTIAL_FILE"] = str(p1)
-        os.environ["INTRIQO_WORKER_CREDENTIAL_FILES"] = str(p2)
+    def test_engine_credential_and_renewal_status_isolation(self, tmp_path):
+        """Phase 8.6A: API reads ONLY the engine credential directly;
+        worker expiry comes from the renewal status file, not worker JWTs."""
+        import json as _json
+
+        # Engine credential file — API may read this
+        engine_env = tmp_path / "engine.env"
+        engine_env.write_text(
+            f"INTRIQO_CONTROL_PLANE_TOKEN={_make_jwt('e', 'AGENT', 900)}\n"
+        )
+        os.environ["INTRIQO_ENGINE_CREDENTIAL_FILE"] = str(engine_env)
+
+        # Renewal status file — worker expiry metadata (sanitized, no tokens)
+        status_file = tmp_path / "renew-status.json"
+        status_file.write_text(_json.dumps({
+            "supervisor_pid": 12345,
+            "last_cycle_at": time.time(),
+            "subjects": ["inv-worker", "ti-worker", "cor-worker", "response-worker"],
+            "last_renewed": {},
+            "failed_subjects": [],
+            "cycle_failures": 0,
+            "credential_expiry": {
+                "inv-worker": 500.0, "ti-worker": 100.0,
+                "cor-worker": 450.0, "response-worker": 300.0,
+            },
+            "min_expiry_seconds": 100.0,
+        }))
+        os.environ["INTRIQO_RENEW_STATUS_FILE"] = str(status_file)
+
         try:
-            result = _minimum_credential_remaining()
-            assert result is not None and result < 200
+            # Engine credential remaining (direct file read)
+            from intriqo.api.readiness import (
+                _engine_credential_remaining, _read_renew_status,
+            )
+            engine_rem = _engine_credential_remaining()
+            assert engine_rem is not None and engine_rem > 800
+
+            # Worker expiry from renewal status (no worker JWT file read)
+            status = _read_renew_status()
+            assert status.get("min_expiry_seconds") == 100.0
+            assert status["credential_expiry"]["ti-worker"] == 100.0
+
+            # Verify the API has no function that reads worker credential files
+            import intriqo.api.readiness as r
+            assert not hasattr(r, "_minimum_credential_remaining")
         finally:
             os.environ.pop("INTRIQO_ENGINE_CREDENTIAL_FILE", None)
-            os.environ.pop("INTRIQO_WORKER_CREDENTIAL_FILES", None)
+            os.environ.pop("INTRIQO_RENEW_STATUS_FILE", None)
 
 
 # ---------------------------------------------------------------------------

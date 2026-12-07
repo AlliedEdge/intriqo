@@ -510,8 +510,20 @@ def main() -> int:
                     entry.subject, type(exc).__name__,
                 )
 
-        # Phase 8.5: write sanitized status for API operational signals.
+        # Phase 8.5/8.6A: write sanitized status for API operational signals.
         # Never include token values, secrets or file contents.
+        # Phase 8.6A: add per-subject credential expiry (computed from the
+        # token's exp claim, not the token itself) so the API does not
+        # need to read raw worker JWT files.
+        credential_expiry: dict[str, float] = {}
+        for entry in registry:
+            remaining = _remaining_seconds(entry.credential_file, entry.env_key)
+            credential_expiry[entry.subject] = (
+                round(remaining, 1) if remaining is not None else None
+            )
+        valid_expiries = [v for v in credential_expiry.values() if v is not None]
+        min_expiry = min(valid_expiries) if valid_expiries else None
+
         try:
             status_payload = {
                 "supervisor_pid": os.getpid(),
@@ -520,6 +532,8 @@ def main() -> int:
                 "last_renewed": {e.subject: e.last_renewed for e in registry if e.last_renewed},
                 "failed_subjects": [e.subject for e in registry if e.attempts > 0],
                 "cycle_failures": cycle_failures,
+                "credential_expiry": credential_expiry,
+                "min_expiry_seconds": round(min_expiry, 1) if min_expiry is not None else None,
             }
             status_path = pathlib.Path(RENEW_STATUS_FILE)
             status_path.parent.mkdir(parents=True, exist_ok=True)

@@ -57,7 +57,13 @@ def _token_remaining_seconds(token: str) -> float | None:
 
 
 def _credential_file_remaining(path: str) -> float | None:
-    """Read a KEY=VALUE credential file and return seconds until the token expires."""
+    """Read a KEY=VALUE credential file and return seconds until the token expires.
+
+    Phase 8.6A RESTRICTION: This function is now used ONLY for the engine
+    ingester credential (the one the API's own ingestion path depends on).
+    Worker JWT expiry is reported via the renewal supervisor's sanitized
+    status file, never by reading worker credential files directly.
+    """
     try:
         p = pathlib.Path(path)
         if p.is_symlink() or not p.is_file():
@@ -76,22 +82,16 @@ def _credential_file_remaining(path: str) -> float | None:
     return None
 
 
-def _minimum_credential_remaining() -> float | None:
-    """Return the minimum credential lifetime remaining across all monitored files.
-    Returns None if no credential files are configured.
+def _engine_credential_remaining() -> float | None:
+    """Return the engine ingester credential's remaining lifetime.
+
+    Phase 8.6A: reads ONLY the engine credential file (not worker JWTs).
+    Worker expiry comes from the renewal status file via _read_renew_status().
     """
-    files: list[str] = []
     engine_cred = os.environ.get("INTRIQO_ENGINE_CREDENTIAL_FILE", "")
-    if engine_cred:
-        files.append(engine_cred)
-    worker_creds = os.environ.get("INTRIQO_WORKER_CREDENTIAL_FILES", "")
-    if worker_creds:
-        files.extend(f.strip() for f in worker_creds.split(",") if f.strip())
-    if not files:
+    if not engine_cred:
         return None
-    minimums = [_credential_file_remaining(f) for f in files]
-    valid = [v for v in minimums if v is not None]
-    return min(valid) if valid else None
+    return _credential_file_remaining(engine_cred)
 
 
 # ---------------------------------------------------------------------------
@@ -113,9 +113,14 @@ def _read_spool_status() -> dict:
 def _read_renew_status() -> dict:
     """Read the renewal supervisor status JSON file.  Returns {} if unavailable.
 
-    Phase 8.5: the renewal supervisor writes sanitized metadata (no token values,
-    no credential file contents) to INTRIQO_RENEW_STATUS_FILE.  This decouples
-    operational health reporting from direct credential file access.
+    Phase 8.6A: the renewal supervisor publishes per-subject sanitized
+    metadata including credential expiry timestamps.  The API reports
+    worker credential state from this file without reading raw JWTs.
+
+    Published fields (all sanitized, no token values):
+      supervisor_pid, last_cycle_at, subjects, last_renewed{subject:ts},
+      failed_subjects[], cycle_failures, credential_expiry{subject:seconds},
+      min_expiry_seconds
     """
     path = os.environ.get("INTRIQO_RENEW_STATUS_FILE", "/run/intriqo/renew-status.json")
     try:
@@ -240,16 +245,28 @@ async def check_readiness():
 
 
 def operational_signals() -> dict:
-    """Return Phase 8.4 informational signals.  Never gates readiness.
+    """Return Phase 8.4/8.5/8.6A informational signals.  Never gates readiness.
 
-    Computed fresh on every call (cheap file reads, no DB, no caching) so the
-    renewal supervisor's latest writes are visible immediately.
+    Computed fresh on every call (cheap file reads, no DB, no caching).
+
+    Phase 8.6A credential isolation:
+    - Engine ingester expiry: read from INTRIQO_ENGINE_CREDENTIAL_FILE (the
+      API's own ingestion credential — necessary direct read).
+    - Worker credential expiry: read from the renewal supervisor's sanitized
+      status file (INTRIQO_RENEW_STATUS_FILE).  The API does NOT read raw
+      worker JWT files.
     """
     signals: dict = {}
 
-    # --- credential expiry ---
+    # --- credential expiry (engine from file; workers from renewal status) ---
     try:
-        remaining = _minimum_credential_remaining()
+        engine_remaining = _engine_credential_remaining()
+        renew = _read_renew_status()
+        worker_min = renew.get("min_expiry_seconds")
+        # Overall expiry = minimum of engine and worker expiries
+        candidates = [v for v in (engine_remaining, worker_min) if v is not None]
+        remaining = min(candidates) if candidates else None
+
         if remaining is None:
             signals["credential_expiry"] = "unknown"
         elif remaining < 0:
@@ -261,6 +278,10 @@ def operational_signals() -> dict:
         signals["credential_expiry_seconds"] = (
             round(remaining, 1) if remaining is not None else None
         )
+        signals["engine_credential_expiry_seconds"] = (
+            round(engine_remaining, 1) if engine_remaining is not None else None
+        )
+        signals["worker_credential_min_expiry_seconds"] = worker_min
     except Exception:
         signals["credential_expiry"] = "unknown"
 

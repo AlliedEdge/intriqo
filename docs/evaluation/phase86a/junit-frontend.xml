@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="32" failures="0" errors="0" time="0.644">
+    <testsuite name="src/api/auth.test.ts" timestamp="2026-12-07T17:49:49.320Z" hostname="ubuntu-victus" tests="2" failures="0" errors="0" skipped="0" time="0.006">
+        <testcase classname="src/api/auth.test.ts" name="typed auth API methods &gt; sends registration and verification payloads without a session token" time="0.004">
+        </testcase>
+        <testcase classname="src/api/auth.test.ts" name="typed auth API methods &gt; uses the generic recovery endpoints and explicit new_password contract" time="0.001">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/api/client.test.ts" timestamp="2026-12-07T17:49:49.321Z" hostname="ubuntu-victus" tests="2" failures="0" errors="0" skipped="0" time="0.004">
+        <testcase classname="src/api/client.test.ts" name="API query construction &gt; omits empty optional parameters and preserves pagination" time="0.002">
+        </testcase>
+        <testcase classname="src/api/client.test.ts" name="API query construction &gt; returns an empty suffix when no filters are set" time="0">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/api/workflow.test.ts" timestamp="2026-12-07T17:49:49.321Z" hostname="ubuntu-victus" tests="4" failures="0" errors="0" skipped="0" time="0.007">
+        <testcase classname="src/api/workflow.test.ts" name="typed SOC workflow API methods &gt; creates an investigation task with its real event and incident links" time="0.004">
+        </testcase>
+        <testcase classname="src/api/workflow.test.ts" name="typed SOC workflow API methods &gt; requires both a readable linked event and incident before task creation" time="0">
+        </testcase>
+        <testcase classname="src/api/workflow.test.ts" name="typed SOC workflow API methods &gt; patches incident status through the existing lifecycle endpoint" time="0.001">
+        </testcase>
+        <testcase classname="src/api/workflow.test.ts" name="typed SOC workflow API methods &gt; promotes a real event through the typed incident-create contract" time="0.001">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/hooks/usePolling.test.ts" timestamp="2026-12-07T17:49:49.322Z" hostname="ubuntu-victus" tests="7" failures="0" errors="0" skipped="0" time="0.006">
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling contract helpers &gt; identifies auth errors that should stop polling" time="0.002">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling contract helpers &gt; classifies abort errors correctly" time="0.001">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling contract helpers &gt; doubles backoff on each error up to the cap" time="0">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling contract helpers &gt; resets backoff to intervalMs on success" time="0">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling interval constants (request budget) &gt; dashboard interval is at most 5 s" time="0">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling interval constants (request budget) &gt; events/agents/workflows interval is at most 5 s" time="0">
+        </testcase>
+        <testcase classname="src/hooks/usePolling.test.ts" name="usePolling interval constants (request budget) &gt; health interval is at most 10 s" time="0.001">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/SpecialistWorkflow.test.tsx" timestamp="2026-12-07T17:49:49.323Z" hostname="ubuntu-victus" tests="1" failures="0" errors="0" skipped="0" time="0.012">
+        <testcase classname="src/features/SpecialistWorkflow.test.tsx" name="renders hypotheses, risk and no-execution boundaries without treating source text as markup" time="0.011">
+            <system-err>
+Warning: useLayoutEffect does nothing on the server, because its effect cannot be encoded into the server renderer&apos;s output format. This will lead to a mismatch between the initial, non-hydrated UI and the intended UI. To avoid this, useLayoutEffect should only be used in components that render exclusively on the client. See https://reactjs.org/link/uselayouteffect-ssr for common fixes.
+    at MemoryRouter (/run/media/rayan/Workspace/01_Projects/intriqo/frontend/dashboard/node_modules/react-router/dist/umd/react-router.development.js:1097:7)
+
+            </system-err>
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/auth.test.ts" timestamp="2026-12-07T17:49:49.323Z" hostname="ubuntu-victus" tests="3" failures="0" errors="0" skipped="0" time="0.003">
+        <testcase classname="src/features/auth.test.ts" name="auth helpers &gt; derives a conservative username from a display name" time="0.002">
+        </testcase>
+        <testcase classname="src/features/auth.test.ts" name="auth helpers &gt; reports password strength and the API boundary requirements" time="0.001">
+        </testcase>
+        <testcase classname="src/features/auth.test.ts" name="auth helpers &gt; validates email and account-token input before making a request" time="0">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/features/policy.test.ts" timestamp="2026-12-07T17:49:49.324Z" hostname="ubuntu-victus" tests="3" failures="0" errors="0" skipped="0" time="0.007">
+        <testcase classname="src/features/policy.test.ts" name="submits only the server-provided binding and explicit disposition" time="0.004">
+        </testcase>
+        <testcase classname="src/features/policy.test.ts" name="evaluates persisted finding proposals without accepting browser facts" time="0.001">
+        </testcase>
+        <testcase classname="src/features/policy.test.ts" name="keeps specialized reports separate from ordinary source observations" time="0">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/lib/format.test.ts" timestamp="2026-12-07T17:49:49.324Z" hostname="ubuntu-victus" tests="5" failures="0" errors="0" skipped="0" time="0.005">
+        <testcase classname="src/lib/format.test.ts" name="format helpers &gt; shortens identifiers without changing short values" time="0.002">
+        </testcase>
+        <testcase classname="src/lib/format.test.ts" name="format helpers &gt; truncates long operator-facing copy" time="0">
+        </testcase>
+        <testcase classname="src/lib/format.test.ts" name="format helpers &gt; reads optional finding severity without inventing one" time="0.001">
+        </testcase>
+        <testcase classname="src/lib/format.test.ts" name="format helpers &gt; prefers the additive finding severity field when present" time="0">
+        </testcase>
+        <testcase classname="src/lib/format.test.ts" name="format helpers &gt; normalizes local filter dates to ISO only when valid" time="0.001">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/lib/soc.test.ts" timestamp="2026-12-07T17:49:49.325Z" hostname="ubuntu-victus" tests="5" failures="0" errors="0" skipped="0" time="0.004">
+        <testcase classname="src/lib/soc.test.ts" name="SOC relationship and provenance helpers &gt; normalizes additive relationship IDs and removes duplicates" time="0.001">
+        </testcase>
+        <testcase classname="src/lib/soc.test.ts" name="SOC relationship and provenance helpers &gt; shows detector provenance from event details without inventing ML fields" time="0.001">
+        </testcase>
+        <testcase classname="src/lib/soc.test.ts" name="SOC relationship and provenance helpers &gt; keeps investigation completion independent from response lifecycle" time="0">
+        </testcase>
+        <testcase classname="src/lib/soc.test.ts" name="SOC relationship and provenance helpers &gt; exposes only the control-plane incident lifecycle transitions" time="0">
+        </testcase>
+        <testcase classname="src/lib/soc.test.ts" name="SOC relationship and provenance helpers &gt; reads the finding type from finding metadata" time="0.001">
+        </testcase>
+    </testsuite>
+</testsuites>
