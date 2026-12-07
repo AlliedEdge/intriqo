@@ -11,7 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import {
   AgentsPage, AuditPage, DashboardPage, EventDetailPage, EventsPage, FindingDetailPage,
   FindingsPage, ForgotPasswordPage, IncidentDetailPage, IncidentsPage, LandingPage, TaskDetailPage,
-  ResetPasswordPage, SettingsPage, SignupPage, VerifyEmailPage,
+  ResetPasswordPage, SettingsPage, SignupPage, SystemHealthPage, VerifyEmailPage,
 } from '@/features/pages'
 import { LoginConsole } from '@/features/login/LoginConsole'
 
@@ -28,6 +28,7 @@ const navigation: NavigationItem[] = [
   { to: '/agents', label: 'Agents', icon: 'bot' },
   { to: '/findings', label: 'Findings', icon: 'check' },
   { to: '/audit', label: 'Audit', icon: 'list' },
+  { to: '/health', label: 'Health', icon: 'activity' },
 ]
 
 function LoadingScreen() {
@@ -83,5 +84,5 @@ function AppShell() {
 }
 
 export default function App() {
-  return <BrowserRouter><AuthProvider><Routes><Route path="/" element={<LandingPage />} /><Route path="/login" element={<PublicOnlyRoute><LoginConsole /></PublicOnlyRoute>} /><Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} /><Route path="/forgot-password" element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} /><Route path="/verify-email" element={<VerifyEmailPage />} /><Route path="/reset-password" element={<ResetPasswordPage />} /><Route element={<ProtectedRoute />}><Route element={<AppShell />}><Route path="/dashboard" element={<DashboardPage />} /><Route path="/events" element={<EventsPage />} /><Route path="/events/:eventId" element={<EventDetailPage />} /><Route path="/incidents" element={<IncidentsPage />} /><Route path="/incidents/:incidentId" element={<IncidentDetailPage />} /><Route path="/agents" element={<AgentsPage />} /><Route path="/tasks/:taskId" element={<TaskDetailPage />} /><Route path="/findings" element={<FindingsPage />} /><Route path="/findings/:findingId" element={<FindingDetailPage />} /><Route path="/audit" element={<AuditPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/detections" element={<Navigate to="/events" replace />} /><Route path="/overview" element={<Navigate to="/dashboard" replace />} /><Route path="*" element={<Navigate to="/dashboard" replace />} /></Route></Route><Route path="*" element={<Navigate to="/" replace />} /></Routes></AuthProvider></BrowserRouter>
+  return <BrowserRouter><AuthProvider><Routes><Route path="/" element={<LandingPage />} /><Route path="/login" element={<PublicOnlyRoute><LoginConsole /></PublicOnlyRoute>} /><Route path="/signup" element={<PublicOnlyRoute><SignupPage /></PublicOnlyRoute>} /><Route path="/forgot-password" element={<PublicOnlyRoute><ForgotPasswordPage /></PublicOnlyRoute>} /><Route path="/verify-email" element={<VerifyEmailPage />} /><Route path="/reset-password" element={<ResetPasswordPage />} /><Route element={<ProtectedRoute />}><Route element={<AppShell />}><Route path="/dashboard" element={<DashboardPage />} /><Route path="/events" element={<EventsPage />} /><Route path="/events/:eventId" element={<EventDetailPage />} /><Route path="/incidents" element={<IncidentsPage />} /><Route path="/incidents/:incidentId" element={<IncidentDetailPage />} /><Route path="/agents" element={<AgentsPage />} /><Route path="/tasks/:taskId" element={<TaskDetailPage />} /><Route path="/findings" element={<FindingsPage />} /><Route path="/findings/:findingId" element={<FindingDetailPage />} /><Route path="/audit" element={<AuditPage />} /><Route path="/health" element={<SystemHealthPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/detections" element={<Navigate to="/events" replace />} /><Route path="/overview" element={<Navigate to="/dashboard" replace />} /><Route path="*" element={<Navigate to="/dashboard" replace />} /></Route></Route><Route path="*" element={<Navigate to="/" replace />} /></Routes></AuthProvider></BrowserRouter>
 }

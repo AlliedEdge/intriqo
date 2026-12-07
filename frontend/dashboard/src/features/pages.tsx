@@ -2,17 +2,18 @@ import { SpecialistWorkflow } from './SpecialistWorkflow'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, apiConfiguration } from '@/api/client'
-import { auditApi, authApi, eventsApi, findingsApi, incidentsApi, tasksApi } from '@/api'
+import { auditApi, authApi, eventsApi, findingsApi, healthApi, incidentsApi, tasksApi, workflowsApi } from '@/api'
 import { useAuth } from '@/app/providers/AuthProvider'
 import { useApi } from '@/hooks/useApi'
+import { usePolling } from '@/hooks/usePolling'
 import { findingSeverity, formatDate, formatDateOnly, prettyJson, relativeTime, shortId, toIsoDateTime, truncate } from '@/lib/format'
 import {
   eventDetectionSource, eventDetector, eventRelationshipIds, findingDetectionSource,
-  findingDetector, findingEventType, findingType, incidentRelationshipIds, investigationState,
+  findingDetector, findingEventType, findingType, findingStageName, incidentRelationshipIds, investigationState,
   allowedIncidentStatusTransitions,
   taskFindingIds,
 } from '@/lib/soc'
-import type { AgentTask, AuditLog, Finding, Incident, IncidentStatus, MessageResponse, RegisteredUser, SecurityEvent, Severity } from '@/types/api'
+import type { AgentTask, AuditLog, Finding, Incident, IncidentStatus, MessageResponse, OperationalSignals, ReadinessChecks, ReadinessResponse, RegisteredUser, SecurityEvent, Severity, Workflow, WorkflowStage } from '@/types/api'
 import {
   FORGOT_PASSWORD_CONFIRMATION, isValidAccountToken, PASSWORD_HELP,
   passwordStrength, RESEND_VERIFICATION_CONFIRMATION, validateEmail, validatePassword,
@@ -546,8 +547,7 @@ interface DashboardSnapshot {
 const dashboardSeverities: Severity[] = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 
 export function DashboardPage() {
-  const [reload, setReload] = useState(0)
-  const query = useApi<DashboardSnapshot>(async (signal) => {
+  const query = usePolling<DashboardSnapshot>(async (signal) => {
     const [countResponses, events, activeIncidentResponses, tasks, findings, audit] = await Promise.all([
       Promise.all(dashboardSeverities.map((severity) => eventsApi.list({ severity, page: 1, page_size: 1 }, signal))),
       eventsApi.list({ page: 1, page_size: 8 }, signal),
@@ -568,18 +568,18 @@ export function DashboardPage() {
       has_next: false,
     }
     return { counts, events, incidents, tasks, findings, audit }
-  }, `dashboard-${reload}`)
+  }, 'dashboard', { intervalMs: 5000 })
 
   if (query.loading && !query.data) return <div className="page-stack"><PageHeader eyebrow="SECURITY OPERATIONS" title="Overview" description="Loading the current control-plane state…" /><LoadingRows columns={4} rows={7} /></div>
-  if (query.error && !query.data) return <div className="page-stack"><PageHeader eyebrow="SECURITY OPERATIONS" title="Overview" description="The dashboard reads directly from the Intriqo APIs." /><ErrorState message={safeError(query.error)} onRetry={() => setReload((value) => value + 1)} /></div>
+  if (query.error && !query.data) return <div className="page-stack"><PageHeader eyebrow="SECURITY OPERATIONS" title="Overview" description="The dashboard reads directly from the Intriqo APIs." /><ErrorState message={safeError(query.error)} onRetry={query.refresh} /></div>
   if (!query.data) return null
   const { counts, events, incidents, tasks, findings, audit } = query.data
 
-  return <div className="page-stack"><PageHeader eyebrow="SECURITY OPERATIONS" title="Overview" description="A connected view of detection, investigation, and audit activity." actions={<Button variant="secondary" size="sm" icon="refresh" onClick={() => setReload((value) => value + 1)}>Refresh</Button>} />
-      <div className="dashboard-meta"><span>Persisted API snapshot</span><span>{incidents.total.toLocaleString()} incidents · {tasks.total.toLocaleString()} tasks · {findings.total.toLocaleString()} findings · {audit.total.toLocaleString()} audit records</span>{query.updatedAt && <span>Last successful refresh {relativeTime(query.updatedAt.toISOString())}</span>}</div>
+  return <div className="page-stack"><PageHeader eyebrow="SECURITY OPERATIONS" title="Overview" description="Connected view of detection, investigation and audit activity. Auto-refreshes every 5 s." actions={<Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh} disabled={query.refreshing}>{query.refreshing ? 'Refreshing…' : 'Refresh'}</Button>} />
+      <div className="dashboard-meta" role="status"><span>{query.refreshing ? 'Refreshing…' : 'Auto-refreshing (5 s)'}</span><span>{incidents.total.toLocaleString()} incidents · {tasks.total.toLocaleString()} tasks · {findings.total.toLocaleString()} findings</span>{query.updatedAt && <span>Last refresh {relativeTime(query.updatedAt.toISOString())}</span>}</div>
     <div className="metric-grid">{dashboardSeverities.map((severity) => <Card className={`metric-card metric-${severity.toLowerCase()}`} key={severity}><div className="metric-label"><SeverityBadge severity={severity} /><Icon name="arrow-up-right" size={15} /></div><strong>{counts[severity].toLocaleString()}</strong><span>events in control plane</span></Card>)}</div>
-     <div className="dashboard-grid dashboard-grid-primary"><Card className="panel panel-wide"><SectionHeading title="Recent security events" description="Latest events emitted by the IDS engine." action={<Link className="panel-link" to="/events">View all <Icon name="arrow-right" size={14} /></Link>} />{events.items.length === 0 ? <EmptyState icon="network" title="No security events yet" description="Run the Intriqo IDS demo to generate your first event." /> : <TableFrame><table className="data-table"><thead><tr><th>Severity</th><th>Provenance</th><th>Source → destination</th><th>Detected</th><th>Links</th></tr></thead><tbody>{events.items.map((event) => { const relationships = eventRelationshipIds(event); return <tr key={event.event_id}><td><SeverityBadge severity={event.severity} /></td><td><Link className="table-link" to={`/events/${event.event_id}`}><EventProvenance event={event} /></Link></td><td className="mono">{event.source_address} <span className="muted">→</span> {event.destination_address}</td><td>{formatDate(event.timestamp)}</td><td><span className="table-counts">{relationships.incidentIds.length} incident · {relationships.taskIds.length} task · {relationships.findingIds.length} finding</span></td></tr> })}</tbody></table></TableFrame>}</Card><Card className="panel"><SectionHeading title="Active incidents" description="Open work requiring operator attention." action={<Link className="panel-link" to="/incidents">View all <Icon name="arrow-right" size={14} /></Link>} />{incidents.items.length === 0 ? <EmptyState icon="alert" title="No active incidents" description="Incidents will appear here when the control plane creates them." /> : <div className="compact-list">{incidents.items.map((incident) => <Link className="compact-list-row" to={`/incidents/${incident.incident_id}`} key={incident.incident_id}><span><strong>{truncate(incident.title, 42)}</strong><small>{shortId(incident.incident_id, 12)} · {relativeTime(incident.updated_at)} · {incident.linked_event_ids.length} events · {(incident.linked_task_ids || []).length} tasks</small></span><span><SeverityBadge severity={incident.severity} /><StatusBadge status={incident.status} /></span></Link>)}</div>}</Card></div>
-     <div className="dashboard-grid"><Card className="panel"><SectionHeading title="Agent activity" description="Tasks in the investigation workflow." action={<Link className="panel-link" to="/agents">Agents <Icon name="arrow-right" size={14} /></Link>} />{tasks.items.length === 0 ? <EmptyState icon="bot" title="No agent tasks" description="Agent tasks will appear after an incident is queued." /> : <div className="compact-list">{tasks.items.map((task) => <Link className="compact-list-row" to={`/tasks/${task.task_id}`} key={task.task_id}><span><strong>{truncate(task.description, 38)}</strong><small>{task.task_type} · {formatDate(task.created_at)} · {taskFindingIds(task).length} findings</small></span><StatusBadge status={task.status} /></Link>)}</div>}</Card><Card className="panel"><SectionHeading title="Recent findings" description="Structured output from investigation agents." action={<Link className="panel-link" to="/findings">Findings <Icon name="arrow-right" size={14} /></Link>} />{findings.items.length === 0 ? <EmptyState icon="bot" title="No findings yet" description="Agent findings will appear here after a task completes." /> : <div className="compact-list">{findings.items.map((finding) => <Link className="compact-list-row" to={`/findings/${finding.finding_id}`} key={finding.finding_id}><span><strong>{truncate(finding.summary || finding.findings[0] || 'Untitled finding', 38)}</strong><small>{finding.agent_name} · {formatDate(finding.created_at)}</small><FindingProvenance finding={finding} /></span><span><SeverityBadge severity={findingSeverity(finding)} /><StatusBadge status={finding.status} /></span></Link>)}</div>}</Card><Card className="panel"><SectionHeading title="Activity timeline" description="Append-only audit records across the workflow." action={<Link className="panel-link" to="/audit">Audit <Icon name="arrow-right" size={14} /></Link>} />{audit.items.length === 0 ? <EmptyState icon="clock" title="No audit activity" description="Workflow actions will be recorded here as the system runs." /> : <div className="timeline">{audit.items.slice(0, 7).map((entry) => <TimelineEntry entry={entry} key={entry.id} />)}</div>}</Card></div>
+     <div className="dashboard-grid dashboard-grid-primary"><Card className="panel panel-wide"><SectionHeading title="Recent security events" description="Latest events emitted by the IDS engine. Updates every 5 s." action={<Link className="panel-link" to="/events">View all <Icon name="arrow-right" size={14} /></Link>} />{events.items.length === 0 ? <EmptyState icon="network" title="No security events yet" description="Run the Intriqo IDS engine to generate your first event." /> : <TableFrame><table className="data-table"><thead><tr><th>Severity</th><th>Provenance</th><th>Source → destination</th><th>Detected</th><th>Links</th></tr></thead><tbody>{events.items.map((event) => { const relationships = eventRelationshipIds(event); return <tr key={event.event_id}><td><SeverityBadge severity={event.severity} /></td><td><Link className="table-link" to={`/events/${event.event_id}`}><EventProvenance event={event} /></Link></td><td className="mono">{event.source_address} <span className="muted">→</span> {event.destination_address}</td><td>{formatDate(event.timestamp)}</td><td><span className="table-counts">{relationships.incidentIds.length} incident · {relationships.taskIds.length} task · {relationships.findingIds.length} finding</span></td></tr> })}</tbody></table></TableFrame>}</Card><Card className="panel"><SectionHeading title="Active incidents" description="Open work requiring operator attention." action={<Link className="panel-link" to="/incidents">View all <Icon name="arrow-right" size={14} /></Link>} />{incidents.items.length === 0 ? <EmptyState icon="alert" title="No active incidents" description="Incidents appear when the control plane creates them." /> : <div className="compact-list">{incidents.items.map((incident) => <Link className="compact-list-row" to={`/incidents/${incident.incident_id}`} key={incident.incident_id}><span><strong>{truncate(incident.title, 42)}</strong><small>{shortId(incident.incident_id, 12)} · {relativeTime(incident.updated_at)} · {incident.linked_event_ids.length} events · {(incident.linked_task_ids || []).length} tasks</small></span><span><SeverityBadge severity={incident.severity} /><StatusBadge status={incident.status} /></span></Link>)}</div>}</Card></div>
+     <div className="dashboard-grid"><Card className="panel"><SectionHeading title="Specialist workflow activity" description="All task types from the automatic four-stage workflow." action={<Link className="panel-link" to="/agents">Agents <Icon name="arrow-right" size={14} /></Link>} />{tasks.items.length === 0 ? <EmptyState icon="bot" title="No agent tasks" description="Tasks appear after an event triggers the automatic workflow." /> : <div className="compact-list">{tasks.items.map((task) => <Link className="compact-list-row" to={`/tasks/${task.task_id}`} key={task.task_id}><span><strong>{truncate(task.description, 38)}</strong><small>{task.task_type} · {formatDate(task.created_at)} · {taskFindingIds(task).length} findings</small></span><StatusBadge status={task.status} /></Link>)}</div>}</Card><Card className="panel"><SectionHeading title="Recent findings" description="Structured output from investigation agents." action={<Link className="panel-link" to="/findings">Findings <Icon name="arrow-right" size={14} /></Link>} />{findings.items.length === 0 ? <EmptyState icon="bot" title="No findings yet" description="Agent findings appear here after a task completes." /> : <div className="compact-list">{findings.items.map((finding) => <Link className="compact-list-row" to={`/findings/${finding.finding_id}`} key={finding.finding_id}><span><strong>{truncate(finding.summary || finding.findings[0] || 'Untitled finding', 38)}</strong><small>{finding.agent_name} · {formatDate(finding.created_at)}</small><FindingProvenance finding={finding} /></span><span><SeverityBadge severity={findingSeverity(finding)} /><StatusBadge status={finding.status} /></span></Link>)}</div>}</Card><Card className="panel"><SectionHeading title="Activity timeline" description="Append-only audit records across the workflow." action={<Link className="panel-link" to="/audit">Audit <Icon name="arrow-right" size={14} /></Link>} />{audit.items.length === 0 ? <EmptyState icon="clock" title="No audit activity" description="Workflow actions will be recorded here as the system runs." /> : <div className="timeline">{audit.items.slice(0, 7).map((entry) => <TimelineEntry entry={entry} key={entry.id} />)}</div>}</Card></div>
   </div>
 }
 
@@ -613,7 +613,7 @@ export function EventsPage() {
   const [filters, setFilters] = useState<EventFilters>(emptyEventFilters)
   const [page, setPage] = useState(1)
   const key = JSON.stringify({ ...filters, page })
-  const query = useApi((signal) => eventsApi.list({
+  const query = usePolling((signal) => eventsApi.list({
     severity: filters.severity || undefined,
     event_type: filters.event_type || undefined,
     source_address: filters.source_address || undefined,
@@ -622,7 +622,7 @@ export function EventsPage() {
     to_time: toIsoDateTime(filters.to_time),
     page,
     page_size: 20,
-  }, signal), key)
+  }, signal), key, { intervalMs: 4000 })
 
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -810,18 +810,116 @@ function WorkflowCount({ label, value, icon }: { label: string; value: number; i
   return <div className="workflow-count"><span className="workflow-count-icon"><Icon name={icon} size={16} /></span><strong>{value}</strong><span>{label}</span></div>
 }
 
-export function AgentsPage() {
-  const query = useApi((signal) => tasksApi.list({ task_type: 'INVESTIGATION', page: 1, page_size: 30 }, signal), 'investigation-agent')
-  return <div className="page-stack"><PageHeader eyebrow="AUTOMATION" title="Agents" description="Inspect the agent capabilities that are backed by the current control-plane workflow." actions={<Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh}>Refresh</Button>} />
-    <div className="agent-hero"><div className="agent-hero-icon"><Icon name="bot" size={24} /></div><div><div className="agent-title-row"><h2>Investigation Agent</h2><Badge tone="success"><span className="status-pulse" /> IMPLEMENTED</Badge></div><p>Deterministic investigation workflow for turning an AgentTask into a structured Finding.</p><div className="agent-tags"><span>Evidence synthesis</span><span>Port-scan analysis</span><span>Finding submission</span></div></div></div>
-    <div className="agent-capability-grid"><AgentCapability title="Investigation" status="IMPLEMENTED" icon="bot" copy="Reads the task context, analyzes the event, and submits a structured result." /><AgentCapability title="Correlation" status="COMING LATER" icon="layers" copy="The architecture leaves room for multi-event incident reconstruction." /><AgentCapability title="Threat intelligence" status="COMING LATER" icon="search" copy="External reputation and enrichment are not operational in this phase." /><AgentCapability title="Response" status="COMING LATER" icon="shield" copy="Policy-controlled actions remain a future surface; no autonomous response is claimed." /></div>
-     <Card className="panel"><SectionHeading title="Recent investigation tasks" description="Tasks returned by GET /api/v1/agent-tasks?task_type=INVESTIGATION." />{query.loading && !query.data ? <LoadingRows columns={5} /> : query.error && !query.data ? <ErrorState message={safeError(query.error)} onRetry={query.refresh} /> : query.data && query.data.items.length === 0 ? <EmptyState icon="bot" title="No investigation tasks" description="Tasks will appear here after the control plane queues an investigation." /> : query.data ? <TableFrame><table className="data-table"><thead><tr><th>Task</th><th>Priority</th><th>Status</th><th>Relationships</th><th>Incident</th><th>Created</th><th>Completed</th></tr></thead><tbody>{query.data.items.map((task) => <tr key={task.task_id}><td><Link className="table-link" to={`/tasks/${task.task_id}`}><strong>{truncate(task.description, 48)}</strong><small className="table-subtext mono">{shortId(task.task_id, 14)}</small></Link></td><td><Badge tone={task.priority.toLowerCase()}>{task.priority}</Badge></td><td><StatusBadge status={task.status} /></td><td><span className="table-counts">{task.event_id ? 'event' : '—'} · {taskFindingIds(task).length} finding</span></td><td>{task.incident_id ? <Link className="table-link mono" to={`/incidents/${task.incident_id}`}>{shortId(task.incident_id, 12)}</Link> : <span className="muted">—</span>}</td><td>{formatDate(task.created_at)}</td><td>{formatDate(task.completed_at)}</td></tr>)}</tbody></table></TableFrame> : null}</Card>
+// ── Workflow stage visualisation ──────────────────────────────────────────────
+
+function WorkflowStageRow({ stage, index }: { stage: WorkflowStage; index: number }) {
+  return <div className={`workflow-stage workflow-stage-${stage.status.toLowerCase()}`}>
+    <div className="workflow-stage-header">
+      <span className="workflow-stage-index">{String(index + 1).padStart(2, '0')}</span>
+      <strong>{findingStageName(stage.stage)} — {stage.task_type}</strong>
+      <StatusBadge status={stage.status} />
+    </div>
+    <dl className="workflow-stage-meta">
+      {stage.task_id && <KeyValue label="Task" value={<Link className="table-link mono" to={`/tasks/${stage.task_id}`}>{shortId(stage.task_id, 14)}</Link>} />}
+      {stage.finding_id && <KeyValue label="Finding" value={<Link className="table-link mono" to={`/findings/${stage.finding_id}`}>{shortId(stage.finding_id, 14)}</Link>} />}
+      <KeyValue label="Attempts" value={String(stage.attempts)} />
+      <KeyValue label="Reason" value={stage.reason.replace(/_/g, ' ')} />
+      <KeyValue label="Updated" value={formatDate(stage.updated_at, true)} />
+      {stage.prerequisites.length > 0 && <KeyValue label="Prerequisites" value={stage.prerequisites.map((id) => shortId(id, 12)).join(', ')} />}
+    </dl>
   </div>
 }
 
-function AgentCapability({ title, status, icon, copy }: { title: string; status: 'IMPLEMENTED' | 'COMING LATER'; icon: 'bot' | 'layers' | 'search' | 'shield'; copy: string }) {
-  return <article className={`agent-capability ${status === 'COMING LATER' ? 'agent-capability-future' : ''}`}><div className="agent-capability-top"><span className="capability-icon"><Icon name={icon} size={18} /></span><Badge tone={status === 'IMPLEMENTED' ? 'success' : 'neutral'}>{status}</Badge></div><h3>{title}</h3><p>{copy}</p></article>
+function WorkflowCard({ workflow }: { workflow: Workflow }) {
+  const [expanded, setExpanded] = useState(false)
+  const totalStages = workflow.stages.length
+  const completedStages = workflow.stages.filter((s) => ['SUCCESS', 'INCONCLUSIVE'].includes(s.status)).length
+  return <Card className="panel workflow-card">
+    <div className="workflow-card-header">
+      <div>
+        <div className="workflow-card-title">
+          <strong>Workflow {shortId(workflow.workflow_id, 14)}</strong>
+          <StatusBadge status={workflow.status} />
+        </div>
+        <small className="muted">
+          Incident {shortId(workflow.incident_id, 12)} · revision {workflow.revision} · {completedStages}/{totalStages} stages · updated {relativeTime(workflow.updated_at)}
+        </small>
+      </div>
+      <Button size="sm" variant="ghost" onClick={() => setExpanded((v) => !v)}>
+        {expanded ? 'Collapse' : 'Expand stages'}
+      </Button>
+    </div>
+    {expanded && <div className="workflow-stages">
+      {workflow.stages.length === 0
+        ? <EmptyState icon="bot" title="No stages recorded" description="Stage data will appear as the workflow progresses." />
+        : workflow.stages.map((stage, i) => <WorkflowStageRow key={stage.task_type} stage={stage} index={i} />)
+      }
+      <div className="workflow-card-actions">
+        <Link className="button button-secondary button-sm" to={`/incidents/${workflow.incident_id}`}>View incident</Link>
+      </div>
+    </div>}
+  </Card>
 }
+
+export function AgentsPage() {
+  // Load tasks for all four task types in parallel.
+  const query = usePolling(async (signal) => {
+    const [invTasks, tiTasks, corTasks, resTasks] = await Promise.all([
+      tasksApi.list({ task_type: 'INVESTIGATION', page: 1, page_size: 20 }, signal),
+      tasksApi.list({ task_type: 'THREAT_INTEL',   page: 1, page_size: 20 }, signal),
+      tasksApi.list({ task_type: 'CORRELATION',    page: 1, page_size: 20 }, signal),
+      tasksApi.list({ task_type: 'RESPONSE',       page: 1, page_size: 20 }, signal),
+    ])
+    return { invTasks, tiTasks, corTasks, resTasks }
+  }, 'agents', { intervalMs: 4000 })
+
+  // Recent automatic workflows
+  const workflowQuery = usePolling(
+    (signal) => workflowsApi.list({ page: 1 }, signal),
+    'workflows-recent',
+    { intervalMs: 4000 },
+  )
+
+  const specialists = !query.data ? [] : [
+    { title: 'Investigation Agent', taskType: 'INVESTIGATION', icon: 'bot' as const, copy: 'Analyses network events, synthesises evidence from task context and submits structured Investigation findings.', tasks: query.data.invTasks.items, total: query.data.invTasks.total },
+    { title: 'Threat Intelligence Agent', taskType: 'THREAT_INTEL', icon: 'search' as const, copy: 'Correlates investigation findings with upstream evidence to produce Threat Intelligence assessments.', tasks: query.data.tiTasks.items, total: query.data.tiTasks.total },
+    { title: 'Correlation Agent', taskType: 'CORRELATION', icon: 'layers' as const, copy: 'Builds a cross-event correlation graph from Investigation and Threat Intelligence findings.', tasks: query.data.corTasks.items, total: query.data.corTasks.total },
+    { title: 'Response Agent', taskType: 'RESPONSE', icon: 'shield' as const, copy: 'Generates policy-scoped response proposals for human review. No automatic enforcement is performed.', tasks: query.data.resTasks.items, total: query.data.resTasks.total },
+  ]
+
+  return <div className="page-stack"><PageHeader eyebrow="AUTOMATION" title="Specialist Agents" description="Four deterministic specialist workers execute the automatic four-stage workflow. No LLM reasoning by default. All response proposals require human approval; no enforcement exists." actions={<Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh} disabled={query.refreshing}>{query.refreshing ? 'Refreshing…' : 'Refresh'}</Button>} />
+
+    <div className="agent-status-note"><Icon name="shield" size={16} /><span>Automatic workflow is <strong>opt-in</strong> (AUTO_SPECIALIST_WORKFLOW). All unsupported actions remain <strong>DENY</strong>. No security execution exists.</span></div>
+
+    {query.loading && !query.data ? <LoadingRows columns={4} rows={3} /> : query.error && !query.data ? <ErrorState message={safeError(query.error)} onRetry={query.refresh} /> : <>
+      <div className="agent-capability-grid">{specialists.map((spec) => <article className="agent-capability agent-capability-implemented" key={spec.taskType}>
+        <div className="agent-capability-top"><span className="capability-icon"><Icon name={spec.icon} size={18} /></span><Badge tone="success">IMPLEMENTED</Badge></div>
+        <h3>{spec.title}</h3><p>{spec.copy}</p>
+        <div className="agent-task-counts">
+          <span><strong>{spec.total}</strong> total</span>
+          <span><strong>{spec.tasks.filter((t: AgentTask) => t.status === 'IN_PROGRESS').length}</strong> running</span>
+          <span><strong>{spec.tasks.filter((t: AgentTask) => t.status === 'COMPLETED').length}</strong> completed</span>
+          <span><strong>{spec.tasks.filter((t: AgentTask) => ['FAILED', 'CANCELLED'].includes(t.status)).length}</strong> failed</span>
+        </div>
+      </article>)}</div>
+
+      {/* Per-specialist recent task tables */}
+      {specialists.map((spec) => spec.tasks.length > 0 && <Card className="panel" key={spec.taskType}>
+        <SectionHeading title={`${spec.title} — recent tasks`} description={`${spec.total.toLocaleString()} persisted ${spec.taskType} tasks`} />
+        <TableFrame><table className="data-table"><thead><tr><th>Task</th><th>Priority</th><th>Status</th><th>Incident</th><th>Created</th><th>Completed</th></tr></thead><tbody>{spec.tasks.slice(0, 8).map((task) => <tr key={task.task_id}><td><Link className="table-link" to={`/tasks/${task.task_id}`}><strong>{truncate(task.description, 44)}</strong><small className="table-subtext mono">{shortId(task.task_id, 14)}</small></Link></td><td><Badge tone={task.priority.toLowerCase()}>{task.priority}</Badge></td><td><StatusBadge status={task.status} /></td><td>{task.incident_id ? <Link className="table-link mono" to={`/incidents/${task.incident_id}`}>{shortId(task.incident_id, 12)}</Link> : <span className="muted">—</span>}</td><td>{formatDate(task.created_at)}</td><td>{formatDate(task.completed_at)}</td></tr>)}</tbody></table></TableFrame>
+      </Card>)}
+
+      {/* Active automatic workflows */}
+      <SectionHeading title="Automatic specialist workflows" description="Persisted four-stage workflows. Each row reflects the actual stage progression stored by the reconciler." />
+      {workflowQuery.loading && !workflowQuery.data ? <LoadingRows columns={3} rows={2} />
+        : workflowQuery.error && !workflowQuery.data ? <ErrorState message={safeError(workflowQuery.error)} onRetry={workflowQuery.refresh} />
+        : (workflowQuery.data?.items ?? []).length === 0 ? <Card className="panel"><EmptyState icon="layers" title="No automatic workflows" description="Workflows appear when AUTO_SPECIALIST_WORKFLOW is enabled and a trusted event is ingested." /></Card>
+        : (workflowQuery.data?.items ?? []).map((wf) => <WorkflowCard key={wf.workflow_id} workflow={wf} />)}
+    </>}
+  </div>
+}
+
+// (AgentCapability removed in Phase 8.5 — all four specialists are now IMPLEMENTED)
 
 interface FindingFilters {
   status: string
@@ -970,4 +1068,122 @@ export function AuditPage() {
 export function SettingsPage() {
   const { user } = useAuth()
   return <div className="page-stack"><PageHeader eyebrow="WORKSPACE" title="Settings" description="Session and connection details for this dashboard instance." /><div className="detail-grid"><Card className="panel"><SectionHeading title="Current operator" /><dl className="key-value-grid"><KeyValue label="Username" value={user?.username || '—'} /><KeyValue label="Role" value={<Badge tone="info">{user?.role || '—'}</Badge>} /><KeyValue label="Session" value={<StatusBadge status="AUTHENTICATED" />} /><KeyValue label="Token storage" value="Session-only browser storage" /></dl></Card><Card className="panel"><SectionHeading title="Control plane" description="The dashboard reads typed, authenticated REST responses and refreshes explicitly." /><dl className="key-value-grid"><KeyValue label="API base" value={apiConfiguration.baseUrl} mono /><KeyValue label="Transport" value="Authenticated REST" /><KeyValue label="Refresh model" value="Initial fetch + explicit refresh" /><KeyValue label="API docs" value={<a className="table-link" href="/docs" target="_blank" rel="noreferrer">Open FastAPI docs <Icon name="external" size={13} /></a>} /></dl></Card></div><Card className="panel settings-note"><div className="settings-note-icon"><Icon name="info" size={20} /></div><div><strong>Security note</strong><p>JWTs are never rendered in the interface or written to project files. Sign out clears the current browser session.</p></div></Card></div>
+}
+
+// ── System health page (Phase 8.5) ───────────────────────────────────────────
+
+type HealthLevel = 'HEALTHY' | 'DEGRADED' | 'UNAVAILABLE' | 'DISABLED' | 'UNKNOWN' | 'STALE'
+
+function HealthBadge({ level }: { level: HealthLevel }) {
+  const tone: Record<HealthLevel, 'success' | 'danger' | 'warning' | 'neutral' | 'info'> = {
+    HEALTHY: 'success', DEGRADED: 'warning', UNAVAILABLE: 'danger',
+    DISABLED: 'neutral', UNKNOWN: 'neutral', STALE: 'warning',
+  }
+  return <Badge tone={tone[level]}>{level}</Badge>
+}
+
+function healthLevel(value: string | undefined): HealthLevel {
+  if (!value) return 'UNKNOWN'
+  if (value === 'ok' || value === 'ready') return 'HEALTHY'
+  if (value === 'warning' || value === 'degraded') return 'DEGRADED'
+  if (value === 'error' || value === 'not_ready') return 'UNAVAILABLE'
+  if (value === 'unknown') return 'UNKNOWN'
+  if (value === 'stale') return 'STALE'
+  return 'UNKNOWN'
+}
+
+function credentialExpiryLabel(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return 'Unknown'
+  if (seconds < 0) return 'Expired'
+  if (seconds < 60) return `${Math.round(seconds)}s remaining`
+  return `${Math.round(seconds / 60)}m remaining`
+}
+
+export function SystemHealthPage() {
+  const query = usePolling<ReadinessResponse>(
+    (signal) => healthApi.ready(signal),
+    'system-health',
+    { intervalMs: 10000 },
+  )
+
+  const rdy = query.data
+  const checks: ReadinessChecks | undefined = rdy?.checks
+  const signals: OperationalSignals | undefined = rdy?.signals
+
+  return <div className="page-stack">
+    <PageHeader
+      eyebrow="OPERATIONAL STATUS"
+      title="System health"
+      description="Actual observable state from the control-plane readiness endpoint. Auto-refreshes every 10 s."
+      actions={<Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh} disabled={query.refreshing}>{query.refreshing ? 'Refreshing…' : 'Refresh'}</Button>}
+    />
+    {query.loading && !rdy && <LoadingRows columns={3} rows={4} />}
+    {query.error && !rdy && <ErrorState message={safeError(query.error)} onRetry={query.refresh} />}
+    {rdy && <>
+      <div className="dashboard-meta" role="status">
+        <span>API: <strong>{rdy.service}</strong> v{rdy.version}</span>
+        <span>Overall: <strong>{rdy.status === 'ready' ? 'READY' : 'NOT READY'}</strong></span>
+        {query.updatedAt && <span>Last refresh {relativeTime(query.updatedAt.toISOString())}</span>}
+      </div>
+
+      {/* Core dependency gates */}
+      <Card className="panel">
+        <SectionHeading
+          title="Core dependency checks"
+          description="These five checks determine whether /ready returns HTTP 200. A failing check blocks startup."
+        />
+        <dl className="key-value-grid">
+          <KeyValue label="Database connectivity" value={<HealthBadge level={healthLevel(checks?.database)} />} />
+          <KeyValue label="Migration head (0011)" value={<HealthBadge level={healthLevel(checks?.migrations)} />} />
+          <KeyValue label="Runtime privileges" value={<HealthBadge level={healthLevel(checks?.privileges)} />} />
+          <KeyValue label="Security configuration" value={<HealthBadge level={healthLevel(checks?.security)} />} />
+          <KeyValue label="Workflow reconciliation" value={<HealthBadge level={healthLevel(checks?.reconciliation)} />} />
+        </dl>
+      </Card>
+
+      {/* Operational signals */}
+      {signals && <div className="dashboard-grid">
+        <Card className="panel">
+          <SectionHeading title="Credential renewal" description="Renewal supervisor publishes sanitized status. No credential values are exposed." />
+          <dl className="key-value-grid">
+            <KeyValue label="Renewal supervisor" value={<HealthBadge level={healthLevel(signals.renewal)} />} />
+            {signals.renewal_last_cycle_age_seconds !== null && signals.renewal_last_cycle_age_seconds !== undefined &&
+              <KeyValue label="Last cycle" value={`${Math.round(signals.renewal_last_cycle_age_seconds)}s ago`} />}
+            <KeyValue label="Credential expiry" value={<HealthBadge level={healthLevel(signals.credential_expiry)} />} />
+            <KeyValue label="Remaining lifetime" value={credentialExpiryLabel(signals.credential_expiry_seconds)} />
+            {(signals.renewal_failed_subjects?.length ?? 0) > 0 &&
+              <KeyValue label="Failed subjects" value={signals.renewal_failed_subjects!.join(', ')} />}
+            {(signals.renewal_cycle_failures ?? 0) > 0 &&
+              <KeyValue label="Cycle failures" value={String(signals.renewal_cycle_failures)} />}
+          </dl>
+        </Card>
+        <Card className="panel">
+          <SectionHeading title="Event spool" description="Durable delivery queue between the C++ engine and control plane." />
+          <dl className="key-value-grid">
+            <KeyValue label="Spool status" value={<HealthBadge level={healthLevel(signals.spool)} />} />
+            <KeyValue label="Pending delivery" value={String(signals.spool_pending ?? '—')} />
+            <KeyValue label="Quarantined" value={String(signals.spool_quarantined ?? '—')} />
+            <KeyValue label="Delivery failures" value={String(signals.spool_delivery_failures ?? '—')} />
+            {signals.spool_oldest_age_seconds !== null && signals.spool_oldest_age_seconds !== undefined &&
+              <KeyValue label="Oldest pending" value={`${Math.round(signals.spool_oldest_age_seconds)}s`} />}
+            <KeyValue label="Disk pressure" value={signals.spool_disk_pressure ? <Badge tone="danger">YES</Badge> : <Badge tone="neutral">No</Badge>} />
+            {signals.spool_input_file_warn && <KeyValue label="Input file warning" value={<Badge tone="warning">Large</Badge>} />}
+          </dl>
+        </Card>
+        <Card className="panel">
+          <SectionHeading title="Optional components" description="ML and LLM are disabled by default. Status is based on configuration, not live process detection." />
+          <dl className="key-value-grid">
+            <KeyValue label="Capture engine" value={<Badge tone="neutral">UNKNOWN — not observable from API</Badge>} />
+            <KeyValue label="ML worker" value={<HealthBadge level="DISABLED" />} />
+            <KeyValue label="LLM reasoning" value={<HealthBadge level="DISABLED" />} />
+            <KeyValue label="Worker availability" value={<Badge tone="neutral">UNKNOWN — no heartbeat</Badge>} />
+          </dl>
+          <p className="detail-copy muted" style={{ marginTop: '0.75rem' }}>
+            Capture engine availability, worker liveness, disk headroom and service supervision
+            require external monitoring. HEALTHY does not claim these are verified.
+          </p>
+        </Card>
+      </div>}
+    </>}
+  </div>
 }

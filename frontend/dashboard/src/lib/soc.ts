@@ -100,3 +100,20 @@ export function allowedIncidentStatusTransitions(status: string): IncidentStatus
   if (!Object.prototype.hasOwnProperty.call(INCIDENT_STATUS_TRANSITIONS, status)) return []
   return [...INCIDENT_STATUS_TRANSITIONS[status as IncidentStatus]]
 }
+
+/** Human-readable label for a workflow stage index (0-based). */
+export function findingStageName(stage: number): string {
+  const names = ['Investigation', 'Threat Intelligence', 'Correlation', 'Response']
+  return names[stage] ?? `Stage ${stage + 1}`
+}
+
+/** Overall status colour/tone for a workflow stage or workflow status string. */
+export function workflowStatusTone(status: string): 'success' | 'danger' | 'warning' | 'neutral' | 'info' {
+  switch (status) {
+    case 'SUCCESS': case 'COMPLETED': return 'success'
+    case 'FAILED': return 'danger'
+    case 'PARTIAL': case 'RETRYABLE_FAILURE': case 'INCONCLUSIVE': return 'warning'
+    case 'RUNNING': case 'READY': return 'info'
+    default: return 'neutral'
+  }
+}

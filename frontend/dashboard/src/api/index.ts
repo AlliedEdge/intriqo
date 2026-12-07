@@ -1,8 +1,9 @@
-import { queryString, request } from './client'
+import { apiUrl, queryString, request } from './client'
 import type {
   AgentTask, AgentTaskCreate, AuditListParams, AuditLog, CurrentUser, EventListParams, Finding,
   FindingListParams, Incident, IncidentCreate, IncidentListParams, Paginated, SecurityEvent,
-  IncidentStatus, MessageResponse, RegisterRequest, RegisteredUser, TaskListParams, TokenResponse,
+  IncidentStatus, MessageResponse, ReadinessResponse, RegisterRequest, RegisteredUser,
+  TaskListParams, TokenResponse, Workflow, WorkflowListParams,
 } from '@/types/api'
 
 export const authApi = {
@@ -52,4 +53,28 @@ export const findingsApi = {
 
 export const auditApi = {
   list: (params: AuditListParams = {}, signal?: AbortSignal) => request<Paginated<AuditLog>>(`/audit${queryString(params)}`, { signal }),
+}
+
+/** Workflow API — Phase 8.1 persisted specialist workflow observability. */
+export const workflowsApi = {
+  list: (params: WorkflowListParams = {}, signal?: AbortSignal) =>
+    request<{ items: Workflow[]; page: number }>(`/workflows${queryString(params)}`, { signal }),
+  get: (id: string, signal?: AbortSignal) =>
+    request<Workflow>(`/workflows/${encodeURIComponent(id)}`, { signal }),
+  cancel: (id: string) =>
+    request<Workflow>(`/workflows/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
+}
+
+/**
+ * Health and readiness — unauthenticated, hit the root path (not /api/v1).
+ * The API_BASE variable points to /api/v1; use absolute paths here.
+ */
+export const healthApi = {
+  /** Basic liveness — does not check DB */
+  live: (signal?: AbortSignal): Promise<{ status: string }> =>
+    fetch(apiUrl('').replace('/api/v1', '') + '/live', { signal }).then((r) => r.json() as Promise<{ status: string }>),
+
+  /** Readiness with both core checks and Phase 8.4/8.5 operational signals */
+  ready: (signal?: AbortSignal): Promise<ReadinessResponse> =>
+    fetch(apiUrl('').replace('/api/v1', '') + '/ready', { signal }).then((r) => r.json() as Promise<ReadinessResponse>),
 }

@@ -224,3 +224,90 @@ export interface AuditListParams {
   page?: number
   page_size?: number
 }
+
+// ── Workflow types (Phase 8.1 automatic specialist workflow) ─────────────────
+
+export type WorkflowStatus =
+  | 'PENDING'
+  | 'RUNNING'
+  | 'PARTIAL'
+  | 'COMPLETED'
+  | 'FAILED'
+  | 'CANCELLED'
+
+export type WorkflowStageStatus =
+  | 'PENDING'
+  | 'READY'
+  | 'RUNNING'
+  | 'SUCCESS'
+  | 'INCONCLUSIVE'
+  | 'RETRYABLE_FAILURE'
+  | 'FAILED'
+  | 'CANCELLED'
+
+export interface WorkflowStage {
+  workflow_id: string
+  stage: number
+  task_type: string
+  status: WorkflowStageStatus | string
+  task_id: string | null
+  finding_id: string | null
+  prerequisites: string[]
+  attempts: number
+  reason: string
+  updated_at: string
+}
+
+export interface Workflow {
+  workflow_id: string
+  incident_id: string
+  event_id: string | null
+  revision: number
+  status: WorkflowStatus | string
+  max_attempts: number
+  created_at: string
+  updated_at: string
+  reason: string
+  stages: WorkflowStage[]
+  execution_permitted: boolean
+}
+
+export interface WorkflowListParams {
+  incident_id?: string
+  page?: number
+}
+
+// ── Readiness types (Phase 8.4/8.5 operational signals) ─────────────────────
+
+export interface ReadinessChecks {
+  database: 'ok' | 'error' | 'unknown'
+  migrations: 'ok' | 'error' | 'unknown'
+  privileges: 'ok' | 'error' | 'unknown'
+  security: 'ok' | 'error' | 'unknown'
+  reconciliation: 'ok' | 'error' | 'unknown'
+}
+
+export interface OperationalSignals {
+  credential_expiry: 'ok' | 'warning' | 'error' | 'unknown'
+  credential_expiry_seconds: number | null
+  spool: 'ok' | 'warning' | 'unknown'
+  spool_pending: number
+  spool_quarantined: number
+  spool_disk_pressure: boolean
+  spool_oldest_age_seconds: number | null
+  spool_delivery_failures: number
+  spool_input_file_warn?: boolean
+  spool_db_size_bytes?: number | null
+  renewal: 'ok' | 'warning' | 'stale' | 'unknown'
+  renewal_last_cycle_age_seconds?: number | null
+  renewal_failed_subjects?: string[]
+  renewal_cycle_failures?: number
+}
+
+export interface ReadinessResponse {
+  status: 'ready' | 'not_ready'
+  service: string
+  version: string
+  checks: ReadinessChecks
+  signals: OperationalSignals
+}
