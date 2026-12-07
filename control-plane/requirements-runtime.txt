@@ -2,16 +2,18 @@
 # Generated: 2026-12-06 from Python 3.14.6 (tested combination).
 # Install into a fresh venv created with the target Python 3.14 interpreter:
 #   python3.14 -m venv /opt/intriqo/venvs/control-plane
+#   /opt/intriqo/venvs/control-plane/bin/pip install setuptools>=61.0 wheel
 #   /opt/intriqo/venvs/control-plane/bin/pip install --no-deps -r requirements-runtime.txt
-#   /opt/intriqo/venvs/control-plane/bin/pip install --no-deps -e .
+#   /opt/intriqo/venvs/control-plane/bin/pip install --no-deps --no-build-isolation .
 #
 # DO NOT copy an existing venv between machines; venv symlinks embed absolute paths.
 # DO NOT use the Anaconda Python or any conda-managed interpreter.
 # The target host must have python3.14 from a system package or pyenv.
 #
 # Packages excluded from runtime: pytest, pytest-asyncio, pytest-cov,
-# mypy, mypy_extensions, ruff, coverage, anyio (test only), httpx (test only).
+# mypy, ruff, coverage, anyio (test only).
 # httpx IS required at runtime by the email/CORS validation — keep it.
+# mypy-extensions IS required at runtime by librt (transitive dep) — keep it.
 
 alembic==1.20.1
 annotated-doc==0.0.7
@@ -37,6 +39,8 @@ idna==3.21
 librt==0.17.0
 Mako==1.4.3
 MarkupSafe==3.0.4
+# mypy-extensions: required at runtime by librt (transitive dependency)
+mypy-extensions==1.2.0
 opentelemetry-api==1.46.1
 packaging==26.4
 pathspec==1.1.1

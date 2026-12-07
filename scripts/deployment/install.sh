@@ -73,6 +73,12 @@ if [[ ! -x "$VENV_CP/bin/python" ]]; then
     echo "  Created: $VENV_CP"
 fi
 
+# Bootstrap build tools required for non-editable source installs.
+# setuptools is needed because both packages declare build-backend = setuptools.build_meta.
+# wheel enables binary wheel building.  Neither is a runtime dependency; they are
+# only needed during installation and are not included in requirements-runtime.txt.
+"$VENV_CP/bin/pip" install --quiet "setuptools>=61.0" wheel
+
 # Install pinned runtime deps (no dev/test tools)
 "$VENV_CP/bin/pip" install --quiet --no-deps \
     -r "$REPO_ROOT/control-plane/requirements-runtime.txt"
