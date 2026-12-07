@@ -1,0 +1,25 @@
+# Phase 8.5 test evidence
+# 2026-12-07, Asia/Kolkata
+# Isolated cluster: /tmp/intriqo_pg85, 127.0.0.1:15850, PostgreSQL 18
+# Engine: build/intriqo-runtime-release (Phase 8.4 build, SHA256 82df5b19...)
+# Git: 12ffa39 + working-tree modifications
+
+control_plane_start=2026-12-07T12:29:37Z
+control_plane_end=2026-12-07T12:36:52Z
+control_plane_passed=479
+control_plane_skipped=0
+control_plane_failed=0
+control_plane_exit=0
+
+agents_passed=366
+agents_skipped=1
+agents_exit=0
+
+dashboard_vitest_passed=32
+dashboard_vitest_exit=0
+dashboard_typecheck_exit=0
+
+release_archive=dist/releases/intriqo-0.1.0-linux-x86_64.tar.gz
+release_sha256=e78b88788d80d4edb900db80e9611ad8ce365091e52a6ec7831dd933b9eb0ef4
+release_size_bytes=7455839
+extraction_test=PASSED
