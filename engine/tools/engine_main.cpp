@@ -405,7 +405,37 @@ std::string event_url(const Options& options) {
 // when the kernel delivers a signal to a thread other than the watcher.
 static_assert(std::atomic<bool>::is_always_lock_free);
 std::atomic<bool> stop_requested{false};
+// Phase 8.4: SIGUSR1 requests credential file reload (token replacement).
+std::atomic<bool> token_reload_requested{false};
 extern "C" void request_stop(int) { stop_requested.store(true, std::memory_order_relaxed); }
+extern "C" void request_token_reload(int) { token_reload_requested.store(true, std::memory_order_relaxed); }
+
+// Phase 8.4: pointer to the active HttpEventSink for token reload.
+// Set in run() before engine.run(); cleared after engine.run() returns.
+// Accessed only from the SignalStopper watcher thread.
+transport::HttpEventSink* g_http_sink_for_reload{nullptr};
+
+void handle_token_reload() noexcept {
+    // Read INTRIQO_CREDENTIAL_FILE from the environment.
+    // The renewal supervisor writes KEY=VALUE to this file and sends SIGUSR1.
+    if (g_http_sink_for_reload == nullptr) return;
+    const char* cred_file = std::getenv("INTRIQO_CREDENTIAL_FILE");
+    if (!cred_file || cred_file[0] == '\0') {
+        // No credential file configured; silently ignore.
+        // The token was provided via INTRIQO_CONTROL_PLANE_TOKEN at startup.
+        return;
+    }
+    if (g_http_sink_for_reload->reload_token_from_file(cred_file)) {
+        // Success — token replaced; next HTTP request uses the new credential.
+        // Stdout is not flushed: the main thread may be in a submit() call.
+        // The diagnostic is intentionally terse to avoid credential disclosure.
+        const char msg[] = "token_reload status=ok\n";
+        (void)write(STDERR_FILENO, msg, sizeof(msg) - 1);
+    } else {
+        const char msg[] = "token_reload status=failed\n";
+        (void)write(STDERR_FILENO, msg, sizeof(msg) - 1);
+    }
+}
 
 class SignalStopper {
 public:
@@ -420,6 +450,15 @@ public:
             sigaction(SIGINT, &old_int_, nullptr);
             throw std::runtime_error("could not install SIGTERM handler");
         }
+        // Phase 8.4: SIGUSR1 for token reload; non-terminating, no restart of engine.
+        struct sigaction reload_action{};
+        reload_action.sa_handler = request_token_reload;
+        sigemptyset(&reload_action.sa_mask);
+        if (sigaction(SIGUSR1, &reload_action, &old_usr1_) != 0) {
+            sigaction(SIGTERM, &old_term_, nullptr);
+            sigaction(SIGINT, &old_int_, nullptr);
+            throw std::runtime_error("could not install SIGUSR1 handler");
+        }
         try {
             watcher_ = std::thread([this] {
                 std::unique_lock lock(mutex_);
@@ -428,6 +467,14 @@ public:
                         lock.unlock();
                         engine_.stop();
                         return;
+                    }
+                    // Phase 8.4: check for SIGUSR1 token reload request.
+                    // Reload is performed without holding the mutex so that
+                    // submit() can proceed during the credential file read.
+                    if (token_reload_requested.exchange(false, std::memory_order_relaxed)) {
+                        lock.unlock();
+                        handle_token_reload();
+                        lock.lock();
                     }
                     wake_.wait_for(lock, std::chrono::milliseconds{20}, [this] { return finished_; });
                 }
@@ -455,10 +502,12 @@ private:
     void restore_handlers() noexcept {
         sigaction(SIGINT, &old_int_, nullptr);
         sigaction(SIGTERM, &old_term_, nullptr);
+        sigaction(SIGUSR1, &old_usr1_, nullptr);
     }
     runtime::EngineImpl& engine_;
     struct sigaction old_int_{};
     struct sigaction old_term_{};
+    struct sigaction old_usr1_{};  // Phase 8.4: SIGUSR1 token reload
     std::mutex mutex_;
     std::condition_variable wake_;
     bool finished_{false};
@@ -561,14 +610,22 @@ int run(const Options& options) {
         Duration{options.flow_idle_timeout}, options.max_active_flows, std::move(feature_sink),
         std::string{}, options.feature_version2);
     std::unique_ptr<transport::SecurityEventSink> sink;
+    transport::HttpEventSink* http_sink_ptr = nullptr;  // Phase 8.4: for SIGUSR1 reload
     if (options.sink == "file") sink = std::make_unique<transport::FileEventSink>(options.output);
-    else sink = std::make_unique<transport::HttpEventSink>(transport::HttpEventSink::Config{
-        event_url(options), 3, environment("INTRIQO_CONTROL_PLANE_TOKEN")});
+    else {
+        auto http_sink = std::make_unique<transport::HttpEventSink>(transport::HttpEventSink::Config{
+            event_url(options), 3, environment("INTRIQO_CONTROL_PLANE_TOKEN")});
+        http_sink_ptr = http_sink.get();
+        sink = std::move(http_sink);
+    }
     if (options.event_queue_capacity != 0)
         sink = std::make_unique<transport::QueuedEventSink>(std::move(sink), options.event_queue_capacity);
 
     runtime::EngineImpl engine(std::move(capture), std::move(pipeline), std::move(sink));
     engine.on_started([] { std::cout << "startup status=running capture_ready=true\n" << std::flush; });
+    // Phase 8.4: register http_sink for SIGUSR1 token reload.
+    // QueuedEventSink wraps it but the pointer remains valid for the engine lifetime.
+    g_http_sink_for_reload = http_sink_ptr;
     SignalStopper signals(engine);
     startup(options, names);
     if (options.log_level == "debug")
@@ -579,6 +636,7 @@ int run(const Options& options) {
         engine.run();
     } catch (const std::exception& error) {
         engine.stop();
+        g_http_sink_for_reload = nullptr;  // Phase 8.4: clear before SignalStopper destructs
         failed = true;
         std::string message = error.what();
         const auto token = environment("INTRIQO_CONTROL_PLANE_TOKEN");

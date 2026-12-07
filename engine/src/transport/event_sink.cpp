@@ -10,6 +10,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <netdb.h>
 #include <unistd.h>
 
@@ -99,6 +100,53 @@ HttpEventSink::HttpEventSink(Config c): config_(std::move(c)) {}
 long HttpEventSink::last_status_code() const noexcept { std::lock_guard lock(mutex_); return last_status_code_; }
 std::string HttpEventSink::last_error() const { std::lock_guard lock(mutex_); return last_error_; }
 std::string HttpEventSink::error() const { return last_error(); }
+
+bool HttpEventSink::update_bearer_token(std::string new_token) noexcept {
+    if (new_token.empty()) return false;
+    // Acquire submit_mutex_ so the replacement happens between requests,
+    // never during a partial submit() call.
+    try {
+        std::lock_guard submit_lock(submit_mutex_);
+        config_.bearer_token = std::move(new_token);
+        return true;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool HttpEventSink::reload_token_from_file(const std::string& credential_file_path) noexcept {
+    try {
+        // Refuse symlinks to prevent substitution attacks.
+        struct stat st{};
+        if (::lstat(credential_file_path.c_str(), &st) != 0) return false;
+        if (S_ISLNK(st.st_mode)) return false;
+
+        std::ifstream file(credential_file_path);
+        if (!file) return false;
+        std::string line;
+        while (std::getline(file, line)) {
+            // Strip trailing whitespace/CR
+            while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' '))
+                line.pop_back();
+            if (line.empty() || line.front() == '#') continue;
+
+            // KEY=VALUE format: INTRIQO_CONTROL_PLANE_TOKEN=<jwt>
+            const std::string_view key_prefix = "INTRIQO_CONTROL_PLANE_TOKEN=";
+            if (line.size() > key_prefix.size() && line.starts_with(key_prefix)) {
+                std::string token = line.substr(key_prefix.size());
+                if (!token.empty()) return update_bearer_token(std::move(token));
+            }
+            // Backward compatibility: bare JWT (starts with 'e' for eyJ... base64url)
+            if (line.size() > 20 && line.find('=') == std::string::npos &&
+                line.front() == 'e' && line.find('.') != std::string::npos) {
+                return update_bearer_token(line);
+            }
+        }
+        return false;
+    } catch (...) {
+        return false;
+    }
+}
 
 bool HttpEventSink::submit(const events::SecurityEvent& e) noexcept {
     std::lock_guard submit_lock(submit_mutex_);

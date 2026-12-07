@@ -187,6 +187,9 @@ def test_polling_stops_on_sigterm_and_restores_handlers(monkeypatch):
         def __exit__(self, *_):
             return None
 
+        def close(self):
+            pass
+
     def fake_poll_once(_client, _orchestrator):
         handlers[signal.SIGTERM](signal.SIGTERM, None)
         return 0
@@ -196,9 +199,13 @@ def test_polling_stops_on_sigterm_and_restores_handlers(monkeypatch):
 
     assert entrypoint.run_polling(0, client_factory=ContextClient, stop_event=stop_event) == 0
     assert stop_event.is_set()
+    # Phase 8.4: SIGHUP is installed for credential reload before SIGINT/SIGTERM
+    # and restored alongside them on exit.
     assert [signum for signum, _ in calls] == [
+        signal.SIGHUP,
         signal.SIGINT,
         signal.SIGTERM,
+        signal.SIGHUP,
         signal.SIGINT,
         signal.SIGTERM,
     ]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import signal
 import sys
 import threading
@@ -176,7 +177,22 @@ def run_polling(
     client_factory: Callable[[], ControlPlaneClient] | None = None,
     stop_event: threading.Event | None = None,
 ) -> int:
-    """Continuously process recoverable Control Plane tasks until signalled."""
+    """Continuously process recoverable Control Plane tasks until signalled.
+
+    Credential reload (Phase 8.4):
+    When the renewal supervisor writes a new token and sends SIGHUP, the
+    polling loop notices the reload flag after the current poll_once() completes.
+    It reads the new token from INTRIQO_CREDENTIAL_FILE (KEY=VALUE format), then
+    closes and rebuilds the ControlPlaneClient with the updated credential.
+
+    If the credential file is missing or unreadable after SIGHUP, the worker
+    exits cleanly (return 1) so systemd can restart it.  Task ownership is
+    preserved: the new token takes effect only between poll cycles, never during
+    an active task claim.
+
+    A renewed JWT does NOT substitute for the existing claim token (lease proof).
+    The API validates them independently.
+    """
     if poll_interval < 0:
         raise ValueError("poll_interval must be non-negative")
 
@@ -186,18 +202,46 @@ def run_polling(
     previous_handlers: dict[int, Any] = {}
     orchestrator = None
 
+    # Credential reload support (Phase 8.4)
+    from intriqo_agents.orchestrator.credential_reload import (
+        install_reload_handler,
+        reload_requested,
+        clear_reload,
+        apply_credential_reload,
+        get_credential_file,
+    )
+    previous_handlers[signal.SIGHUP] = install_reload_handler()
+    credential_file = get_credential_file()
+
     def request_stop(signum: int, _frame: Any) -> None:
         logger.info("Received %s; stopping agent poller", signal.Signals(signum).name)
         stop.set()
 
+    exit_code = 0
     try:
         for registered_signal in (signal.SIGINT, signal.SIGTERM):
             previous_handlers[registered_signal] = signal.signal(registered_signal, request_stop)
 
         factory = client_factory or ControlPlaneClient
-        with factory() as client:
-            registry = AgentRegistry([InvestigationAgent(), configured_agent(), configured_correlation(), ResponseAgent()])
-            orchestrator = AgentOrchestrator(registry, client)
+        current_token: str | None = None
+        client: ControlPlaneClient | None = None
+
+        def build_client() -> ControlPlaneClient:
+            """Build a client using the credential file when configured."""
+            if credential_file:
+                from intriqo_agents.orchestrator.credential_reload import read_token_from_file
+                token = read_token_from_file(credential_file, "INTRIQO_AGENT_TOKEN")
+                if token:
+                    nonlocal current_token
+                    current_token = token
+                    return factory(token=token)
+            return factory()
+
+        client = build_client()
+        registry = AgentRegistry([InvestigationAgent(), configured_agent(),
+                                  configured_correlation(), ResponseAgent()])
+        orchestrator = AgentOrchestrator(registry, client)
+        try:
             orchestrator.cancellation = stop
             orchestrator.reasoning = configured_reasoning(registry)
             while not stop.is_set():
@@ -205,13 +249,53 @@ def run_polling(
                     poll_once(client, orchestrator)
                 except Exception as exc:  # noqa: BLE001 - keep polling after transient failures
                     logger.error("Agent poll failed: %s", exc)
+
+                # Credential reload (Phase 8.4): applied only between poll
+                # cycles, never during an active task claim.  Both the client
+                # and the orchestrator are rebuilt so the new credential is
+                # actually used for subsequent API calls.
+                if reload_requested() and not stop.is_set():
+                    new_token = apply_credential_reload(credential_file, "INTRIQO_AGENT_TOKEN")
+                    if new_token is None:
+                        logger.error("credential reload failed; exiting for supervised restart")
+                        stop.set()
+                        exit_code = 1
+                    elif new_token != current_token:
+                        logger.info("rebuilding client and orchestrator with renewed credential")
+                        old_client = client
+                        try:
+                            client = factory(token=new_token)
+                            orchestrator = AgentOrchestrator(registry, client)
+                            orchestrator.cancellation = stop
+                            orchestrator.reasoning = configured_reasoning(registry)
+                        except Exception as exc:  # noqa: BLE001
+                            logger.error("client rebuild failed: %s", exc)
+                            stop.set()
+                            exit_code = 1
+                        else:
+                            current_token = new_token
+                        try:
+                            old_client.close()
+                        except Exception:
+                            pass
+                    clear_reload()
+
                 stop.wait(poll_interval)
+        finally:
+            try:
+                if orchestrator is not None and orchestrator.reasoning is not None:
+                    orchestrator.reasoning.close()
+            except Exception:
+                pass
+            try:
+                if client is not None:
+                    client.close()
+            except Exception:
+                pass
     finally:
-        if orchestrator is not None and orchestrator.reasoning is not None:
-            orchestrator.reasoning.close()
         for signal_number, previous in previous_handlers.items():
             signal.signal(signal_number, previous)
-    return 0
+    return exit_code
 
 
 def _non_negative_float(value: str) -> float:

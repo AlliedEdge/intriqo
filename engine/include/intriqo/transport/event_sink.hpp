@@ -1,7 +1,9 @@
 #pragma once
 
 #include "intriqo/events/security_event.hpp"
+#include <atomic>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <mutex>
@@ -53,7 +55,28 @@ public:
     [[nodiscard]] long last_status_code() const noexcept;
     [[nodiscard]] std::string last_error() const;
     [[nodiscard]] std::string error() const override;
+
+    /// Thread-safe token replacement between requests (Phase 8.4).
+    ///
+    /// Replaces the bearer token used for all subsequent HTTP requests.
+    /// Safe to call concurrently with submit() — the new token takes effect
+    /// at the boundary between requests (submit_mutex_ serialises both).
+    ///
+    /// Never logs the new token value.  Returns false if the token is empty.
+    bool update_bearer_token(std::string new_token) noexcept;
+
+    /// Read a token from a KEY=VALUE credential file and call update_bearer_token().
+    ///
+    /// The file must contain exactly one "INTRIQO_CONTROL_PLANE_TOKEN=<jwt>" line.
+    /// Bare JWT files (no KEY= prefix) are also accepted for backward compatibility
+    /// with the raw-output format of identity-admin.py --output.
+    /// The file must not be a symlink.  Returns false on any read or parse error.
+    bool reload_token_from_file(const std::string& credential_file_path) noexcept;
+
 private:
+    // bearer_token_ inside config_ is accessed under submit_mutex_.
+    // update_bearer_token() acquires submit_mutex_ before replacing the value
+    // so that no submit() call reads a partially-updated token.
     Config config_;
     std::mutex submit_mutex_;
     mutable std::mutex mutex_;
