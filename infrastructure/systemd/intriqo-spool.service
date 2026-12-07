@@ -8,6 +8,7 @@ StartLimitIntervalSec=120
 StartLimitBurst=5
 
 [Service]
+Slice=intriqo.slice
 Type=exec
 User=intriqo-engine
 Group=intriqo-engine

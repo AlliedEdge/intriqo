@@ -1,0 +1,34 @@
+[Unit]
+Description=INTRIQO services aggregate resource boundary
+Documentation=https://github.com/AlliedEdge/intriqo
+
+# This slice provides a configurable aggregate ceiling for all INTRIQO
+# services on the Dell i7-3770 (14 GB RAM, 8 logical cores).
+#
+# Combined per-service ceilings (from individual units):
+#   intriqo-api:    1200 MiB + 200% CPU
+#   intriqo-engine:  512 MiB + 100% CPU
+#   4× workers:     2048 MiB + 400% CPU
+#   intriqo-renew:   256 MiB +  50% CPU
+#   intriqo-spool:   256 MiB +  50% CPU
+#   ─────────────────────────────────────
+#   Sum:            4272 MiB + 800% CPU
+#
+# The aggregate slice limits below are set slightly above the per-unit sum
+# to allow headroom; individual unit limits remain the primary control.
+#
+# PostgreSQL, nginx and the existing hosted application are NOT in this slice.
+# Adjust MemoryMax and CPUQuota to fit actual Dell coexistence measurements.
+
+[Slice]
+# Aggregate memory ceiling — adjust once actual Dell headroom is measured.
+# Recommended: set to available_ram_after_existing_app - 2 GiB (system reserve).
+# Default: 4.5 GiB (conservative for 14 GB with existing app).
+MemoryMax=4608M
+MemoryHigh=4096M
+
+# Aggregate CPU ceiling — 8 logical cores = 800%; leave 200% for existing app.
+CPUQuota=750%
+
+# Task limit covers all processes in all INTRIQO units.
+TasksMax=1024

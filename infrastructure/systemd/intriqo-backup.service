@@ -3,6 +3,7 @@ Description=INTRIQO PostgreSQL backup
 After=postgresql.service
 
 [Service]
+Slice=intriqo.slice
 Type=oneshot
 User=root
 EnvironmentFile=/etc/intriqo/secrets/database.env

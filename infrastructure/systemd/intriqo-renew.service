@@ -12,6 +12,7 @@ StartLimitBurst=5
 # This unit is intentionally NOT under a service-identity account.
 
 [Service]
+Slice=intriqo.slice
 Type=exec
 User=root
 Group=root
@@ -26,6 +27,7 @@ Environment=INTRIQO_RENEW_LEAD_SECONDS=120
 Environment=INTRIQO_RENEW_INTERVAL_SECONDS=30
 Environment=INTRIQO_RENEW_MAX_ATTEMPTS=3
 Environment=INTRIQO_RENEW_PID_FILE=/run/intriqo/renew.pid
+Environment=INTRIQO_RENEW_STATUS_FILE=/run/intriqo/renew-status.json
 
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     /opt/intriqo/current/scripts/intriqo-renew.py

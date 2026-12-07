@@ -12,6 +12,7 @@ StartLimitBurst=5
 # Each instance runs under a dedicated account intriqo-<instance>.
 
 [Service]
+Slice=intriqo.slice
 Type=exec
 # User and Group match the instance name: intriqo-inv, intriqo-ti, etc.
 User=intriqo-%i
