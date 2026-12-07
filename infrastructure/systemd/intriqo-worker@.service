@@ -84,7 +84,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/database.env \
                   /etc/intriqo/secrets/engine-token
 
-RuntimeDirectory=intriqo
+RuntimeDirectory=intriqo intriqo/worker-%i
 RuntimeDirectoryMode=0750
 
 MemoryMax=512M

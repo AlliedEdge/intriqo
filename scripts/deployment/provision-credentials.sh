@@ -221,6 +221,10 @@ TRUSTED_PROXY_IPS=[]
 # LLM disabled
 # INTRIQO_LLM_CONFIG=
 
+# Runtime state file locations (must match intriqo-spool and intriqo-renew service units)
+INTRIQO_SPOOL_STATUS_FILE=/run/intriqo/spool/spool-status.json
+INTRIQO_RENEW_STATUS_FILE=/run/intriqo/renew/renew-status.json
+
 RUNTIME_DATABASE_USER=intriqo_api
 ENV
 

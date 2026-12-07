@@ -76,7 +76,7 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 
 # File system access — only the directories this service actually needs
-ReadWritePaths=/var/log/intriqo /var/lib/intriqo/state /run/intriqo
+ReadWritePaths=/var/log/intriqo /var/lib/intriqo/state /run/intriqo/api
 ReadOnlyPaths=/opt/intriqo/current /etc/intriqo
 InaccessiblePaths=/etc/intriqo/secrets/engine-token \
                   /etc/intriqo/secrets/inv-token \
@@ -84,7 +84,10 @@ InaccessiblePaths=/etc/intriqo/secrets/engine-token \
                   /etc/intriqo/secrets/cor-token \
                   /etc/intriqo/secrets/res-token
 
-RuntimeDirectory=intriqo
+# D8: Per-service RuntimeDirectory subdirectory prevents ownership conflicts.
+# systemd creates /run/intriqo/ (shared) and /run/intriqo/api/ (owned by intriqo-api).
+# PID files and status files for this service go under /run/intriqo/api/.
+RuntimeDirectory=intriqo intriqo/api
 RuntimeDirectoryMode=0750
 
 # Resource limits — conservative for Dell i7-3770 coexistence.

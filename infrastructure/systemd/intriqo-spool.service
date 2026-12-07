@@ -18,7 +18,7 @@ EnvironmentFile=-/etc/intriqo/secrets/engine-token
 
 Environment=INTRIQO_SPOOL_INPUT_FILE=/var/lib/intriqo/engine/events.jsonl
 Environment=INTRIQO_SPOOL_DB=/var/lib/intriqo/spool/events.db
-Environment=INTRIQO_SPOOL_STATUS_FILE=/run/intriqo/spool-status.json
+Environment=INTRIQO_SPOOL_STATUS_FILE=/run/intriqo/spool/spool-status.json
 Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
 
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
@@ -49,7 +49,7 @@ SystemCallArchitectures=native
 CapabilityBoundingSet=
 AmbientCapabilities=
 
-ReadWritePaths=/var/lib/intriqo/engine /var/lib/intriqo/spool /var/log/intriqo /run/intriqo
+ReadWritePaths=/var/lib/intriqo/engine /var/lib/intriqo/spool /var/log/intriqo /run/intriqo/spool
 ReadOnlyPaths=/opt/intriqo/current /etc/intriqo/secrets/engine-token
 InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/database.env \
@@ -58,7 +58,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/cor-token \
                   /etc/intriqo/secrets/res-token
 
-RuntimeDirectory=intriqo
+RuntimeDirectory=intriqo intriqo/spool
 RuntimeDirectoryMode=0750
 
 MemoryMax=256M

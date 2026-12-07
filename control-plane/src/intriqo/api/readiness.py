@@ -100,7 +100,7 @@ def _engine_credential_remaining() -> float | None:
 
 def _read_spool_status() -> dict:
     """Read the spool status JSON file.  Returns {} if unavailable."""
-    path = os.environ.get("INTRIQO_SPOOL_STATUS_FILE", "/run/intriqo/spool-status.json")
+    path = os.environ.get("INTRIQO_SPOOL_STATUS_FILE", "/run/intriqo/spool/spool-status.json")
     try:
         p = pathlib.Path(path)
         if p.is_file() and not p.is_symlink():
@@ -122,7 +122,7 @@ def _read_renew_status() -> dict:
       failed_subjects[], cycle_failures, credential_expiry{subject:seconds},
       min_expiry_seconds
     """
-    path = os.environ.get("INTRIQO_RENEW_STATUS_FILE", "/run/intriqo/renew-status.json")
+    path = os.environ.get("INTRIQO_RENEW_STATUS_FILE", "/run/intriqo/renew/renew-status.json")
     try:
         p = pathlib.Path(path)
         if p.is_file() and not p.is_symlink():

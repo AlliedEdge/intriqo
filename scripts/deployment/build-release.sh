@@ -166,14 +166,19 @@ rsync -a --include="*.sh" --exclude="*" \
 chmod 0755 "$STAGE_DIR/scripts/deployment/"*.sh 2>/dev/null || true
 rsync -a "$REPO_ROOT/scripts/validation/" "$STAGE_DIR/scripts/validation/"
 
-# Docs (installation guide only — no sensitive evaluation artifacts)
-mkdir -p "$STAGE_DIR/docs"
+# Docs (installation guides — no sensitive evaluation artifacts)
+mkdir -p "$STAGE_DIR/docs" "$STAGE_DIR/docs/deployment"
 for doc in \
     "phase-8.3-deployment-packaging.md" \
     "phase-8.4-operational-reliability.md" \
-    "phase-8.5-live-dashboard-and-release.md"; do
+    "phase-8.5-live-dashboard-and-release.md" \
+    "phase-8.6A-target-deployment-qualification.md" \
+    "phase-8.6B-installer-correction.md"; do
     [[ -f "$REPO_ROOT/docs/$doc" ]] && cp "$REPO_ROOT/docs/$doc" "$STAGE_DIR/docs/"
 done
+# Deployment runbook
+[[ -f "$REPO_ROOT/docs/deployment/dell-installation-runbook.md" ]] && \
+    cp "$REPO_ROOT/docs/deployment/dell-installation-runbook.md" "$STAGE_DIR/docs/deployment/"
 
 # .env template
 cp "$REPO_ROOT/.env.example" "$STAGE_DIR/.env.template" 2>/dev/null || true
@@ -308,6 +313,8 @@ if [[ "$TEST_EXTRACT" == true ]]; then
         "scripts/identity-admin.py"
         "scripts/deployment/install.sh"
         "scripts/deployment/preflight.sh"
+        "infrastructure/systemd/intriqo.slice"
+        "docs/deployment/dell-installation-runbook.md"
     )
     missing=0
     for f in "${REQUIRED[@]}"; do

@@ -26,8 +26,8 @@ EnvironmentFile=-/etc/intriqo/secrets/database.env
 Environment=INTRIQO_RENEW_LEAD_SECONDS=120
 Environment=INTRIQO_RENEW_INTERVAL_SECONDS=30
 Environment=INTRIQO_RENEW_MAX_ATTEMPTS=3
-Environment=INTRIQO_RENEW_PID_FILE=/run/intriqo/renew.pid
-Environment=INTRIQO_RENEW_STATUS_FILE=/run/intriqo/renew-status.json
+Environment=INTRIQO_RENEW_PID_FILE=/run/intriqo/renew/renew.pid
+Environment=INTRIQO_RENEW_STATUS_FILE=/run/intriqo/renew/renew-status.json
 
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     /opt/intriqo/current/scripts/intriqo-renew.py
@@ -45,10 +45,10 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
 # Must be able to write to /etc/intriqo/secrets/ and read /run/intriqo/
-ReadWritePaths=/etc/intriqo/secrets /run/intriqo
+ReadWritePaths=/etc/intriqo/secrets /run/intriqo/renew
 ReadOnlyPaths=/opt/intriqo/current
 
-RuntimeDirectory=intriqo
+RuntimeDirectory=intriqo intriqo/renew
 RuntimeDirectoryMode=0750
 
 # Conservative resource limit for the renewal supervisor

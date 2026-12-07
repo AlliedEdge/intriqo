@@ -15,10 +15,15 @@ Type=forking
 # entirely as the intriqo-proxy user with no capabilities and
 # NoNewPrivileges=yes.  The operator accesses the dashboard through SSH
 # local port forwarding to 127.0.0.1:18443.
+#
+# Phase 8.6B D8: RuntimeDirectory=intriqo/nginx creates /run/intriqo/nginx/
+# owned by intriqo-proxy.  The PID file, temp directories, and nginx cache
+# all live here.  No other service UID writes to this subdirectory.
 User=intriqo-proxy
 Group=intriqo-proxy
 
-PIDFile=/run/intriqo/nginx.pid
+# D8: nginx PID file inside the proxy-owned runtime subdirectory.
+PIDFile=/run/intriqo/nginx/nginx.pid
 ExecStartPre=/usr/sbin/nginx -t -c /etc/intriqo/nginx.conf
 ExecStart=/usr/sbin/nginx -c /etc/intriqo/nginx.conf
 ExecReload=/bin/kill -HUP $MAINPID
@@ -37,11 +42,16 @@ NoNewPrivileges=yes
 CapabilityBoundingSet=
 AmbientCapabilities=
 
-# nginx needs write access to its PID file and temp paths
-ReadWritePaths=/run/intriqo /var/log/intriqo
-ReadOnlyPaths=/etc/intriqo /opt/intriqo/current
+# D8/D10: nginx needs write access to its PID file, temp buffers, and logs.
+# /run/intriqo/nginx/ is owned by intriqo-proxy (RuntimeDirectory below).
+# /var/log/intriqo/ is group-writable by intriqo-svc (all INTRIQO accounts).
+# /etc/intriqo/tls/ is mode 750 root:intriqo-proxy (cert + key readable).
+ReadWritePaths=/run/intriqo/nginx /var/log/intriqo
+ReadOnlyPaths=/etc/intriqo/nginx.conf /etc/intriqo/tls /opt/intriqo/current/frontend
 
-RuntimeDirectory=intriqo
+# D8: intriqo/nginx creates /run/intriqo/nginx/ owned by intriqo-proxy.
+# The parent /run/intriqo/ is also listed so systemd creates it if absent.
+RuntimeDirectory=intriqo intriqo/nginx
 RuntimeDirectoryMode=0750
 
 MemoryMax=128M

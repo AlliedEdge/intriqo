@@ -92,7 +92,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/cor-token \
                   /etc/intriqo/secrets/res-token
 
-RuntimeDirectory=intriqo
+RuntimeDirectory=intriqo intriqo/engine
 RuntimeDirectoryMode=0750
 
 MemoryMax=512M

@@ -23,7 +23,9 @@ SyslogIdentifier=intriqo-backup
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
-ReadWritePaths=/var/backups/intriqo
+# D9: canonical backup directory is /var/lib/intriqo/backups (created by create-layout.sh).
+# backup-database.sh also uses this path.  /var/backups/intriqo does not exist.
+ReadWritePaths=/var/lib/intriqo/backups
 ReadOnlyPaths=/opt/intriqo/current /etc/intriqo
 
 [Install]

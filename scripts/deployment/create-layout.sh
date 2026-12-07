@@ -106,6 +106,8 @@ run chown root:root /etc/intriqo/secrets
 run chmod 711 /etc/intriqo/secrets   # traverse but not list; file perms control access
 
 # TLS dir: intriqo-proxy needs cert+key
+# cert (server.crt): mode 0644 root:root — readable by all
+# key  (server.key): mode 0640 root:intriqo-proxy — readable only by nginx worker
 run chown root:intriqo-proxy /etc/intriqo/tls
 run chmod 750 /etc/intriqo/tls
 
@@ -140,7 +142,9 @@ run chmod 750 /var/lib/intriqo/ml
 run chmod 750 /var/lib/intriqo/ml/ledger
 run chmod 750 /var/lib/intriqo/ml/anomalies
 
-# Backups: only writable by root or backup operator
+# Backups: writable by root (backup service runs as root)
+# Canonical path: /var/lib/intriqo/backups (used by backup-database.sh
+# and intriqo-backup.service ReadWritePaths).
 run chown root:root /var/lib/intriqo/backups
 run chmod 700 /var/lib/intriqo/backups
 
