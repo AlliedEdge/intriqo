@@ -1,0 +1,11 @@
+[Unit]
+Description=INTRIQO daily database backup
+Requires=intriqo-backup.service
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=600
+Persistent=true
+
+[Install]
+WantedBy=timers.target

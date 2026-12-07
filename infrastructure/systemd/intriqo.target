@@ -1,0 +1,16 @@
+[Unit]
+Description=INTRIQO Security Operations Centre
+Documentation=https://github.com/AlliedEdge/intriqo
+After=network.target postgresql.service
+Requires=intriqo-api.service
+Wants=intriqo-engine.service \
+      intriqo-spool.service \
+      intriqo-renew.service \
+      intriqo-worker@inv.service \
+      intriqo-worker@ti.service \
+      intriqo-worker@cor.service \
+      intriqo-worker@res.service \
+      intriqo-proxy.service
+
+[Install]
+WantedBy=multi-user.target

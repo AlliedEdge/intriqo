@@ -1,0 +1,11 @@
+[Unit]
+Description=INTRIQO PostgreSQL backup
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/intriqo/secrets/database.env
+ExecStart=/opt/intriqo/current/scripts/backup-database.sh
+StandardOutput=journal
+SyslogIdentifier=intriqo-backup

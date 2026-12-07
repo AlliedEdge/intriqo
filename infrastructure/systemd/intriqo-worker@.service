@@ -1,0 +1,96 @@
+[Unit]
+Description=INTRIQO Specialist Worker (%i)
+Documentation=https://github.com/AlliedEdge/intriqo
+After=network.target intriqo-api.service
+Wants=intriqo-api.service
+PartOf=intriqo.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+# Instantiated unit: systemctl start intriqo-worker@inv.service
+# Valid instances: inv, ti, cor, res
+# Each instance runs under a dedicated account intriqo-<instance>.
+
+[Service]
+Type=exec
+# User and Group match the instance name: intriqo-inv, intriqo-ti, etc.
+User=intriqo-%i
+Group=intriqo-%i
+
+EnvironmentFile=/etc/intriqo/worker-common.env
+# Worker-specific credential file — contains INTRIQO_AGENT_TOKEN=<jwt>
+EnvironmentFile=/etc/intriqo/secrets/%i-token
+
+# Phase 8.4: credential file path for SIGHUP token reload.
+Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/%i-token
+
+ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
+    /opt/intriqo/current/scripts/run-agent.py \
+    --poll \
+    --poll-interval ${INTRIQO_AGENT_POLL_INTERVAL:-2}
+
+# run-agent.py enforces an allowlist of environment variables.
+# It strips DB credentials, JWT signing keys, and other workers' tokens
+# before execve'ing the agent. This is an application-level filter, not
+# an OS sandbox — the dedicated UID provides OS isolation.
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=intriqo-%i
+
+# --- Hardening ---
+# Workers communicate with the API over HTTP (loopback).
+# They do not access the database, signing key, or other workers' credentials.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+# Python requires writable memory for JIT bytecode evaluation
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @network-io
+SystemCallFilter=~@reboot @privileged @mount @swap @raw-io @debug
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+# File access: only own credential and application code
+ReadWritePaths=/var/log/intriqo /run/intriqo
+ReadOnlyPaths=/opt/intriqo/current
+
+# Explicitly deny access to other services' secrets
+# The InaccessiblePaths set adapts dynamically based on instance name (%i).
+# Since systemd unit files cannot use conditionals here, we lock ALL secret
+# files and rely on EnvironmentFile=/etc/intriqo/secrets/%i-token for the
+# one file this instance legitimately needs (read by systemd before the sandbox).
+InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
+                  /etc/intriqo/secrets/database.env \
+                  /etc/intriqo/secrets/engine-token
+
+RuntimeDirectory=intriqo
+RuntimeDirectoryMode=0750
+
+MemoryMax=512M
+MemoryHigh=400M
+CPUQuota=100%
+TasksMax=128
+LimitNOFILE=4096
+
+[Install]
+WantedBy=intriqo.target

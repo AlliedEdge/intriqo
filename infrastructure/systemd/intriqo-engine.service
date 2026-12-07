@@ -1,0 +1,103 @@
+[Unit]
+Description=INTRIQO IDS Engine (C++ capture and detection)
+Documentation=https://github.com/AlliedEdge/intriqo
+After=network.target intriqo-api.service
+Wants=intriqo-api.service
+PartOf=intriqo.target
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=exec
+User=intriqo-engine
+Group=intriqo-engine
+
+EnvironmentFile=/etc/intriqo/engine.env
+# Bearer token for the HTTP sink — file contains INTRIQO_CONTROL_PLANE_TOKEN=...
+EnvironmentFile=-/etc/intriqo/secrets/engine-token
+
+# Phase 8.4: credential file path for SIGUSR1 token reload.
+# The renewal supervisor sends SIGUSR1 after writing a new engine-token.
+Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
+
+# The engine is started with synthetic mode by default.
+# Change INTRIQO_ENGINE_MODE in /etc/intriqo/engine.env.
+#
+# For live capture on a specific interface, set:
+#   INTRIQO_ENGINE_MODE=interface
+#   INTRIQO_ENGINE_SOURCE=<ifname>
+# and add AmbientCapabilities=CAP_NET_RAW to this unit.
+#
+# VERIFY that the interface name and traffic scope are approved by the operator
+# before enabling live capture.
+
+ExecStart=/opt/intriqo/current/bin/intriqo-engine \
+    --synthetic \
+    --synthetic-packets ${INTRIQO_ENGINE_SYNTHETIC_PACKETS:-10} \
+    --sink file \
+    --output /var/lib/intriqo/engine/events.jsonl \
+    --log-level ${INTRIQO_ENGINE_LOG_LEVEL:-info}
+
+# Phase 8.4: use file sink → intriqo-spool.service handles delivery.
+# For direct HTTP sink (without spool), change --sink to http and
+# set --control-plane-url.  The spool provides durability that direct
+# HTTP does not.
+
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=60
+TimeoutStopSec=20
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=intriqo-engine
+
+# --- Hardening (synthetic/offline mode) ---
+# For live capture: add AmbientCapabilities=CAP_NET_RAW and AF_PACKET to RestrictAddressFamilies.
+# Document the justification and obtain operator approval before adding any capability.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+# Add AF_PACKET for live capture after operator approval.
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @network-io
+SystemCallFilter=~@reboot @privileged @mount @swap @debug
+CapabilityBoundingSet=
+AmbientCapabilities=
+# For live capture, change to: CapabilityBoundingSet=CAP_NET_RAW
+# and: AmbientCapabilities=CAP_NET_RAW
+
+ReadWritePaths=/var/log/intriqo /run/intriqo /var/lib/intriqo/engine
+ReadOnlyPaths=/opt/intriqo/current/bin
+# Engine has no access to credentials other than its own token
+InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
+                  /etc/intriqo/secrets/database.env \
+                  /etc/intriqo/secrets/inv-token \
+                  /etc/intriqo/secrets/ti-token \
+                  /etc/intriqo/secrets/cor-token \
+                  /etc/intriqo/secrets/res-token
+
+RuntimeDirectory=intriqo
+RuntimeDirectoryMode=0750
+
+MemoryMax=512M
+MemoryHigh=400M
+CPUQuota=100%
+TasksMax=64
+
+[Install]
+WantedBy=intriqo.target
