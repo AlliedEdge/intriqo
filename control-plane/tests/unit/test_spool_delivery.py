@@ -213,14 +213,21 @@ class TestDeliveryStateMachine:
 
     def test_idempotent_409_marks_delivered(self, tmp_path):
         payload = _make_event("evt-409ok")
-        chash = hashlib.sha256(payload.encode()).hexdigest()
         db = self._setup(tmp_path, payload, "evt-409ok")
         post_resp = MagicMock(); post_resp.status_code = 409
         get_resp = MagicMock(); get_resp.status_code = 200
-        # Stored event identity fields must match the payload's
+        # Stored event must have matching canonical fields: type, severity, addresses,
+        # timestamp, description, details — all must match the sent payload.
+        sent = json.loads(payload)
         get_resp.json.return_value = {
-            "event_type": "PORT_SCAN", "severity": "HIGH",
-            "source_address": "10.0.0.1", "destination_address": "10.0.0.2",
+            "event_id": sent["event_id"],
+            "event_type": sent["event_type"],
+            "severity": sent["severity"],
+            "source_address": sent["source_address"],
+            "destination_address": sent["destination_address"],
+            "timestamp": sent["timestamp"],
+            "description": sent.get("description"),
+            "details": sent.get("details") or {},
         }
         client = MagicMock()
         client.post.return_value = post_resp
@@ -234,10 +241,17 @@ class TestDeliveryStateMachine:
         db = self._setup(tmp_path, payload, "evt-409bad")
         post_resp = MagicMock(); post_resp.status_code = 409
         get_resp = MagicMock(); get_resp.status_code = 200
-        # Severity differs from the payload's → conflicting duplicate
+        sent = json.loads(payload)
+        # Severity differs → canonical hash mismatch → conflicting duplicate
         get_resp.json.return_value = {
-            "event_type": "PORT_SCAN", "severity": "CRITICAL",
-            "source_address": "10.0.0.1", "destination_address": "10.0.0.2",
+            "event_id": sent["event_id"],
+            "event_type": sent["event_type"],
+            "severity": "CRITICAL",   # differs from sent "HIGH"
+            "source_address": sent["source_address"],
+            "destination_address": sent["destination_address"],
+            "timestamp": sent["timestamp"],
+            "description": sent.get("description"),
+            "details": sent.get("details") or {},
         }
         client = MagicMock()
         client.post.return_value = post_resp

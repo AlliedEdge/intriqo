@@ -118,6 +118,11 @@ RENEW_MAX_ATTEMPTS = int(os.environ.get("INTRIQO_RENEW_MAX_ATTEMPTS", "3"))
 RENEW_BACKOFF_BASE = float(os.environ.get("INTRIQO_RENEW_BACKOFF_SECONDS", "5"))
 RENEW_LOG_LEVEL = os.environ.get("INTRIQO_RENEW_LOG_LEVEL", "info").upper()
 RENEW_PID_FILE = os.environ.get("INTRIQO_RENEW_PID_FILE", "/run/intriqo/renew.pid")
+# Phase 8.5: status file so the API readiness check can report renewal health
+# without reading per-worker credential files directly.
+RENEW_STATUS_FILE = os.environ.get(
+    "INTRIQO_RENEW_STATUS_FILE", "/run/intriqo/renew-status.json"
+)
 
 # Minimum acceptable lead time — prevents misconfiguration that would cause
 # continuous renewal storms.
@@ -485,6 +490,7 @@ def main() -> int:
 
     while not stop_requested:
         cycle_start = time.monotonic()
+        cycle_failures = 0
         for entry in registry:
             if stop_requested:
                 break
@@ -492,15 +498,37 @@ def main() -> int:
                 if _should_renew(entry, logger):
                     success = _renew_entry(entry, logger)
                     if not success:
+                        cycle_failures += 1
                         logger.error(
                             "renewal failed for %s after %d attempts (total failures: %d)",
                             entry.subject, RENEW_MAX_ATTEMPTS, entry.attempts,
                         )
             except Exception as exc:
+                cycle_failures += 1
                 logger.error(
                     "unexpected renewal error for %s: %s",
                     entry.subject, type(exc).__name__,
                 )
+
+        # Phase 8.5: write sanitized status for API operational signals.
+        # Never include token values, secrets or file contents.
+        try:
+            status_payload = {
+                "supervisor_pid": os.getpid(),
+                "last_cycle_at": time.time(),
+                "subjects": [e.subject for e in registry],
+                "last_renewed": {e.subject: e.last_renewed for e in registry if e.last_renewed},
+                "failed_subjects": [e.subject for e in registry if e.attempts > 0],
+                "cycle_failures": cycle_failures,
+            }
+            status_path = pathlib.Path(RENEW_STATUS_FILE)
+            status_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_fd, tmp_path = tempfile.mkstemp(dir=status_path.parent)
+            with os.fdopen(tmp_fd, "w") as sf:
+                json.dump(status_payload, sf)
+            os.replace(tmp_path, str(status_path))
+        except Exception:
+            pass  # Status write is best-effort; never affects renewal
 
         elapsed = time.monotonic() - cycle_start
         sleep_time = max(0.0, RENEW_INTERVAL_SECONDS - elapsed)

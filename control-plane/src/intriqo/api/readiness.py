@@ -110,6 +110,29 @@ def _read_spool_status() -> dict:
     return {}
 
 
+def _read_renew_status() -> dict:
+    """Read the renewal supervisor status JSON file.  Returns {} if unavailable.
+
+    Phase 8.5: the renewal supervisor writes sanitized metadata (no token values,
+    no credential file contents) to INTRIQO_RENEW_STATUS_FILE.  This decouples
+    operational health reporting from direct credential file access.
+    """
+    path = os.environ.get("INTRIQO_RENEW_STATUS_FILE", "/run/intriqo/renew-status.json")
+    try:
+        p = pathlib.Path(path)
+        if p.is_file() and not p.is_symlink():
+            data = json.loads(p.read_text())
+            # Confirm the file is fresh (supervisor ran within last 5 × interval).
+            last_cycle = data.get("last_cycle_at", 0)
+            age = _time.time() - last_cycle
+            data["_age_seconds"] = round(age, 1)
+            data["_stale"] = age > 300  # 5 minutes
+            return data
+    except Exception:
+        pass
+    return {}
+
+
 # ---------------------------------------------------------------------------
 # Main readiness check
 # ---------------------------------------------------------------------------
@@ -251,7 +274,9 @@ def operational_signals() -> dict:
             quarantined = spool.get("quarantined", 0)
             disk_pressure = spool.get("disk_pressure", False)
             oldest = spool.get("oldest_pending_age_seconds")
-            if disk_pressure or quarantined > 0:
+            input_file_warn = spool.get("input_file_warn", False)
+            quarantine_warn = spool.get("quarantine_warn", False)
+            if disk_pressure or quarantined > 0 or input_file_warn or quarantine_warn:
                 signals["spool"] = "warning"
             elif oldest is not None and oldest > 300:
                 signals["spool"] = "warning"
@@ -262,7 +287,30 @@ def operational_signals() -> dict:
             signals["spool_disk_pressure"] = disk_pressure
             signals["spool_oldest_age_seconds"] = oldest
             signals["spool_delivery_failures"] = spool.get("delivery_failures", 0)
+            signals["spool_input_file_warn"] = input_file_warn
+            signals["spool_db_size_bytes"] = spool.get("db_size_bytes")
     except Exception:
         signals["spool"] = "unknown"
+
+    # --- renewal supervisor status (Phase 8.5) ---
+    try:
+        renew = _read_renew_status()
+        if not renew:
+            signals["renewal"] = "unknown"
+        else:
+            failed = renew.get("failed_subjects") or []
+            cycle_failures = renew.get("cycle_failures", 0)
+            stale = renew.get("_stale", False)
+            if stale:
+                signals["renewal"] = "stale"
+            elif failed or cycle_failures > 0:
+                signals["renewal"] = "warning"
+            else:
+                signals["renewal"] = "ok"
+            signals["renewal_last_cycle_age_seconds"] = renew.get("_age_seconds")
+            signals["renewal_failed_subjects"] = failed
+            signals["renewal_cycle_failures"] = cycle_failures
+    except Exception:
+        signals["renewal"] = "unknown"
 
     return signals

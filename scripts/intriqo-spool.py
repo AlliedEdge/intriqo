@@ -122,6 +122,13 @@ class Config:
     log_level: str = os.environ.get("INTRIQO_SPOOL_LOG_LEVEL", "info").upper()
     disk_free_min: int = int(os.environ.get("INTRIQO_SPOOL_DISK_FREE_MIN",
                                             str(512 * 1024 * 1024)))
+    # Maximum JSONL input file size before warning (not enforced by spool;
+    # the engine must be restarted or the file rotated by the operator).
+    input_file_warn_bytes: int = int(os.environ.get(
+        "INTRIQO_SPOOL_INPUT_FILE_WARN_BYTES", str(256 * 1024 * 1024)
+    ))
+    # Maximum quarantined events before health reports degraded status.
+    max_quarantine_warn: int = int(os.environ.get("INTRIQO_SPOOL_MAX_QUARANTINE_WARN", "10"))
 
 
 cfg = Config()
@@ -307,18 +314,47 @@ def _deliver_one(
     return DeliveryResult.TRANSIENT, f"unexpected_{code}"
 
 
+def _canonical_event_hash(event: dict) -> str:
+    """Compute a canonical hash of immutable security event fields.
+
+    Used to decide whether a 409 response is an idempotent duplicate or a
+    conflicting event sharing the same event_id.
+
+    Immutable fields: event_id, event_type, severity, source_address,
+    destination_address, timestamp, description, and the full details dict.
+    ingested_at and relationship fields (linked_*) are mutable and excluded.
+    """
+    canonical = {
+        "event_id": event.get("event_id", ""),
+        "event_type": event.get("event_type", ""),
+        "severity": event.get("severity", ""),
+        "source_address": event.get("source_address", ""),
+        "destination_address": event.get("destination_address", ""),
+        "timestamp": event.get("timestamp", ""),
+        "description": event.get("description"),
+        "details": event.get("details") or {},
+    }
+    return hashlib.sha256(
+        json.dumps(canonical, sort_keys=True, default=str).encode()
+    ).hexdigest()
+
+
 def _resolve_409(
     client: httpx.Client,
     event_id: str,
     content_hash: str,
     payload: str,
 ) -> tuple[DeliveryResult, str]:
-    """Fetch the stored event and compare identity fields to classify a 409.
+    """Fetch the stored event and compare all immutable fields to classify a 409.
 
-    The API deduplicates by event_id (primary key); a 409 means the id exists.
-    Equivalence is decided by comparing event_type, severity, source and
-    destination of the stored event with the payload's.  Matching fields →
-    idempotent duplicate; differing fields → conflicting duplicate (quarantine).
+    Uses a canonical hash of event_id, event_type, severity, source_address,
+    destination_address, timestamp, description and details.  A match across
+    all immutable fields → idempotent duplicate (safe to acknowledge).
+    Any divergence → conflicting duplicate (quarantine).
+
+    This is more complete than comparing only four address fields; it prevents
+    silent acceptance of events with the same ID but different ports, timestamps
+    or evidence payloads.
     """
     try:
         resp = client.get(
@@ -328,19 +364,17 @@ def _resolve_409(
         if resp.status_code == 200:
             stored = resp.json()
             sent = json.loads(payload)
-            same = (
-                stored.get("event_type") == sent.get("event_type")
-                and stored.get("severity") == sent.get("severity")
-                and stored.get("source_address") == sent.get("source_address")
-                and stored.get("destination_address") == sent.get("destination_address")
-            )
-            if same:
+            stored_hash = _canonical_event_hash(stored)
+            sent_hash = _canonical_event_hash(sent)
+            if stored_hash == sent_hash:
                 return DeliveryResult.DUPLICATE, "idempotent_409"
             return DeliveryResult.CONFLICTING, "conflicting_duplicate"
+        if resp.status_code in (401, 403):
+            # Can't read the stored event — treat as permanent auth failure
+            return DeliveryResult.PERMANENT, f"auth_{resp.status_code}_on_verify"
     except Exception:
         pass
-    # Can't verify — treat as transient so the event is retried; the API will
-    # return 409 again and we'll keep trying to verify.
+    # Can't verify — treat as transient so the event is retried.
     return DeliveryResult.TRANSIENT, "409_unverified"
 
 
@@ -555,7 +589,7 @@ def _recover_delivering(db: sqlite3.Connection) -> None:
 
 
 def _capacity_check(db: sqlite3.Connection) -> None:
-    """Prune old DELIVERED events to stay within capacity limits."""
+    """Prune old DELIVERED events and checkpoint WAL to stay within capacity limits."""
     # Only prune DELIVERED — never touch PENDING or QUARANTINED automatically.
     count = db.execute("SELECT COUNT(*) FROM spool WHERE state='DELIVERED'").fetchone()[0]
     if count > cfg.max_events // 2:
@@ -564,12 +598,41 @@ def _capacity_check(db: sqlite3.Connection) -> None:
             db.execute(
                 "DELETE FROM spool WHERE state='DELIVERED' AND updated_at < ?", (cutoff,)
             )
-        db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        # Checkpoint WAL after pruning to reclaim disk space.
+        # TRUNCATE blocks briefly but prevents unbounded WAL growth.
+        try:
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except Exception:
+            pass
+    # Warn if DB file (not WAL) is approaching the soft limit.
+    db_size = _safe_file_size(cfg.db_path) or 0
+    if db_size > cfg.max_bytes:
+        logger.warning(
+            "spool DB size %d bytes exceeds soft limit %d — "
+            "consider increasing INTRIQO_SPOOL_MAX_BYTES or reducing retention",
+            db_size, cfg.max_bytes,
+        )
+    # Warn if engine JSONL file is growing large.
+    input_size = _safe_file_size(cfg.input_file) or 0
+    if input_size > cfg.input_file_warn_bytes:
+        logger.warning(
+            "engine output file %s is %d bytes — "
+            "rotate or truncate after the spool has delivered all events",
+            cfg.input_file, input_size,
+        )
 
 
 # ---------------------------------------------------------------------------
 # Health snapshot
 # ---------------------------------------------------------------------------
+
+def _safe_file_size(path: str) -> int | None:
+    """Return file size in bytes, or None on any error."""
+    try:
+        return pathlib.Path(path).stat().st_size
+    except OSError:
+        return None
+
 
 def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
     row = db.execute(
@@ -596,11 +659,7 @@ def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
         pass
 
     # DB file size
-    db_size: int = 0
-    try:
-        db_size = pathlib.Path(cfg.db_path).stat().st_size
-    except OSError:
-        pass
+    db_size: int = _safe_file_size(cfg.db_path) or 0
 
     return {
         "pending": state_map.get("PENDING", 0),
@@ -618,6 +677,13 @@ def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
         "disk_free_bytes": disk_free,
         "disk_pressure": disk_free is not None and disk_free < cfg.disk_free_min,
         "db_size_bytes": db_size,
+        # Phase 8.5: add input file size and WAL size for storage bound monitoring
+        "input_file_size_bytes": _safe_file_size(cfg.input_file),
+        "wal_file_size_bytes": _safe_file_size(cfg.db_path + "-wal"),
+        "input_file_warn": (
+            (_safe_file_size(cfg.input_file) or 0) > cfg.input_file_warn_bytes
+        ),
+        "quarantine_warn": state_map.get("QUARANTINED", 0) > cfg.max_quarantine_warn,
     }
 
 
