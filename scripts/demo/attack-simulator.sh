@@ -313,6 +313,11 @@ check_dependencies() {
         warn "Install nmap for live loopback demonstrations: apt install nmap"
     fi
 
+    if ! command -v hping3 >/dev/null 2>&1; then
+        warn "hping3 not found — option 3 (SYN Flood) will show UNAVAILABLE."
+        warn "Install hping3 to enable the SYN flood simulation: apt install hping3"
+    fi
+
     if [[ ! -x "${ENGINE_BIN}" ]]; then
         fail "Engine binary not found or not executable: ${ENGINE_BIN}"
         info "Verify the INTRIQO RC3 release is installed at ${INSTALL_ROOT}"
@@ -342,7 +347,7 @@ print_menu() {
     print_banner
     echo -e "  ${W}1.${N} ${G}TCP Port Scan${N}             ${D}(live lo capture or synthetic fallback)${N}"
     echo -e "  ${W}2.${N} ${G}UDP Port Scan${N}             ${D}(synthetic TCP-SYN probe, file-sink)${N}"
-    echo -e "  ${W}3.${N} ${G}SYN Flood Simulation${N}      ${D}(synthetic: lowered-threshold detector)${N}"
+    echo -e "  ${W}3.${N} ${G}SYN Flood Simulation${N}      ${D}(live lo capture, hping3 required)${N}"
     echo -e "  ${W}4.${N} ${G}Normal / Benign Traffic${N}   ${D}(synthetic: thresholds above detection)${N}"
     echo -e "  ${W}5.${N} ${G}ML Anomaly Detection${N}      ${D}(Isolation Forest v2, flow_features.v2)${N}"
     echo -e "  ${W}6.${N} ${G}Hybrid Detection Demo${N}     ${D}(live lo capture or synthetic + ML)${N}"
@@ -811,43 +816,143 @@ sim_udp_port_scan() {
 # ---------------------------------------------------------------------------
 # Option 3 — SYN Flood Simulation
 #
-# The SynFloodDetector checks five conditions:
-#   elapsed >= minimum_observation_seconds
-#   attempts >= minimum_attempts
-#   rate >= minimum_rate_per_second
-#   incomplete >= minimum_incomplete_handshakes
-#   ratio >= incomplete_ratio_threshold
+# The SynFloodDetector groups flows by BucketKey{src_ip, dst_ip, dst_port}.
+# It requires minimum_attempts unique flow IDs *per bucket* (same dst_port).
 #
-# The synthetic source emits all packets with near-zero elapsed time, so
-# minimum_observation and minimum_rate must be set to values the source can
-# satisfy.  minimum_rate_per_second accepts 0 (non-negative); we set it to
-# zero so the rate check never blocks.  minimum_observation is set to the
-# smallest positive value that clears the validator (> 0, <= window).
+# The engine --synthetic source sends packets with a fixed source port (49152)
+# to rotating destination ports (1..unique_ports).  Each packet maps to a
+# different dst_port → different bucket → each bucket has only 1 attempt and
+# can never reach minimum_attempts.  Synthetic mode therefore cannot trigger
+# SYN_FLOOD regardless of threshold settings.
 #
-# state_expiration must be >= window_seconds (engine validates this).
+# Primary path: live loopback capture (--interface lo) with hping3 generating
+# 100 SYN packets with randomised source ports to a single destination port.
+# This creates 100 unique 5-tuples in the same bucket and fires the detector
+# at default or near-default thresholds.
+#
+# Fallback: if hping3 is absent, the simulation is marked UNAVAILABLE with a
+# clear explanation rather than fabricating a result via synthetic mode.
 # ---------------------------------------------------------------------------
 sim_syn_flood() {
     echo
     sep2
-    echo -e "${W}  SYN FLOOD SIMULATION — Synthetic${N}"
+    echo -e "${W}  SYN FLOOD SIMULATION${N}"
     sep2
     echo
-    warn "INPUT TYPE: SYNTHETIC"
-    info "Detector thresholds are lowered to values the synthetic source can satisfy."
-    info "No real flood traffic is generated.  No host network is affected."
+
+    if [[ ! -x "${ENGINE_BIN}" ]]; then
+        fail "Engine binary not found: ${ENGINE_BIN}"; pause_return; return 1
+    fi
+    step "Verifying Control Plane readiness..."
+    if ! check_api_ready; then
+        fail "Control Plane at ${API_BASE} is not responding."
+        info "Check: systemctl status intriqo.target"
+        pause_return; return 1
+    fi
+    ok "Control Plane ready"
+
+    if ! command -v hping3 >/dev/null 2>&1; then
+        echo
+        fail "hping3 not found — SYN flood simulation is UNAVAILABLE."
+        echo
+        warn "WHY synthetic mode cannot substitute:"
+        dim "  The engine --synthetic source sends packets with a fixed source port"
+        dim "  (49152) to rotating destination ports.  The SynFloodDetector groups"
+        dim "  flows by {src_ip, dst_ip, dst_port}.  Each synthetic packet lands in"
+        dim "  a different bucket with only 1 attempt — the minimum_attempts check"
+        dim "  can never be satisfied regardless of threshold settings."
+        echo
+        info "Install hping3 to enable this simulation:"
+        dim "  sudo apt install hping3"
+        echo
+        info "Manual equivalent (once hping3 is installed):"
+        dim "  sudo hping3 -S --flood --rand-source -p 19999 127.0.0.1 -c 150"
+        echo
+        pause_return; return 0
+    fi
+
+    warn "INPUT TYPE: LIVE LOOPBACK"
+    info "hping3 sends 150 TCP SYN packets with randomised source ports to 127.0.0.1:19999"
+    info "BPF filter restricts capture to that port only — no other traffic is affected."
     echo
 
-    run_synthetic_simulation "SYN Flood (Synthetic)" \
-        --synthetic-packets 20 \
-        --synthetic-unique-ports 20 \
+    TMPDIR_WORK=$(mktemp -d "/tmp/intriqo-demo-XXXXXXXXXX")
+    local events_out="${TMPDIR_WORK}/engine-events.jsonl"
+    local engine_log="${TMPDIR_WORK}/engine.log"
+
+    step "Starting capture engine on lo..."
+    "${ENGINE_BIN}" \
+        --interface lo \
+        --no-promiscuous \
+        --filter 'tcp and dst host 127.0.0.1 and dst port 19999' \
+        --sink file \
+        --output "${events_out}" \
         --synflood-window 10 \
-        --synflood-minimum-observation 0.001 \
-        --synflood-minimum-attempts 20 \
-        --synflood-minimum-rate 0 \
-        --synflood-incomplete-ratio 0.5 \
-        --synflood-minimum-incomplete 10 \
-        --synflood-cooldown 2 \
-        --synflood-state-expiration 10
+        --synflood-minimum-observation 0.5 \
+        --synflood-minimum-attempts 100 \
+        --synflood-minimum-rate 50 \
+        --synflood-incomplete-ratio 0.9 \
+        --synflood-minimum-incomplete 50 \
+        --synflood-cooldown 5 \
+        --synflood-state-expiration 30 \
+        --flow-idle-timeout 20 \
+        --log-level error \
+        >"${TMPDIR_WORK}/engine.stdout" 2>"${engine_log}" &
+    ENGINE_PID=$!
+    CLEANUP_ENGINE=true
+
+    sleep 1.5
+    if ! kill -0 "${ENGINE_PID}" 2>/dev/null; then
+        fail "Capture engine exited prematurely."
+        head -15 "${engine_log}" | sed 's/^/    /' >&2
+        CLEANUP_ENGINE=false
+        pause_return; return 1
+    fi
+    ok "Capture engine started (PID ${ENGINE_PID})"
+
+    step "Sending 150 SYN packets to 127.0.0.1:19999 (randomised source ports)..."
+    # hping3 --flood is unbounded; use -c 150 for a fixed burst.
+    # --rand-source generates random source IPs AND random source ports.
+    hping3 -S --rand-source -p 19999 -c 150 127.0.0.1 >/dev/null 2>&1 || true
+    ok "SYN burst complete"
+
+    step "Waiting for flow expiry and detection (12 s)..."
+    sleep 12
+
+    step "Stopping capture engine..."
+    CLEANUP_ENGINE=false
+    kill -TERM "${ENGINE_PID}" 2>/dev/null || true
+    local sw=0
+    while kill -0 "${ENGINE_PID}" 2>/dev/null && (( sw < 10 )); do
+        sleep 0.5; (( sw++ )) || true
+    done
+    kill -KILL "${ENGINE_PID}" 2>/dev/null || true
+    wait "${ENGINE_PID}" 2>/dev/null || true
+    ENGINE_PID=""
+    ok "Capture engine stopped"
+
+    local event_count=0
+    [[ -f "${events_out}" ]] && \
+        event_count=$(wc -l < "${events_out}" 2>/dev/null || echo 0)
+    event_count=$(( event_count + 0 ))
+
+    ok "Detection results collected"
+    if (( event_count > 0 )); then
+        local first_event
+        first_event=$(head -1 "${events_out}")
+        show_detection_summary "${first_event}"
+        step "Submitting event to spool for agent workflow..."
+        submit_event_and_poll_agents "${first_event}"
+    else
+        show_no_detection_summary
+        warn "No SYN_FLOOD event generated."
+        info "Check the engine log: ${engine_log}"
+        dim "  Common causes: hping3 rate was too low, or the BPF filter dropped packets."
+    fi
+
+    dim "Engine log: ${engine_log}"
+    echo -e "${D}  Returning to main menu...${N}"
+    pause_return
 }
 
 # ---------------------------------------------------------------------------
