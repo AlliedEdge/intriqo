@@ -1,308 +1,289 @@
 # INTRIQO Attack Simulation Lab
 
 Interactive terminal demonstration for the INTRIQO IDS pipeline.  
-Runs on the deployed Dell server (Ubuntu 26.04 LTS, `/opt/intriqo/current`).
+Targets the RC3 release installed on the Dell server (`/opt/intriqo/current`).
 
 ---
 
-## Overview
+## Quick start
 
-The simulator provides a colour-coded menu of nine options:
+```bash
+# One-time: set up the demo staging directory (sysadmin home)
+mkdir -p /home/sysadmin/intriqo-demo/runs
+mkdir -p /home/sysadmin/intriqo-demo/pcaps
+
+# Copy the script from the repository
+rsync -av scripts/demo/ sysadmin@<dell-host>:/home/sysadmin/intriqo-demo/scripts/demo/
+
+# Launch
+sudo bash /home/sysadmin/intriqo-demo/scripts/demo/attack-simulator.sh
+```
+
+---
+
+## Menu
 
 | Option | Scenario | Input type |
 |--------|----------|------------|
-| 1 | TCP Port Scan | Live lab (10.77.0.10 → 10.77.0.20) |
-| 2 | UDP Port Scan | Live lab (10.77.0.10 → 10.77.0.20) |
-| 3 | SYN Flood | Live lab (100 flows at 75 pkt/s) |
+| 1 | TCP Port Scan | Synthetic (192.0.2.10 → 198.51.100.20) |
+| 2 | UDP Port Scan | Synthetic TCP fallback — see note below |
+| 3 | SYN Flood | Synthetic (lowered detector thresholds) |
 | 4 | Normal / Benign Traffic | Synthetic (thresholds above detection) |
 | 5 | ML Anomaly Detection | Synthetic + Isolation Forest v2 |
-| 6 | Hybrid Detection Demo | Live lab + ML inference pipeline |
+| 6 | Hybrid Detection Demo | Synthetic IDS + ML inference pipeline |
 | 7 | Replay Supported Attack PCAP | Offline PCAP (operator-supplied) |
-| 8 | View INTRIQO Service Status | systemd + API + topology |
-| 9 | View Agent Reasoning Logs | Control Plane API + local log |
+| 8 | View INTRIQO Service Status | systemd + API + credential + spool checks |
+| 9 | View Agent Reasoning Logs | Control Plane API + local log file |
 
-All live traffic is strictly confined to four Linux network namespaces
-(`intriqo-attacker`, `intriqo-victim`, `intriqo-switch`, `intriqo-monitor`).
-No packets reach the physical network.  No firewall rules, deployed services,
-database schemas, or ML models are modified.
+> **Note — Option 2 (UDP Port Scan):** the engine `--synthetic` source generates
+> TCP SYN packets only; it cannot produce UDP flows.  Option 2 therefore runs
+> a TCP probe burst with a clear warning, and explains how to run a genuine UDP
+> scan using the lab topology (`scripts/lab/intriqo-demo.sh setup` +
+> `generate-demo-traffic.sh udp-port-scan`).
+
+---
+
+## RC3 deployment configuration
+
+The script honours these environment overrides.  All defaults match the RC3
+installed layout; override only what differs on your server.
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `CREDENTIAL_FILE` | `/etc/intriqo/secrets/engine-token` | Single-line bare bearer token for the engine |
+| `ML_PYTHON` | `/home/sysadmin/intriqo-demo/ml-venv/bin/python` | Python interpreter with `intriqo_ml` installed |
+| `ML_ARTIFACTS_DIR` | `/opt/intriqo/current/share/intriqo/models/controlled-v2/isolation-forest-v2` | Trained model directory |
+| `ML_FEATURE_CONTRACT_PATH` | `/opt/intriqo/current/share/intriqo/contracts/features/flow_features_v2.json` | Feature contract JSON |
+| `ML_STAGING_DIR` | `/home/sysadmin/intriqo-demo` | Writable staging area for ML run directories |
+| `ENGINE_BIN` | `/opt/intriqo/current/bin/intriqo-engine` | Engine binary |
+| `SPOOL_FILE` | `/var/lib/intriqo/engine/events.jsonl` | Engine event spool |
+| `API_PORT` | `18000` | Control Plane API port |
+| `DASHBOARD_PORT` | `18443` | Dashboard HTTPS port |
+
+Export overrides before running:
+
+```bash
+export CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
+sudo -E bash /home/sysadmin/intriqo-demo/scripts/demo/attack-simulator.sh
+```
 
 ---
 
 ## Prerequisites
 
-### On the Dell server
-
-| Requirement | Notes |
+| Requirement | Check |
 |-------------|-------|
-| INTRIQO release installed | `/opt/intriqo/current/bin/intriqo-engine` must be executable |
+| INTRIQO RC3 installed | `/opt/intriqo/current/bin/intriqo-engine` must be executable |
 | INTRIQO services running | `systemctl status intriqo.target` |
 | `python3` | Standard on Ubuntu 26.04 |
 | `curl` | Standard |
-| `iproute2` | Standard (`ip` command) |
-| `tcpreplay` | Required only for option 7 (PCAP replay) |
-| SSH reverse tunnel from Victus | Required only for LLM agent reasoning |
+| ML venv | `ls /home/sysadmin/intriqo-demo/ml-venv/bin/python` |
+| `intriqo_ml` in venv | `ml-venv/bin/python -m intriqo_ml.ml_worker --help` |
+| Spool writable by root | `ls -l /var/lib/intriqo/engine/events.jsonl` |
 
-### Demo lab topology
-
-The live simulation options (1, 2, 3, 6) require the namespace topology to be
-running.  Set it up once per reboot:
-
-```bash
-sudo /opt/intriqo/current/scripts/lab/intriqo-demo.sh setup
-```
-
-Verify it is up:
-
-```bash
-sudo /opt/intriqo/current/scripts/lab/intriqo-demo.sh status
-```
-
-If the topology is already set up from a previous session, bring it back:
-
-```bash
-sudo /opt/intriqo/current/scripts/lab/intriqo-demo.sh up
-```
-
-### ML artifacts
-
-Options 5 and 6 expect the trained model files at:
-
-```
-/opt/intriqo/current/share/intriqo/models/controlled-v2/isolation-forest-v2/
-  model.joblib
-  threshold.json
-  feature_schema.json
-  model_metadata.json
-/opt/intriqo/current/share/intriqo/contracts/features/flow_features_v2.json
-```
-
-These are part of the INTRIQO release and should already be present on the
-deployed Dell server.
+The script does **not** require `ip`/`iproute2` — all simulations use
+`--synthetic` mode and no network namespaces.
 
 ---
 
-## Deployment — copying the demo files to Dell
+## Credential file format
 
-From this repository on your development machine:
+RC3 stores the engine bearer token as a plain single-line file:
 
-```bash
-# Replace <dell-host> with the server's hostname or IP address.
-rsync -av scripts/demo/ sysadmin@<dell-host>:/home/sysadmin/intriqo-demo/scripts/demo/
+```
+/etc/intriqo/secrets/engine-token
 ```
 
-Or using `scp`:
+Content: one line, the bare JWT, no `KEY=` prefix.  The script reads this
+with `read_engine_token()` (strips whitespace, no KEY= parsing).
+
+For operator-token polling (agent workflow status), set:
 
 ```bash
-scp -r scripts/demo/ sysadmin@<dell-host>:/home/sysadmin/intriqo-demo/scripts/demo/
+export INTRIQO_OPERATOR_TOKEN=<operator-jwt>
 ```
+
+Agent polling is optional and degrades gracefully when the token is absent.
 
 ---
 
-## Launching the interactive menu
+## Spool file permissions
+
+The script appends events to `/var/lib/intriqo/engine/events.jsonl` so the
+existing `intriqo-spool` service can deliver them to the Control Plane.
+
+The spool file is owned by the `intriqo-engine` service user.  Running the
+script as root is usually sufficient, but if the spool is mode `640`:
 
 ```bash
-sudo bash /home/sysadmin/intriqo-demo/scripts/demo/attack-simulator.sh
+sudo chmod o+w /var/lib/intriqo/engine/events.jsonl
+# or add root to the intriqo-engine group:
+sudo usermod -aG intriqo-engine root
 ```
 
-The script **must run as root** (or with `sudo`) because it needs to:
-
-- Enter network namespaces (`ip netns exec`) to run the capture engine and
-  generate traffic.
-- Read the service-token credential file.
+Option 8 (Service Status) reports whether the spool is writable before any
+simulation is run.
 
 ---
 
-## Credential file location
+## ML staging directories
 
-The script reads tokens from:
-
-```
-/opt/intriqo/current/etc/service-tokens.env
-```
-
-This file is written by the INTRIQO launcher and contains:
+Options 5 (ML Anomaly) and 6 (Hybrid) create a unique subdirectory under
+`ML_STAGING_DIR/runs/` for each simulation run.  This satisfies the ML
+worker's path-isolation requirement (output, ledger, and stats files must be
+outside the artifact directory).
 
 ```
-INTRIQO_CONTROL_PLANE_TOKEN=<engine/spool bearer token>
-INTRIQO_OPERATOR_TOKEN=<operator bearer token>
+/home/sysadmin/intriqo-demo/
+├── ml-venv/           ← Python venv with intriqo_ml
+├── runs/
+│   ├── demo-abc123/   ← one per simulation run (deleted on exit)
+│   │   ├── flow_features.jsonl
+│   │   ├── ml_anomalies.jsonl
+│   │   ├── ml_ledger.db
+│   │   └── ml_stats.json
+│   └── ...
+└── pcaps/             ← operator-supplied PCAP files (option 7)
 ```
 
-No credentials are hardcoded.  If this path differs on your deployment, set
-the `CREDENTIAL_FILE` environment variable before running:
-
-```bash
-CREDENTIAL_FILE=/path/to/service-tokens.env \
-  sudo -E bash scripts/demo/attack-simulator.sh
-```
+Run directories are removed automatically on script exit or `Ctrl+C`.
 
 ---
 
-## What each option actually does
+## What each simulation actually does
 
-### Option 1 — TCP Port Scan
+### Options 1, 2, 3 — Port Scan / SYN Flood (synthetic)
 
-1. Verifies the demo topology is running.
-2. Starts the C++ engine on `tap-intriqo` inside `intriqo-monitor` namespace
-   with `--sink http`.
-3. Calls `generate-demo-traffic.sh port-scan`, which runs
-   `security-lab/controlled_v2/traffic.py port-scan` inside the
-   `intriqo-attacker` namespace: 10 unique TCP destination ports, 20 attempts,
-   20 pkt/s.
-4. Stops the engine gracefully.
-5. Retrieves the `PORT_SCAN` event from `/api/v1/events`.
-6. Displays detection summary and triggers the agent investigation workflow.
+```
+engine --synthetic --sink file --output RUNDIR/events.jsonl [thresholds]
+  → events.jsonl appended to /var/lib/intriqo/engine/events.jsonl
+  → intriqo-spool delivers to Control Plane
+  → agent workflow triggered
+```
 
-### Option 2 — UDP Port Scan
+**Option 1 (TCP Port Scan):** 20 SYNs across 10 unique ports — matches default
+`PortScanDetector` thresholds exactly → `PORT_SCAN` event.
 
-Same flow as option 1 but uses `udp-port-scan`: 10 bounded UDP probes.
-The engine's flow parser and port-scan detector handle UDP traffic.
+**Option 2 (UDP Port Scan):** runs the same TCP probe with a warning that
+native UDP requires the lab topology.
 
-### Option 3 — SYN Flood
+**Option 3 (SYN Flood):** 20 SYNs across 20 unique source ports with detector
+thresholds lowered to `minimum-attempts=20`, `minimum-rate=10`, `window=5s`
+→ `SYN_FLOOD` event from the existing `SynFloodDetector`.
 
-Same flow as option 1 but uses `syn-flood`: 100 unique 5-tuples at 75 SYN/s.
-The `SynFloodDetector` raises a `SYN_FLOOD` event.
+### Option 4 — Benign Traffic (synthetic)
 
-### Option 4 — Normal / Benign Traffic
-
-Runs the engine in `--synthetic` mode with 5 unique-port SYNs but sets the
-`--portscan-unique-port-threshold` to 20.  The synthetic source does not cross
-the detection threshold, so no alert is generated — confirming benign baseline.
-No raw capture socket is opened.
+```
+engine --synthetic-unique-ports 5 --portscan-unique-port-threshold 20
+  → 0 events produced → "benign confirmed"
+```
 
 ### Option 5 — ML Anomaly Detection
 
-1. Runs the engine in `--synthetic` mode with `--feature-output` and
-   `--feature-schema flow_features.v2`, which writes `flow_features.v2` JSONL
-   to a temporary directory.
-2. Invokes `python3 -m intriqo_ml.ml_worker` with the locked
-   `controlled-v2/isolation-forest-v2` model artifacts.
-3. Displays flows extracted, flows analysed, anomalous / non-anomalous counts,
-   individual anomaly scores, detection threshold, and inference latency.
-4. Submits **at most one** anomaly event to the spool for the agent workflow.
-   Never manufactures or modifies scores.
+```
+engine --synthetic --sink file --feature-output RUNDIR/flow_features.jsonl \
+       --feature-schema flow_features.v2
+  → ml-venv/bin/python -m intriqo_ml.ml_worker flow_features.jsonl
+      --output RUNDIR/ml_anomalies.jsonl
+      --ledger RUNDIR/ml_ledger.db
+      --stats  RUNDIR/ml_stats.json
+  → at-most-one anomaly appended to spool
+```
 
-### Option 6 — Hybrid Detection Demo
+### Option 6 — Hybrid Detection
 
-1. Starts the engine on `tap-intriqo` with both `--sink file` and
-   `--feature-output` active simultaneously.
-2. Generates TCP port-scan traffic through the lab.
-3. Stops the engine.
-4. Runs the ML worker on the extracted features.
-5. Displays both the IDS deterministic result (`PORT_SCAN`) and the ML result
-   side by side.
-6. Submits the IDS event to the agent workflow.
+Runs options 1 and 5 on the same synthetic traffic in a single engine
+invocation (`--sink file --feature-output` active together).
 
 ### Option 7 — PCAP Replay
 
-Looks for `.pcap` / `.pcapng` files in `/home/sysadmin/intriqo-demo/pcaps/`
-and `${INSTALL_ROOT}/share/intriqo/pcaps/`.  If found, presents a numbered
-list and replays the selected file through the engine with `--pcap FILE --sink
-http`.  Explicitly labelled as **OFFLINE REPLAY** in the output.
+```
+engine --pcap FILE --sink file --output RUNDIR/events.jsonl
+  → events appended to spool
+```
 
-If no PCAP files are present, the option reports the exact reason and shows
-the manual command to run a replay directly.
-
-### Option 8 — Service Status
-
-Checks:
-- `systemctl` status for all known INTRIQO services.
-- Control Plane `/ready` endpoint.
-- Event count in the database via `/api/v1/events`.
-- Lab topology namespace presence.
-- Spool file size and line count.
-- Engine binary presence.
-- Ollama endpoint (`127.0.0.1:11435`).
-
-### Option 9 — Agent Reasoning Logs
-
-Fetches the five most recent findings from `/api/v1/findings` and displays:
-- Agent name, finding status, confidence.
-- LLM reasoning verdict: `ACCEPTED`, `REJECTED`, `TIMEOUT`, or `DETERMINISTIC`.
-- Finding summary.
-
-Also tails the local agent log file if present.
+Looks for PCAP files in `ML_STAGING_DIR/pcaps/` and
+`INSTALL_ROOT/share/intriqo/pcaps/`.  Reports clearly if none are found.
 
 ---
 
 ## Safety guarantees
 
-- **No public IP addresses** — all traffic uses `10.77.0.0/24` loopback namespaces.
-- **No arbitrary target input** — target addresses are fixed by the lab profile.
-- **No external scanning** — the script never calls `nmap` or any internet-facing tool.
-- **No firewall changes** — the script never modifies `iptables`, `nftables`, or `ufw`.
-- **No destructive operations** — no files are deleted, no services are restarted.
-- **Bounded traffic** — SYN flood is capped at 100 flows; port scans at 20 attempts.
-- **Automatic cleanup** — the capture engine is killed and temp directories removed
-  on `Ctrl+C`, `EXIT`, or any abnormal termination.
-- **Event ID deduplication** — events are submitted to the spool and deduplicated
-  by `event_id` before reaching the Control Plane.
-- **At-most-one ML event** — only the first anomaly from an ML run is submitted to
-  the agent workflow.
+| Property | Implementation |
+|----------|---------------|
+| No public IP addresses | All synthetic traffic uses RFC 5737 `192.0.2.0/24` |
+| No network namespace required | `--synthetic` mode, no `ip netns exec` |
+| No firewall changes | No `iptables`/`nftables`/`ufw` calls anywhere |
+| No backend modifications | Read-only API calls only; engine uses file-sink |
+| No model modifications | Locked SHA-256 hashes verified by ML worker |
+| Bounded traffic | Synthetic source: ≤20 packets per run |
+| At-most-one ML event | Only the first anomaly is submitted to the spool |
+| Automatic cleanup | `trap cleanup EXIT INT TERM` removes run directories |
+| Event ID deduplication | Handled by the existing `intriqo-spool` service |
+| No hardcoded credentials | Token read from file at runtime; never logged |
 
 ---
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---------|--------------|-----|
-| "Lab topology is not running" | Namespaces not created | `sudo intriqo-demo.sh setup` |
-| "INTRIQO_CONTROL_PLANE_TOKEN not found" | Credential file absent | Start INTRIQO services; check `CREDENTIAL_FILE` |
-| "Control Plane not responding" | Backend not running | `systemctl start intriqo.target` |
-| "ML artifact not found" | Model not deployed | Copy `ml/artifacts/models/controlled-v2/` to the release share |
-| "No events retrieved" | Spool delivery lag | Wait 5–10 s; check the dashboard directly |
-| "Engine exited prematurely" | Interface not found | Verify `intriqo-monitor` namespace and `tap-intriqo` interface exist |
-| "Ollama not responding" | SSH tunnel down | Re-establish the reverse tunnel from Victus: `ssh -R 11435:localhost:11434 sysadmin@dell` |
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `Credential file not found` | Wrong path | `export CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token` |
+| `Engine token empty` | File is empty or wrong format | Verify file contains a bare JWT (no `KEY=` prefix) |
+| `Control Plane not responding` | Service down | `systemctl start intriqo.target` |
+| `ML artifact not found` | Wrong `ML_ARTIFACTS_DIR` | `export ML_ARTIFACTS_DIR=/correct/path` |
+| `ML Python not found` | Venv missing | Create: `python3 -m venv /home/sysadmin/intriqo-demo/ml-venv && ml-venv/bin/pip install -e ml/` |
+| `Spool file is NOT writable` | Permission | `sudo chmod o+w /var/lib/intriqo/engine/events.jsonl` |
+| `No anomalies detected` | Synthetic flows score below threshold | Expected for benign demo; use option 1 to see IDS event instead |
+| `No agent finding received` | Agents not running or token absent | Check `systemctl status intriqo-agents`; set `INTRIQO_OPERATOR_TOKEN` |
+| `unknown terminal type` / garbled menu | TERM unset | Script sets `TERM=xterm` automatically as fallback |
+| `SYN_FLOOD not detected` | Thresholds | Option 3 lowers thresholds to match synthetic source; check engine log |
 
 ---
 
-## Files created by this demo
-
-| Path | Purpose |
-|------|---------|
-| `/tmp/intriqo-demo-*/` | Unique temp dirs per simulation run; deleted on exit |
-| `/home/sysadmin/intriqo-demo/pcaps/` | Optional operator-supplied PCAP files |
-
-No other paths are written.
-
----
-
-## Architecture diagram (data flow)
+## Architecture (data flow)
 
 ```
-┌───────────────────────────────────────────────────────────────────┐
-│  attack-simulator.sh (root)                                       │
-│                                                                   │
-│  Option 1/2/3/6                     Option 5/6                    │
-│  ┌─────────────────────┐            ┌──────────────────────────┐  │
-│  │  generate-demo-     │            │  intriqo-engine          │  │
-│  │  traffic.sh         │            │  --synthetic             │  │
-│  │  (attacker ns)      │            │  --feature-output ...    │  │
-│  └────────┬────────────┘            └──────────┬───────────────┘  │
-│           │ packets                             │ flow_features.v2 │
-│           ▼                                     ▼                  │
-│  ┌─────────────────────┐            ┌──────────────────────────┐  │
-│  │  intriqo-engine     │            │  intriqo_ml.ml_worker    │  │
-│  │  tap-intriqo        │            │  (Isolation Forest v2)   │  │
-│  │  (monitor ns)       │            └──────────┬───────────────┘  │
-│  └────────┬────────────┘                       │ ML_ANOMALY event │
-│           │ event (HTTP)                        │                  │
-│           ▼                                     ▼                  │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │  INTRIQO Control Plane  (http://127.0.0.1:18000)            │  │
-│  │  POST /api/v1/events  →  spool deduplication  →  database   │  │
-│  │  Auto-trigger INVESTIGATION task  →  agent poller           │  │
-│  └────────┬────────────────────────────────────────────────────┘  │
-│           │                                                        │
-│           ▼                                                        │
-│  ┌─────────────────────────────────────────────────────────────┐  │
-│  │  Agent Workflow                                             │  │
-│  │  Investigation → Threat Intel → Correlation → Response      │  │
-│  │  LLM: Qwen 2.5 7B  (127.0.0.1:11435 via SSH tunnel)        │  │
-│  │  Deterministic policy evaluation always applied             │  │
-│  └────────┬────────────────────────────────────────────────────┘  │
-│           │                                                        │
-│           ▼                                                        │
-│  GET /api/v1/findings  →  display reasoning receipt               │
-│  Dashboard:  https://127.0.0.1:18443                              │
-└───────────────────────────────────────────────────────────────────┘
+attack-simulator.sh
+│
+│  Options 1–4, 7
+│  ┌──────────────────────────────────────────┐
+│  │  intriqo-engine --synthetic / --pcap     │
+│  │  --sink file --output RUNDIR/events.jsonl │
+│  └────────────────┬─────────────────────────┘
+│                   │ JSONL events
+│                   ▼
+│  Options 5–6 also:
+│  ┌──────────────────────────────────────────┐
+│  │  intriqo-engine --feature-output         │
+│  │  --feature-schema flow_features.v2       │
+│  └────────────────┬─────────────────────────┘
+│                   │ flow_features.v2 JSONL
+│                   ▼
+│  ┌──────────────────────────────────────────┐
+│  │  ml-venv/python -m intriqo_ml.ml_worker  │
+│  │  Isolation Forest v2                     │
+│  └────────────────┬─────────────────────────┘
+│                   │ ML_ANOMALY events (at-most-one)
+│                   ▼
+│  append_to_spool() → /var/lib/intriqo/engine/events.jsonl
+│                   │
+│                   ▼
+│  intriqo-spool (systemd service)
+│  deduplicate by event_id → POST /api/v1/events
+│                   │
+│                   ▼
+│  INTRIQO Control Plane (http://127.0.0.1:18000)
+│  Auto-trigger INVESTIGATION task
+│                   │
+│                   ▼
+│  Agent workflow:
+│  Investigation → Threat Intel → Correlation → Response
+│  LLM: Qwen 2.5 7B (127.0.0.1:11435 — SSH tunnel from Victus)
+│  Deterministic policy evaluation always applied
+│                   │
+│                   ▼
+│  GET /api/v1/findings → display reasoning receipt
+│
+└── Dashboard: https://127.0.0.1:18443
 ```
