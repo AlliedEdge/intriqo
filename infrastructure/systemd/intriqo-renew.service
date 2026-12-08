@@ -35,7 +35,11 @@ ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
 Restart=on-failure
 RestartSec=10s
 TimeoutStartSec=30
-TimeoutStopSec=15
+# Fix 7: TimeoutStopSec must exceed RENEW_INTERVAL_SECONDS (30s default) to
+# allow the supervisor to wake from its interruptible sleep and exit cleanly.
+# With threading.Event the wake is near-instant, but 45s provides headroom
+# if a renewal cycle is in progress when SIGTERM arrives.
+TimeoutStopSec=45
 
 StandardOutput=journal
 StandardError=journal
@@ -48,7 +52,7 @@ ProtectHome=yes
 ReadWritePaths=/etc/intriqo/secrets /run/intriqo/renew
 ReadOnlyPaths=/opt/intriqo/current
 
-RuntimeDirectory=intriqo intriqo/renew
+RuntimeDirectory=intriqo/renew
 RuntimeDirectoryMode=0750
 
 # Conservative resource limit for the renewal supervisor

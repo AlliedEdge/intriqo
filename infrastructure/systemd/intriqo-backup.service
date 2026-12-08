@@ -15,6 +15,9 @@ Type=oneshot
 # Future: replace with a dedicated intriqo-backup system account.
 User=root
 EnvironmentFile=/etc/intriqo/secrets/database.env
+# INTRIQO_BACKUP_RETENTION_DAYS: 0 = keep forever, default = 30 days.
+# Set in /etc/intriqo/api.env or override here.
+Environment=INTRIQO_BACKUP_RETENTION_DAYS=30
 ExecStart=/opt/intriqo/current/scripts/backup-database.sh
 StandardOutput=journal
 StandardError=journal

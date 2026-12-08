@@ -831,6 +831,9 @@ def main() -> int:
             snap = health_snapshot(db_conn)
             tmp_fd, tmp_path = tempfile.mkstemp(dir=pathlib.Path(status_file).parent or ".")
             try:
+                # Fix 4: mode 0644 so the API process (different UID) can read it.
+                # Status files contain no secrets — only counters and timestamps.
+                os.chmod(tmp_fd, 0o644)
                 with os.fdopen(tmp_fd, "w") as f:
                     json.dump(snap, f)
                 os.replace(tmp_path, status_file)

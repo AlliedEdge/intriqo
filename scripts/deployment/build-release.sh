@@ -140,8 +140,7 @@ rsync -a --exclude "*.map" "$FRONTEND_DIST/" "$STAGE_DIR/frontend/dist/"
 
 # Infrastructure
 mkdir -p "$STAGE_DIR/infrastructure/systemd"
-rsync -a "$REPO_ROOT/infrastructure/systemd/" "$STAGE_DIR/infrastructure/systemd/"
-mkdir -p "$STAGE_DIR/infrastructure/nginx"
+rsync -a "$REPO_ROOT/infrastructure/systemd/" "$STAGE_DIR/infrastructure/systemd/"mkdir -p "$STAGE_DIR/infrastructure/nginx"
 rsync -a "$REPO_ROOT/infrastructure/nginx/" "$STAGE_DIR/infrastructure/nginx/"
 mkdir -p "$STAGE_DIR/infrastructure/postgres"
 cp "$REPO_ROOT/infrastructure/postgres/runtime-role.sql" "$STAGE_DIR/infrastructure/postgres/"
@@ -161,6 +160,7 @@ install -m 0755 "$REPO_ROOT/scripts/intriqo-renew.py"  "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/intriqo-spool.py"  "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/run-agent.py"      "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/identity-admin.py" "$STAGE_DIR/scripts/"
+install -m 0755 "$REPO_ROOT/scripts/check-credential-fresh.sh" "$STAGE_DIR/scripts/"
 rsync -a --include="*.sh" --exclude="*" \
     "$REPO_ROOT/scripts/deployment/" "$STAGE_DIR/scripts/deployment/"
 chmod 0755 "$STAGE_DIR/scripts/deployment/"*.sh 2>/dev/null || true
@@ -313,7 +313,9 @@ if [[ "$TEST_EXTRACT" == true ]]; then
         "scripts/identity-admin.py"
         "scripts/deployment/install.sh"
         "scripts/deployment/preflight.sh"
+        "scripts/check-credential-fresh.sh"
         "infrastructure/systemd/intriqo.slice"
+        "infrastructure/systemd/intriqo-tmpfiles.conf"
         "docs/deployment/dell-installation-runbook.md"
     )
     missing=0

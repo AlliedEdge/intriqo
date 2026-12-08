@@ -179,6 +179,8 @@ install -m 0755 "$REPO_ROOT/scripts/run-agent.py"      "$RELEASE_DIR/scripts/run
 install -m 0755 "$REPO_ROOT/scripts/identity-admin.py" "$RELEASE_DIR/scripts/identity-admin.py"
 install -m 0755 "$REPO_ROOT/scripts/intriqo-renew.py"  "$RELEASE_DIR/scripts/intriqo-renew.py"
 install -m 0755 "$REPO_ROOT/scripts/intriqo-spool.py"  "$RELEASE_DIR/scripts/intriqo-spool.py"
+install -m 0755 "$REPO_ROOT/scripts/check-credential-fresh.sh" \
+                "$RELEASE_DIR/scripts/check-credential-fresh.sh"
 install -m 0755 "$REPO_ROOT/scripts/deployment/backup-database.sh" \
                 "$RELEASE_DIR/scripts/backup-database.sh"
 install -m 0755 "$REPO_ROOT/scripts/deployment/restore-database.sh" \
@@ -245,6 +247,7 @@ chmod 755 \
     "$RELEASE_DIR/scripts/identity-admin.py" \
     "$RELEASE_DIR/scripts/intriqo-renew.py" \
     "$RELEASE_DIR/scripts/intriqo-spool.py" \
+    "$RELEASE_DIR/scripts/check-credential-fresh.sh" \
     "$RELEASE_DIR/scripts/backup-database.sh" \
     "$RELEASE_DIR/scripts/restore-database.sh"
 
@@ -279,8 +282,7 @@ for unit_file in \
     "$REPO_ROOT/infrastructure/systemd/intriqo-renew.service" \
     "$REPO_ROOT/infrastructure/systemd/intriqo-spool.service" \
     "$REPO_ROOT/infrastructure/systemd/intriqo-backup.service" \
-    "$REPO_ROOT/infrastructure/systemd/intriqo-backup.timer"; do
-    if [[ -f "$unit_file" ]]; then
+    "$REPO_ROOT/infrastructure/systemd/intriqo-backup.timer"; do    if [[ -f "$unit_file" ]]; then
         install -m 0644 "$unit_file" "$SYSTEMD_DIR/$(basename "$unit_file")"
         echo "  Installed: $(basename "$unit_file")"
     else
@@ -289,6 +291,20 @@ for unit_file in \
 done
 systemctl daemon-reload
 echo "  systemd units installed and daemon reloaded"
+
+# Fix 3: Install tmpfiles.d rule so /run/intriqo is pre-created as root:root
+# 0755 at boot — before any service's RuntimeDirectory creates subdirs.
+# Without this, whichever service starts first owns /run/intriqo, and
+# services with different UIDs cannot create their subdirectories.
+TMPFILES_SRC="$REPO_ROOT/infrastructure/systemd/intriqo-tmpfiles.conf"
+if [[ -f "$TMPFILES_SRC" ]]; then
+    install -m 0644 "$TMPFILES_SRC" /etc/tmpfiles.d/intriqo.conf
+    # Apply immediately (creates /run/intriqo now if absent)
+    systemd-tmpfiles --create /etc/tmpfiles.d/intriqo.conf
+    echo "  tmpfiles.d rule installed: /run/intriqo pre-created as root:root 0755"
+else
+    echo "  WARNING: intriqo-tmpfiles.conf not found — /run/intriqo may have wrong ownership" >&2
+fi
 
 # Confirm intriqo.slice is installed (belt-and-suspenders check)
 [[ -f "$SYSTEMD_DIR/intriqo.slice" ]] || {

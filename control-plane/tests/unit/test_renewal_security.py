@@ -104,8 +104,8 @@ class TestAtomicCredentialWrite:
             subject="inv-worker",
             env_key="INTRIQO_AGENT_TOKEN",
             credential_file=str(tmp_path / "inv-token"),
-            pid_file=str(tmp_path / "inv.pid"),
-            signal=sig_mod.SIGHUP,
+            systemd_unit="intriqo-worker@inv.service",
+            reload_signal=sig_mod.SIGHUP,
         )
 
     def test_writes_key_value_format(self, tmp_path):
@@ -124,8 +124,8 @@ class TestAtomicCredentialWrite:
         link.symlink_to(real)
         entry = ServiceEntry(
             subject="inv-worker", env_key="INTRIQO_AGENT_TOKEN",
-            credential_file=str(link), pid_file=str(tmp_path / "inv.pid"),
-            signal=sig_mod.SIGHUP,
+            credential_file=str(link), systemd_unit="intriqo-worker@inv.service",
+            reload_signal=sig_mod.SIGHUP,
         )
         assert not _write_credential(entry, _make_jwt("inv-worker", "AGENT"), logger)
         assert (tmp_path / "real.env").read_text() == "original\n"
@@ -256,8 +256,18 @@ class TestStaticRegistry:
 
     def test_engine_uses_sigusr1(self):
         entry = next(e for e in _build_static_registry() if e.subject == "engine-ingester")
-        assert entry.signal == sig_mod.SIGUSR1
+        assert entry.reload_signal == sig_mod.SIGUSR1
 
     def test_workers_use_sighup(self):
         workers = [e for e in _build_static_registry() if e.subject != "engine-ingester"]
-        assert all(e.signal == sig_mod.SIGHUP for e in workers)
+        assert all(e.reload_signal == sig_mod.SIGHUP for e in workers)
+
+    def test_entries_have_systemd_units(self):
+        """Every registry entry must have a non-empty systemd_unit string."""
+        for entry in _build_static_registry():
+            assert entry.systemd_unit, f"empty systemd_unit for {entry.subject}"
+        # Verify unit names are well-formed
+        engine = next(e for e in _build_static_registry() if e.subject == "engine-ingester")
+        assert engine.systemd_unit == "intriqo-engine.service"
+        workers = [e for e in _build_static_registry() if e.subject != "engine-ingester"]
+        assert all("intriqo-worker@" in e.systemd_unit for e in workers)

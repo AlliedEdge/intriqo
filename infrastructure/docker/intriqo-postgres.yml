@@ -5,39 +5,25 @@
 # Stop:   docker compose -p intriqo-db -f infrastructure/docker/intriqo-postgres.yml down
 # Logs:   docker compose -p intriqo-db -f infrastructure/docker/intriqo-postgres.yml logs -f
 #
-# DESIGN DECISIONS:
-#   • Separate project name (intriqo-db) keeps all containers, volumes, and
-#     networks completely isolated from Kibolens and any other Compose project.
-#   • Port 15432 on 127.0.0.1 only — never exposed to any network interface.
-#     The Dell firewall has no INTRIQO-specific rules; loopback binding enforces
-#     access control at the host level without any iptables changes.
-#   • Named volume intriqo-db-pgdata — survives container recreation.
-#     Inspect: docker volume inspect intriqo-db_intriqo-db-pgdata
-#   • Two roles created by init SQL:
-#       intriqo_owner  — migration owner (CREATEDB, used by alembic upgrade head)
-#       intriqo_api    — runtime login (SELECT/INSERT/UPDATE/DELETE, no DDL)
-#     Passwords are injected via /run/secrets/ at container start, NOT in this file.
-#   • Resource limits (memory/cpu) prevent the DB container from consuming more
-#     than its share on the Dell during peak INTRIQO load.
-#   • The DB container is NOT in intriqo.slice (it is a Docker cgroup, not systemd).
-#     Its resource limits are enforced here by the Docker runtime.
-#   • Health check gate: the container reports healthy only when pg_isready
-#     succeeds, so application services that depend on this project starting
-#     first will not proceed until the DB is accepting connections.
+# DESIGN DECISIONS (Phase 8.6B corrections):
+#   • Port 15432 on 127.0.0.1 only — the loopback binding restricts host-side
+#     access.  The network bridge is NOT marked internal=true: doing so prevents
+#     Docker from publishing the port to the host loopback, breaking connectivity.
+#     Security is provided by the 127.0.0.1: bind prefix, not the network flag.
+#   • Resource limits use the standalone Compose syntax (mem_limit / cpus) rather
+#     than the deploy.resources block, which is silently ignored outside Swarm mode.
+#   • Database is owned by intriqo_owner after init (see postgres-init/01-create-roles.sh).
+#     The Docker entrypoint creates it owned by postgres; the init script reassigns
+#     ownership so that alembic upgrade head (run as intriqo_owner) can create tables.
+#   • Passwords are injected via environment variables, never in this file.
 #
 # SECRETS:
 #   Set the following environment variables before running 'up':
-#     INTRIQO_DB_OWNER_PASSWORD   — password for intriqo_owner (migration)
-#     INTRIQO_DB_API_PASSWORD     — password for intriqo_api (runtime)
+#     INTRIQO_DB_OWNER_PASSWORD     — password for intriqo_owner (migration)
+#     INTRIQO_DB_API_PASSWORD       — password for intriqo_api  (runtime)
 #     INTRIQO_DB_SUPERUSER_PASSWORD — postgres superuser password
-#   These values are written to /run/intriqo/db-secrets.env by
-#   provision-credentials.sh and sourced before 'docker compose up'.
+#   These values are sourced from /run/intriqo/db-secrets.env by the runbook.
 #   They are NEVER stored in this file or committed to version control.
-#
-# BACKUP:
-#   The intriqo-backup systemd unit connects to 127.0.0.1:15432 using
-#   the DATABASE_URL from /etc/intriqo/secrets/database.env, which uses
-#   intriqo_owner credentials for a consistent dump.
 
 services:
   postgres:
@@ -45,7 +31,15 @@ services:
     container_name: intriqo-db-postgres
     restart: unless-stopped
 
-    # Bind exclusively to the loopback address — never 0.0.0.0
+    # Standalone resource limits (not deploy.resources — that is Swarm-only).
+    # Prevents the DB container from consuming more than its share of the Dell.
+    mem_limit: 512m
+    cpus: "1.0"
+    mem_reservation: 256m
+
+    # Port binding: host loopback only — no public exposure.
+    # Note: do NOT mark the network internal=true; that prevents Docker from
+    # publishing this port to the host loopback interface.
     ports:
       - "127.0.0.1:15432:5432"
 
@@ -53,15 +47,12 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: "${INTRIQO_DB_SUPERUSER_PASSWORD}"
       POSTGRES_DB: intriqo
-      # Pass role passwords to the init scripts via environment
+      # Pass role passwords to the init scripts via environment.
       INTRIQO_DB_OWNER_PASSWORD: "${INTRIQO_DB_OWNER_PASSWORD}"
       INTRIQO_DB_API_PASSWORD: "${INTRIQO_DB_API_PASSWORD}"
-      # Tune PG for the Dell memory budget (512 MiB container limit below)
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
 
-    # PostgreSQL tuning for the 512 MiB container memory limit on the Dell.
-    # shared_buffers=128MB, effective_cache_size=384MB, work_mem=4MB keep
-    # the planner honest without overcommitting container memory.
+    # PostgreSQL tuning for 512 MiB container on the Dell i7-3770.
     command: >
       postgres
         -c shared_buffers=128MB
@@ -77,15 +68,11 @@ services:
         -c lc_messages=C
 
     volumes:
-      # Named volume — persists across container restarts and upgrades
       - intriqo-db-pgdata:/var/lib/postgresql/data
-      # Init scripts run once on first start (when data volume is empty)
-      # Order: PostgreSQL runs scripts alphabetically by filename
+      # Init scripts run once on first container start (empty volume).
+      # Executed in filename order (01-create-roles.sh then 02-post-migration-grants.sh).
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
 
-    # Health check: pg_isready polls the DB; container becomes "healthy"
-    # only after PG is accepting connections. Use this gate in dependent
-    # docker-compose projects: condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d intriqo -q"]
       interval: 10s
@@ -93,28 +80,7 @@ services:
       retries: 5
       start_period: 30s
 
-    # Resource limits — conservative for Dell coexistence.
-    # DB container is outside intriqo.slice; these limits are enforced
-    # by Docker cgroups independently of the systemd slice.
-    # 512 MiB covers PG 17 with shared_buffers=128MB at steady state.
-    # Raise to 768M if p99 query latency degrades under INTRIQO load.
-    deploy:
-      resources:
-        limits:
-          memory: 512M
-          cpus: "1.0"
-        reservations:
-          memory: 256M
-          cpus: "0.25"
-
-    # Network: isolated bridge — no connectivity to Kibolens networks.
-    # The host reaches the DB only via 127.0.0.1:15432 (port binding above).
-    networks:
-      - intriqo-db-net
-
-    # Hardening: drop all Linux capabilities not needed by PostgreSQL.
-    # PostgreSQL does not need any special capabilities to run as its
-    # own UID inside the container.
+    # Minimal capabilities for the PostgreSQL process inside the container.
     cap_drop:
       - ALL
     cap_add:
@@ -123,7 +89,6 @@ services:
       - SETGID
       - DAC_OVERRIDE
 
-    # Do not allow privilege escalation inside the container
     security_opt:
       - no-new-privileges:true
 
@@ -133,17 +98,19 @@ services:
         max-size: "50m"
         max-file: "5"
 
+    # Default bridge network — required for the host port-publishing to work.
+    # Kibolens isolation is achieved by using a separate Compose project name
+    # (intriqo-db), not by marking the network internal.
+    networks:
+      - intriqo-db-net
+
 volumes:
-  # Named volume: survives container recreation.
-  # Inspect: docker volume inspect intriqo-db_intriqo-db-pgdata
-  # Backup:  pg_dump connects to 127.0.0.1:15432 (see backup-database.sh)
-  # Migrate: docker volume rm intriqo-db_intriqo-db-pgdata (DESTRUCTIVE — backup first)
   intriqo-db-pgdata:
     driver: local
 
 networks:
-  # Isolated bridge — no connectivity outside this Compose project.
-  # INTRIQO services connect to 127.0.0.1:15432, not via Docker networking.
   intriqo-db-net:
     driver: bridge
-    internal: true
+    # internal: true is intentionally absent — it prevents Docker from routing
+    # 127.0.0.1:15432 to the container.  Loopback-only access is enforced by
+    # the port binding above.

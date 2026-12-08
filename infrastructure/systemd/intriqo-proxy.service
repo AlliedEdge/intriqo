@@ -51,7 +51,7 @@ ReadOnlyPaths=/etc/intriqo/nginx.conf /etc/intriqo/tls /opt/intriqo/current/fron
 
 # D8: intriqo/nginx creates /run/intriqo/nginx/ owned by intriqo-proxy.
 # The parent /run/intriqo/ is also listed so systemd creates it if absent.
-RuntimeDirectory=intriqo intriqo/nginx
+RuntimeDirectory=intriqo/nginx
 RuntimeDirectoryMode=0750
 
 MemoryMax=128M

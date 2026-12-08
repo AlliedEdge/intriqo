@@ -1,16 +1,13 @@
 [Unit]
 Description=INTRIQO Security Operations Centre
 Documentation=https://github.com/AlliedEdge/intriqo
-# network.target ensures loopback is up before any service tries to connect.
-# The PostgreSQL 17 database runs as a Docker Compose project (intriqo-db),
-# NOT as a native postgresql.service — do NOT add postgresql.service here.
-# The DB container must be running before this target is started; this is
-# enforced by the installation runbook (docker compose -p intriqo-db up -d),
-# not by a systemd Requires= on a service that may not exist on the Dell host.
 After=network.target docker.service
 Requires=intriqo-api.service
-Wants=intriqo-engine.service \
-      intriqo-spool.service \
+# Fix 8: intriqo-engine is excluded from Wants because it runs synthetic
+# packets and exits — adding it here would cause an infinite restart loop at
+# boot.  Start the engine manually when a capture run is needed:
+#   systemctl start intriqo-engine.service
+Wants=intriqo-spool.service \
       intriqo-renew.service \
       intriqo-worker@inv.service \
       intriqo-worker@ti.service \

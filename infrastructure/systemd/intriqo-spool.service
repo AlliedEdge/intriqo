@@ -1,8 +1,10 @@
 [Unit]
 Description=INTRIQO Event Delivery Spool
 Documentation=https://github.com/AlliedEdge/intriqo
-After=network.target intriqo-api.service
-Wants=intriqo-api.service
+# Fix 8: spool starts after the renewal supervisor so the engine token it
+# uses to deliver events to the API is known-fresh.
+After=network.target intriqo-api.service intriqo-renew.service
+Wants=intriqo-api.service intriqo-renew.service
 PartOf=intriqo.target
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -58,7 +60,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/cor-token \
                   /etc/intriqo/secrets/res-token
 
-RuntimeDirectory=intriqo intriqo/spool
+RuntimeDirectory=intriqo/spool
 RuntimeDirectoryMode=0750
 
 MemoryMax=256M

@@ -1,8 +1,12 @@
 [Unit]
 Description=INTRIQO Specialist Worker (%i)
 Documentation=https://github.com/AlliedEdge/intriqo
-After=network.target intriqo-api.service
-Wants=intriqo-api.service
+# Fix 8: workers start after the renewal supervisor has completed at least
+# one cycle so credentials are known-fresh at startup.  After= (not Requires=)
+# so a renew failure does not permanently prevent workers from starting on
+# the first deployment where renewal is not yet needed.
+After=network.target intriqo-api.service intriqo-renew.service
+Wants=intriqo-api.service intriqo-renew.service
 PartOf=intriqo.target
 StartLimitIntervalSec=120
 StartLimitBurst=5
@@ -25,10 +29,21 @@ EnvironmentFile=/etc/intriqo/secrets/%i-token
 # Phase 8.4: credential file path for SIGHUP token reload.
 Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/%i-token
 
+# Fix 10: check the credential has not expired before starting the worker.
+# Prevents starting with a stale token after extended server downtime.
+# intriqo-renew.service runs first (After= above) and refreshes the token;
+# this gate catches the case where renewal could not complete in time.
+ExecStartPre=/opt/intriqo/current/scripts/check-credential-fresh.sh \
+    /etc/intriqo/secrets/%i-token \
+    INTRIQO_AGENT_TOKEN
+
+# Fix 5: explicit default so plain $VAR works in ExecStart.
+Environment=INTRIQO_AGENT_POLL_INTERVAL=2
+
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     /opt/intriqo/current/scripts/run-agent.py \
     --poll \
-    --poll-interval ${INTRIQO_AGENT_POLL_INTERVAL:-2}
+    --poll-interval $INTRIQO_AGENT_POLL_INTERVAL
 
 # run-agent.py enforces an allowlist of environment variables.
 # It strips DB credentials, JWT signing keys, and other workers' tokens
@@ -84,7 +99,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/database.env \
                   /etc/intriqo/secrets/engine-token
 
-RuntimeDirectory=intriqo intriqo/worker-%i
+RuntimeDirectory=intriqo/worker-%i
 RuntimeDirectoryMode=0750
 
 MemoryMax=512M

@@ -21,6 +21,12 @@ EnvironmentFile=-/etc/intriqo/secrets/engine-token
 # The renewal supervisor sends SIGUSR1 after writing a new engine-token.
 Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
 
+# Fix 5: systemd does not perform ${VAR:-default} shell expansion in ExecStart.
+# Defaults are declared here as explicit Environment= directives so that plain
+# $VAR substitution in ExecStart works correctly.
+Environment=INTRIQO_ENGINE_SYNTHETIC_PACKETS=10
+Environment=INTRIQO_ENGINE_LOG_LEVEL=info
+
 # The engine is started with synthetic mode by default.
 # Change INTRIQO_ENGINE_MODE in /etc/intriqo/engine.env.
 #
@@ -34,10 +40,10 @@ Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
 
 ExecStart=/opt/intriqo/current/bin/intriqo-engine \
     --synthetic \
-    --synthetic-packets ${INTRIQO_ENGINE_SYNTHETIC_PACKETS:-10} \
+    --synthetic-packets $INTRIQO_ENGINE_SYNTHETIC_PACKETS \
     --sink file \
     --output /var/lib/intriqo/engine/events.jsonl \
-    --log-level ${INTRIQO_ENGINE_LOG_LEVEL:-info}
+    --log-level $INTRIQO_ENGINE_LOG_LEVEL
 
 # Phase 8.4: use file sink → intriqo-spool.service handles delivery.
 # For direct HTTP sink (without spool), change --sink to http and
@@ -92,7 +98,7 @@ InaccessiblePaths=/etc/intriqo/secrets/api-signing-key \
                   /etc/intriqo/secrets/cor-token \
                   /etc/intriqo/secrets/res-token
 
-RuntimeDirectory=intriqo intriqo/engine
+RuntimeDirectory=intriqo/engine
 RuntimeDirectoryMode=0750
 
 MemoryMax=512M
@@ -101,4 +107,7 @@ CPUQuota=100%
 TasksMax=64
 
 [Install]
-WantedBy=intriqo.target
+# Fix 8: engine is NOT WantedBy=intriqo.target — the synthetic engine exits
+# after completing its packet run and must not auto-start at boot.
+# Start manually: systemctl start intriqo-engine.service
+# It is still PartOf=intriqo.target so stopping the target stops a running engine.

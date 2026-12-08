@@ -98,8 +98,10 @@ import logging
 import os
 import pathlib
 import signal
+import subprocess
 import sys
 import tempfile
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -140,8 +142,8 @@ class ServiceEntry:
     subject: str
     env_key: str           # variable name in the KEY=VALUE credential file
     credential_file: str   # absolute path to the credential file
-    pid_file: str          # PID file of the consuming process
-    signal: int = signal.SIGHUP   # signal to send after credential replacement
+    systemd_unit: str      # systemd unit name to signal after credential replacement
+    reload_signal: int = signal.SIGHUP   # signal to send (SIGHUP for workers, SIGUSR1 for engine)
     attempts: int = 0
     last_failure: float = 0.0
     last_renewed: float = 0.0
@@ -164,42 +166,41 @@ def _build_static_registry() -> list[ServiceEntry]:
     credential and PID locations without touching /etc.
     """
     base = os.environ.get("INTRIQO_SECRETS_BASE", "/etc/intriqo/secrets")
-    run = os.environ.get("INTRIQO_RUNTIME_BASE", "/run/intriqo")
     return [
         ServiceEntry(
             subject="engine-ingester",
             env_key="INTRIQO_CONTROL_PLANE_TOKEN",
             credential_file=f"{base}/engine-token",
-            pid_file=f"{run}/intriqo-engine.pid",
-            signal=signal.SIGUSR1,     # engine token-file reload, Phase 8.4
+            systemd_unit="intriqo-engine.service",
+            reload_signal=signal.SIGUSR1,     # engine token-file reload, Phase 8.4
         ),
         ServiceEntry(
             subject="inv-worker",
             env_key="INTRIQO_AGENT_TOKEN",
             credential_file=f"{base}/inv-token",
-            pid_file=f"{run}/intriqo-inv.pid",
-            signal=signal.SIGHUP,
+            systemd_unit="intriqo-worker@inv.service",
+            reload_signal=signal.SIGHUP,
         ),
         ServiceEntry(
             subject="ti-worker",
             env_key="INTRIQO_AGENT_TOKEN",
             credential_file=f"{base}/ti-token",
-            pid_file=f"{run}/intriqo-ti.pid",
-            signal=signal.SIGHUP,
+            systemd_unit="intriqo-worker@ti.service",
+            reload_signal=signal.SIGHUP,
         ),
         ServiceEntry(
             subject="cor-worker",
             env_key="INTRIQO_AGENT_TOKEN",
             credential_file=f"{base}/cor-token",
-            pid_file=f"{run}/intriqo-cor.pid",
-            signal=signal.SIGHUP,
+            systemd_unit="intriqo-worker@cor.service",
+            reload_signal=signal.SIGHUP,
         ),
         ServiceEntry(
             subject="response-worker",
             env_key="INTRIQO_AGENT_TOKEN",
             credential_file=f"{base}/res-token",
-            pid_file=f"{run}/intriqo-res.pid",
-            signal=signal.SIGHUP,
+            systemd_unit="intriqo-worker@res.service",
+            reload_signal=signal.SIGHUP,
         ),
     ]
 
@@ -256,8 +257,14 @@ def _extract_token(raw: str, env_key: str) -> str:
 def _write_credential(entry: ServiceEntry, token: str, logger: logging.Logger) -> bool:
     """Write KEY=VALUE to the credential file atomically.
 
-    Uses O_CREAT|O_WRONLY|O_TRUNC on a temp file in the same directory,
-    sets mode 0640, then renames.  Never follows symlinks for the destination.
+    Uses O_CREAT|O_WRONLY on a temp file in the same directory, sets mode 0640
+    and preserves the existing file's GID (root:<service-group>), then renames.
+    Never follows symlinks for the destination.
+
+    Fix 6: preserve GID so the renewed credential file remains readable by
+    the service account that owns the credential (e.g. root:intriqo-inv 0640).
+    Without this os.chown call, mkstemp creates a root:root file and the worker
+    process (intriqo-inv UID) cannot re-read it on SIGHUP.
     """
     dest = pathlib.Path(entry.credential_file)
     if dest.is_symlink():
@@ -268,11 +275,23 @@ def _write_credential(entry: ServiceEntry, token: str, logger: logging.Logger) -
         logger.error("credential file parent directory missing: %s", parent)
         return False
 
+    # Preserve the existing file's GID so ownership is not lost on renewal.
+    existing_gid = 0  # fall back to root if the file does not yet exist
+    try:
+        existing_gid = dest.stat().st_gid
+    except FileNotFoundError:
+        pass  # first issuance — will be provisioned with correct ownership by provision-credentials.sh
+
     # Write to a temp file in the same directory (same filesystem = atomic rename)
     try:
         fd, tmp_path = tempfile.mkstemp(dir=parent, prefix=".renew-")
         try:
             os.chmod(fd, 0o640)
+            # Preserve root:<service-group> so the service UID can read the file.
+            # Only possible when running as root (production); skip silently in
+            # test harnesses where the supervisor runs as a non-root user.
+            if os.getuid() == 0:
+                os.chown(fd, 0, existing_gid)
             with os.fdopen(fd, "w") as f:
                 f.write(f"{entry.env_key}={token}\n")
             # Atomic rename — never partial
@@ -291,28 +310,48 @@ def _write_credential(entry: ServiceEntry, token: str, logger: logging.Logger) -
 
 
 # ---------------------------------------------------------------------------
-# PID file helpers
+# Service reload via systemctl (Fix 6)
 # ---------------------------------------------------------------------------
 
-def _read_pid(pid_file: str) -> int | None:
-    try:
-        return int(pathlib.Path(pid_file).read_text().strip())
-    except Exception:
-        return None
+def _reload_service(entry: ServiceEntry, logger: logging.Logger) -> bool:
+    """Send the reload signal to the consuming service via systemctl kill.
 
+    Using systemctl kill is more reliable than PID-file signalling because
+    systemd always knows the main PID of Type=exec services — no PID file
+    needs to be written by the process itself.
 
-def _signal_process(pid: int, sig: int, logger: logging.Logger) -> bool:
+    Returns True if systemctl exited 0, False otherwise (e.g. service not
+    running — not necessarily an error if it will start shortly).
+    """
+    sig_name = "SIGUSR1" if entry.reload_signal == signal.SIGUSR1 else "SIGHUP"
     try:
-        os.kill(pid, sig)
-        return True
-    except ProcessLookupError:
-        logger.warning("process %d not found (service may have restarted)", pid)
+        result = subprocess.run(
+            ["systemctl", "kill", f"--signal={sig_name}", entry.systemd_unit],
+            capture_output=True,
+            timeout=10,
+        )
+        if result.returncode == 0:
+            logger.info("sent %s to %s", sig_name, entry.systemd_unit)
+            return True
+        # Non-zero exit usually means the unit is not currently active.
+        # This is not a hard failure — the service will read the new credential
+        # on its next start.
+        stderr = result.stderr.decode(errors="replace").strip()
+        logger.warning(
+            "systemctl kill %s returned %d: %s — service may be inactive; "
+            "credential written, reload on next start",
+            entry.systemd_unit, result.returncode, stderr[:200],
+        )
         return False
-    except PermissionError:
-        logger.error("permission denied signalling process %d", pid)
+    except FileNotFoundError:
+        # systemctl not found — likely running in a test harness.
+        logger.warning("systemctl not found — cannot signal %s", entry.systemd_unit)
+        return False
+    except subprocess.TimeoutExpired:
+        logger.error("systemctl kill timed out for %s", entry.systemd_unit)
         return False
     except Exception as exc:
-        logger.error("unexpected error signalling process %d: %s", pid, type(exc).__name__)
+        logger.error("unexpected error reloading %s: %s", entry.systemd_unit, type(exc).__name__)
         return False
 
 
@@ -409,19 +448,12 @@ def _renew_entry(entry: ServiceEntry, logger: logging.Logger) -> bool:
                 time.sleep(RENEW_BACKOFF_BASE * attempt)
             continue
 
-        # Signal the consuming process to reload
-        pid = _read_pid(entry.pid_file)
-        if pid is not None:
-            sent = _signal_process(pid, entry.signal, logger)
-            if not sent:
-                logger.warning(
-                    "credential written for %s but process signal failed — service will "
-                    "reload on its next restart", entry.subject,
-                )
-        else:
-            logger.info(
-                "no PID file for %s — credential written, reload on next start", entry.subject,
-            )
+        # Signal the consuming service to reload via systemctl kill.
+        # Fix 6: use systemd's reliable process tracking rather than PID files.
+        # Type=exec services don't write PID files, but systemd always knows
+        # the main PID.  A non-zero return from systemctl means the service is
+        # not currently active — not fatal, service reads new credential on start.
+        _reload_service(entry, logger)
 
         entry.attempts = 0
         entry.last_renewed = time.time()
@@ -478,21 +510,24 @@ def main() -> int:
     except Exception:
         logger.warning("could not write PID file: %s", RENEW_PID_FILE)
 
-    stop_requested = False
+    # Fix 7: use threading.Event for interruptible sleep.
+    # The SIGTERM handler sets _stop_event, which wakes any in-progress
+    # Event.wait() immediately — no need to wait for the full sleep interval.
+    # This ensures the supervisor exits cleanly within TimeoutStopSec.
+    _stop_event = threading.Event()
 
     def _request_stop(signum: int, _frame: Any) -> None:
-        nonlocal stop_requested
         logger.info("received signal %d — stopping after current cycle", signum)
-        stop_requested = True
+        _stop_event.set()
 
     signal.signal(signal.SIGTERM, _request_stop)
     signal.signal(signal.SIGINT, _request_stop)
 
-    while not stop_requested:
+    while not _stop_event.is_set():
         cycle_start = time.monotonic()
         cycle_failures = 0
         for entry in registry:
-            if stop_requested:
+            if _stop_event.is_set():
                 break
             try:
                 if _should_renew(entry, logger):
@@ -538,6 +573,9 @@ def main() -> int:
             status_path = pathlib.Path(RENEW_STATUS_FILE)
             status_path.parent.mkdir(parents=True, exist_ok=True)
             tmp_fd, tmp_path = tempfile.mkstemp(dir=status_path.parent)
+            # Fix 4: mode 0644 so the API process (different UID) can read it.
+            # Status files contain no secrets — only expiry durations and flags.
+            os.chmod(tmp_fd, 0o644)
             with os.fdopen(tmp_fd, "w") as sf:
                 json.dump(status_payload, sf)
             os.replace(tmp_path, str(status_path))
@@ -546,8 +584,9 @@ def main() -> int:
 
         elapsed = time.monotonic() - cycle_start
         sleep_time = max(0.0, RENEW_INTERVAL_SECONDS - elapsed)
-        if not stop_requested and sleep_time > 0:
-            time.sleep(min(sleep_time, RENEW_INTERVAL_SECONDS))
+        if sleep_time > 0:
+            # Fix 7: interruptible sleep — wakes immediately on SIGTERM/SIGINT.
+            _stop_event.wait(timeout=sleep_time)
 
     logger.info("renewal supervisor stopped")
     try:
