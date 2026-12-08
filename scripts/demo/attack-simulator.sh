@@ -252,6 +252,37 @@ mk_ml_run_dir() {
     d=$(mktemp -d "/tmp/intriqo-ml-results-XXXXXX")
     printf '%s' "${d}"
 }
+
+# ---------------------------------------------------------------------------
+# stamp_event_timestamp EVENT_JSON
+#
+# Synthetic and PCAP-replay engine runs use fixed or file-relative packet
+# timestamps (e.g. Nov 2023 for --synthetic).  Before appending such an
+# event to the spool, replace "timestamp" with the current wall-clock UTC
+# time so the dashboard shows the actual demonstration time, not the
+# synthetic source epoch.
+#
+# Live-capture events (--interface lo) carry real kernel timestamps and must
+# NOT be rewritten — only call this for synthetic/PCAP events.
+#
+# Prints the corrected JSON on stdout.  Falls back to printing the original
+# JSON unchanged if the replacement fails.
+# ---------------------------------------------------------------------------
+stamp_event_timestamp() {
+    local event_json="$1"
+    "${ML_PYTHON:-python3}" -c "
+import json, sys
+from datetime import datetime, timezone
+try:
+    d = json.loads(sys.argv[1])
+    d['timestamp'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
+    print(json.dumps(d, separators=(',', ':')))
+except Exception:
+    print(sys.argv[1])
+" "${event_json}" 2>/dev/null || printf '%s' "${event_json}"
+}
+
+# ---------------------------------------------------------------------------
 # FIX 2 + FIX 6: append a JSONL event line to the spool file so the
 # existing intriqo-spool service picks it up.  The spool file is owned by
 # the intriqo-engine service user; we check writability before attempting the
@@ -633,11 +664,13 @@ run_synthetic_simulation() {
 
     if (( event_count > 0 )); then
         # Pick the first event for display and spool submission.
-        local first_event
+        # Stamp wall-clock time — synthetic packets carry a fixed 2023 epoch.
+        local first_event stamped_event
         first_event=$(head -1 "${events_out}")
-        show_detection_summary "${first_event}"
+        stamped_event=$(stamp_event_timestamp "${first_event}")
+        show_detection_summary "${stamped_event}"
         step "Submitting event to spool for agent workflow..."
-        submit_event_and_poll_agents "${first_event}"
+        submit_event_and_poll_agents "${stamped_event}"
     else
         show_no_detection_summary
     fi
@@ -678,6 +711,7 @@ sim_tcp_port_scan() {
     TMPDIR_WORK=$(mktemp -d "/tmp/intriqo-demo-XXXXXXXXXX")
     local events_out="${TMPDIR_WORK}/engine-events.jsonl"
     local engine_log="${TMPDIR_WORK}/engine.log"
+    local used_synthetic=false   # track so we can stamp timestamps if needed
 
     if command -v nmap >/dev/null 2>&1; then
         info "Mode: live capture on loopback (--interface lo)"
@@ -706,6 +740,7 @@ sim_tcp_port_scan() {
             CLEANUP_ENGINE=false
             info "Falling back to synthetic mode..."
             _tcp_scan_synthetic "${events_out}" "${engine_log}" || { pause_return; return 1; }
+            used_synthetic=true
         else
             ok "Capture engine started (PID ${ENGINE_PID})"
             step "Generating TCP SYN scan on loopback (10 ports)..."
@@ -732,6 +767,7 @@ sim_tcp_port_scan() {
         warn "nmap not found — using synthetic mode (install nmap for live capture)"
         echo
         _tcp_scan_synthetic "${events_out}" "${engine_log}" || { pause_return; return 1; }
+        used_synthetic=true
     fi
 
     local event_count=0
@@ -741,11 +777,17 @@ sim_tcp_port_scan() {
 
     ok "Detection results collected"
     if (( event_count > 0 )); then
-        local first_event
+        local first_event stamped_event
         first_event=$(head -1 "${events_out}")
-        show_detection_summary "${first_event}"
+        # Stamp wall-clock time only for synthetic events (fixed 2023 epoch).
+        if [[ "${used_synthetic}" == true ]]; then
+            stamped_event=$(stamp_event_timestamp "${first_event}")
+        else
+            stamped_event="${first_event}"
+        fi
+        show_detection_summary "${stamped_event}"
         step "Submitting event to spool for agent workflow..."
-        submit_event_and_poll_agents "${first_event}"
+        submit_event_and_poll_agents "${stamped_event}"
     else
         show_no_detection_summary
     fi
@@ -1207,15 +1249,16 @@ sim_ml_anomaly() {
         echo
 
         # Submit at most ONE anomaly event to the spool.
-        local first_anomaly
+        local first_anomaly stamped_anomaly
         first_anomaly=$(head -1 "${ml_output}")
         if [[ -n "${first_anomaly}" ]]; then
             info "Submitting one ML anomaly to spool (at-most-one per demo run)."
+            stamped_anomaly=$(stamp_event_timestamp "${first_anomaly}")
             local score
-            score=$(json_field "${first_anomaly}" "details.result.anomaly_score")
-            show_detection_summary "${first_anomaly}" \
+            score=$(json_field "${stamped_anomaly}" "details.result.anomaly_score")
+            show_detection_summary "${stamped_anomaly}" \
                 "$(printf '%-22s: %s' 'ML anomaly score' "${score:-?}")"
-            submit_event_and_poll_agents "${first_anomaly}"
+            submit_event_and_poll_agents "${stamped_anomaly}"
         fi
     else
         echo
@@ -1304,7 +1347,7 @@ sim_hybrid() {
     ok "Control Plane ready"
 
     # ML worker requires output/ledger/stats outside the staging and artifact dirs.
-    local run_dir
+    local run_dir hybrid_used_synthetic=false
     run_dir=$(mk_ml_run_dir)
     TMPDIR_WORK="${run_dir}"
 
@@ -1344,6 +1387,7 @@ sim_hybrid() {
             warn "Falling back to synthetic mode..."
             _hybrid_synthetic "${ids_events}" "${features_file}" "${run_dir}/engine.log"
             engine_exit=$?
+            hybrid_used_synthetic=true
         else
             ok "Capture engine started (PID ${ENGINE_PID})"
             step "Generating TCP SYN scan on loopback (10 ports)..."
@@ -1369,6 +1413,7 @@ sim_hybrid() {
         echo
         _hybrid_synthetic "${ids_events}" "${features_file}" "${run_dir}/engine.log"
         engine_exit=$?
+        hybrid_used_synthetic=true
     fi
 
     if (( engine_exit != 0 )); then
@@ -1429,14 +1474,19 @@ sim_hybrid() {
 
     # Submit IDS event to spool.
     if (( ids_count > 0 )); then
-        local ids_line
+        local ids_line stamped_ids
         ids_line=$(head -1 "${ids_events}")
         if [[ -n "${ids_line}" ]]; then
             echo
             info "IDS Event:"
-            show_detection_summary "${ids_line}"
+            if [[ "${hybrid_used_synthetic}" == true ]]; then
+                stamped_ids=$(stamp_event_timestamp "${ids_line}")
+            else
+                stamped_ids="${ids_line}"
+            fi
+            show_detection_summary "${stamped_ids}"
             step "Submitting IDS event to spool..."
-            submit_event_and_poll_agents "${ids_line}"
+            submit_event_and_poll_agents "${stamped_ids}"
         fi
     fi
 
@@ -1447,9 +1497,10 @@ sim_hybrid() {
         if [[ -n "${ml_line}" ]]; then
             echo
             info "ML Anomaly:"
-            local score
-            score=$(json_field "${ml_line}" "details.result.anomaly_score")
-            show_detection_summary "${ml_line}" \
+            local stamped_ml score
+            stamped_ml=$(stamp_event_timestamp "${ml_line}")
+            score=$(json_field "${stamped_ml}" "details.result.anomaly_score")
+            show_detection_summary "${stamped_ml}" \
                 "$(printf '%-22s: %s' 'ML anomaly score' "${score:-?}")"
         fi
     fi
@@ -1569,11 +1620,13 @@ sim_pcap_replay() {
 
     ok "Detection results collected"
     if (( event_count > 0 )); then
-        local ev
+        local ev stamped_ev
         ev=$(head -1 "${events_out}")
-        show_detection_summary "${ev}"
+        # PCAP files carry capture-time timestamps; stamp to wall-clock for the demo.
+        stamped_ev=$(stamp_event_timestamp "${ev}")
+        show_detection_summary "${stamped_ev}"
         step "Submitting event to spool..."
-        submit_event_and_poll_agents "${ev}"
+        submit_event_and_poll_agents "${stamped_ev}"
     else
         warn "No detection events in PCAP output."
         info "The PCAP may not contain traffic that crosses detection thresholds."
