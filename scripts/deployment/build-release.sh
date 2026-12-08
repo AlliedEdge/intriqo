@@ -140,7 +140,8 @@ rsync -a --exclude "*.map" "$FRONTEND_DIST/" "$STAGE_DIR/frontend/dist/"
 
 # Infrastructure
 mkdir -p "$STAGE_DIR/infrastructure/systemd"
-rsync -a "$REPO_ROOT/infrastructure/systemd/" "$STAGE_DIR/infrastructure/systemd/"mkdir -p "$STAGE_DIR/infrastructure/nginx"
+rsync -a "$REPO_ROOT/infrastructure/systemd/" "$STAGE_DIR/infrastructure/systemd/"
+mkdir -p "$STAGE_DIR/infrastructure/nginx"
 rsync -a "$REPO_ROOT/infrastructure/nginx/" "$STAGE_DIR/infrastructure/nginx/"
 mkdir -p "$STAGE_DIR/infrastructure/postgres"
 cp "$REPO_ROOT/infrastructure/postgres/runtime-role.sql" "$STAGE_DIR/infrastructure/postgres/"
