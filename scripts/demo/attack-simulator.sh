@@ -839,7 +839,6 @@ sim_syn_flood() {
     run_synthetic_simulation "SYN Flood (Synthetic)" \
         --synthetic-packets 20 \
         --synthetic-unique-ports 20 \
-        --disable-syn-flood=false \
         --synflood-window 5 \
         --synflood-minimum-observation 0.5 \
         --synflood-minimum-attempts 20 \
