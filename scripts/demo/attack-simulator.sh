@@ -811,19 +811,20 @@ sim_udp_port_scan() {
 # ---------------------------------------------------------------------------
 # Option 3 — SYN Flood Simulation
 #
-# FIX 3c: The SynFloodDetector requires distinct 5-tuples (unique source ports)
-# at high rate.  The synthetic source generates packets from a single source IP
-# with one source port per unique-destination-port, which does not naturally
-# match the flood detector's default thresholds.
+# The SynFloodDetector checks five conditions:
+#   elapsed >= minimum_observation_seconds
+#   attempts >= minimum_attempts
+#   rate >= minimum_rate_per_second
+#   incomplete >= minimum_incomplete_handshakes
+#   ratio >= incomplete_ratio_threshold
 #
-# We lower the detector thresholds to what the synthetic source can produce:
-#   --synflood-minimum-attempts 20     (synthetic produces 20 flows)
-#   --synflood-minimum-rate 10         (synthetic rate is ~20 pkt/s)
-#   --synflood-incomplete-ratio 0.5    (all SYNs are incomplete)
-#   --synflood-minimum-incomplete 10
+# The synthetic source emits all packets with near-zero elapsed time, so
+# minimum_observation and minimum_rate must be set to values the source can
+# satisfy.  minimum_rate_per_second accepts 0 (non-negative); we set it to
+# zero so the rate check never blocks.  minimum_observation is set to the
+# smallest positive value that clears the validator (> 0, <= window).
 #
-# This triggers a genuine SYN_FLOOD detection from the existing SynFloodDetector
-# without touching any deployed configuration.
+# state_expiration must be >= window_seconds (engine validates this).
 # ---------------------------------------------------------------------------
 sim_syn_flood() {
     echo
@@ -832,20 +833,21 @@ sim_syn_flood() {
     sep2
     echo
     warn "INPUT TYPE: SYNTHETIC"
-    info "Detector thresholds are lowered to values the synthetic source can reach."
+    info "Detector thresholds are lowered to values the synthetic source can satisfy."
     info "No real flood traffic is generated.  No host network is affected."
     echo
 
     run_synthetic_simulation "SYN Flood (Synthetic)" \
         --synthetic-packets 20 \
         --synthetic-unique-ports 20 \
-        --synflood-window 5 \
-        --synflood-minimum-observation 0.5 \
+        --synflood-window 10 \
+        --synflood-minimum-observation 0.001 \
         --synflood-minimum-attempts 20 \
-        --synflood-minimum-rate 10 \
+        --synflood-minimum-rate 0 \
         --synflood-incomplete-ratio 0.5 \
         --synflood-minimum-incomplete 10 \
-        --synflood-cooldown 2
+        --synflood-cooldown 2 \
+        --synflood-state-expiration 10
 }
 
 # ---------------------------------------------------------------------------
