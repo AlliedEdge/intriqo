@@ -5,14 +5,17 @@
 #
 #  Usage:  sudo bash scripts/demo/attack-simulator.sh
 #
-#  All simulations are loopback-only / synthetic.  No public IPs, no external
+#  Simulations are loopback-only or synthetic.  No public IPs, no external
 #  scanning, no firewall changes, no modifications to the deployed backend,
 #  ML model, or systemd services.
 #
 #  Environment overrides (export before running):
-#    CREDENTIAL_FILE   Path to the engine bearer-token file
+#    CREDENTIAL_FILE   Path to the credential file
 #                      Default: /etc/intriqo/secrets/engine-token
-#    ML_PYTHON         Python interpreter with intriqo_ml installed
+#                      Supported formats:
+#                        KEY=VALUE (e.g. INTRIQO_CONTROL_PLANE_TOKEN=eyJ...)
+#                        bare token (a single line containing the JWT)
+#    ML_PYTHON         Python interpreter with venv dependencies installed
 #                      Default: /home/sysadmin/intriqo-demo/ml-venv/bin/python
 #    ML_ARTIFACTS_DIR  Directory containing model.joblib and companion files
 #                      Default: /opt/intriqo/current/share/intriqo/models/
@@ -58,15 +61,18 @@ CREDENTIAL_FILE="${CREDENTIAL_FILE:-/etc/intriqo/secrets/engine-token}"
 
 # ML — RC3 uses a venv in the staging directory.
 ML_STAGING_DIR="${ML_STAGING_DIR:-/home/sysadmin/intriqo-demo}"
-# FIX 5a: ML_PYTHON now points to the venv interpreter, not system python3.
+# ML_PYTHON: venv interpreter; venv provides dependencies (joblib, sklearn, etc.)
 ML_PYTHON="${ML_PYTHON:-${ML_STAGING_DIR}/ml-venv/bin/python}"
+# ML_SRC: intriqo_ml Python source tree staged separately from the venv.
+ML_SRC="${ML_SRC:-${ML_STAGING_DIR}/ml/src}"
 
-# FIX 5b: ML artifact paths updated to RC3 release layout.
+# ML artifact paths updated to RC3 release layout.
 ML_ARTIFACTS_DIR="${ML_ARTIFACTS_DIR:-${INSTALL_ROOT}/share/intriqo/models/controlled-v2/isolation-forest-v2}"
 ML_MODEL_PATH="${ML_ARTIFACTS_DIR}/model.joblib"
 ML_THRESHOLD_PATH="${ML_ARTIFACTS_DIR}/threshold.json"
 ML_FEATURE_SCHEMA_PATH="${ML_ARTIFACTS_DIR}/feature_schema.json"
-ML_FEATURE_CONTRACT_PATH="${ML_FEATURE_CONTRACT_PATH:-${INSTALL_ROOT}/share/intriqo/contracts/features/flow_features_v2.json}"
+# Correction 4: feature contract is staged alongside the ML source on RC3.
+ML_FEATURE_CONTRACT_PATH="${ML_FEATURE_CONTRACT_PATH:-${ML_STAGING_DIR}/flow_features_v2.json}"
 ML_MODEL_METADATA_PATH="${ML_ARTIFACTS_DIR}/model_metadata.json"
 
 # Locked hashes — never modified by this script.
@@ -129,28 +135,56 @@ pause_return() {
 # ---------------------------------------------------------------------------
 # Credential helpers
 #
-# RC3 ships a single-line bare bearer-token file at CREDENTIAL_FILE.
-# read_engine_token() reads it as raw text (strip whitespace only).
+# read_engine_token() reads CREDENTIAL_FILE and returns the engine bearer
+# token on stdout.  It supports two file formats without preference:
 #
-# load_token() retains KEY=VALUE parsing for operator-supplied multi-token
-# files (e.g. service-tokens.env from development environments).  It is used
-# when INTRIQO_OPERATOR_TOKEN is expected; callers gracefully degrade when it
-# returns empty.
+#   KEY=VALUE  — searches for INTRIQO_CONTROL_PLANE_TOKEN=<value>
+#   bare token — a single non-empty line that is not in KEY=VALUE form
+#
+# The token value is never echoed, logged, or interpolated into messages.
+# Callers store it in a local variable; it flows only into HTTP headers.
+#
+# load_token KEY [FILE] — KEY=VALUE parser used for operator token files.
 # ---------------------------------------------------------------------------
 
-# FIX 1b: read_engine_token — reads the file as a bare token (RC3 format).
-# Returns the token on stdout; exits non-zero if the file is absent/empty.
 read_engine_token() {
     local file="${CREDENTIAL_FILE}"
-    if [[ ! -f "${file}" ]]; then
-        return 1
-    fi
-    local token
-    token=$(tr -d '[:space:]' < "${file}" 2>/dev/null)
-    if [[ -z "${token}" ]]; then
-        return 1
-    fi
-    printf '%s' "${token}"
+    [[ -f "${file}" ]] || return 1
+
+    # First pass: look for explicit KEY=VALUE assignment.
+    local line value
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        # strip leading whitespace
+        line="${line#"${line%%[![:space:]]*}"}"
+        [[ -z "${line}" || "${line}" == \#* ]] && continue
+        if [[ "${line}" == "INTRIQO_CONTROL_PLANE_TOKEN="* ]]; then
+            value="${line#"INTRIQO_CONTROL_PLANE_TOKEN="}"
+            if [[ "${value}" == \"*\" ]]; then value="${value:1:${#value}-2}"; fi
+            if [[ "${value}" == \'*\' ]]; then value="${value:1:${#value}-2}"; fi
+            # strip trailing whitespace
+            value="${value%"${value##*[![:space:]]}"}"
+            if [[ -n "${value}" ]]; then
+                printf '%s' "${value}"
+                return 0
+            fi
+        fi
+    done < "${file}"
+
+    # Second pass: treat the first non-blank, non-comment line as a bare token.
+    while IFS= read -r line || [[ -n "${line}" ]]; do
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [[ -z "${line}" || "${line}" == \#* ]] && continue
+        # Reject lines that look like KEY=VALUE for a different key — they are
+        # not a bare token and would silently pass the wrong credential.
+        if [[ "${line}" == *"="* && "${line}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]; then
+            continue
+        fi
+        printf '%s' "${line}"
+        return 0
+    done < "${file}"
+
+    return 1
 }
 
 # load_token KEY [FILE] — KEY=VALUE format (operator / dev environments).
@@ -202,8 +236,22 @@ except Exception:
 }
 
 # ---------------------------------------------------------------------------
-# Spool append
-#
+# mk_ml_run_dir — create a unique ML run directory that satisfies the worker's
+# path-isolation requirement: outputs must be outside the input (staging) dir
+# and outside the artifact directory.
+# Uses /home/sysadmin/intriqo-ml-results-XXXXXX as the RC3-verified pattern.
+# Falls back to /tmp on permission failure.
+# ---------------------------------------------------------------------------
+mk_ml_run_dir() {
+    local d
+    # Primary: alongside (not inside) ML_STAGING_DIR in sysadmin's home.
+    d=$(mktemp -d "/home/sysadmin/intriqo-ml-results-XXXXXX" 2>/dev/null) && {
+        printf '%s' "${d}"; return 0
+    }
+    # Fallback: /tmp (always writable by root).
+    d=$(mktemp -d "/tmp/intriqo-ml-results-XXXXXX")
+    printf '%s' "${d}"
+}
 # FIX 2 + FIX 6: append a JSONL event line to the spool file so the
 # existing intriqo-spool service picks it up.  The spool file is owned by
 # the intriqo-engine service user; we check writability before attempting the
@@ -223,8 +271,8 @@ append_to_spool() {
     fi
 
     if [[ ! -w "${SPOOL_FILE}" ]]; then
-        warn "Spool file is not writable: ${SPOOL_FILE}"
-        warn "Try: sudo chmod o+w ${SPOOL_FILE}"
+        warn "Spool file is not writable by this process: ${SPOOL_FILE}"
+        warn "Ask your system administrator to grant write access to root."
         rm -f -- "${tmp}"
         return 1
     fi
@@ -260,6 +308,11 @@ check_dependencies() {
         exit 1
     fi
 
+    if ! command -v nmap >/dev/null 2>&1; then
+        warn "nmap not found — options 1 and 6 will use synthetic mode instead of live capture."
+        warn "Install nmap for live loopback demonstrations: apt install nmap"
+    fi
+
     if [[ ! -x "${ENGINE_BIN}" ]]; then
         fail "Engine binary not found or not executable: ${ENGINE_BIN}"
         info "Verify the INTRIQO RC3 release is installed at ${INSTALL_ROOT}"
@@ -287,12 +340,12 @@ print_banner() {
 
 print_menu() {
     print_banner
-    echo -e "  ${W}1.${N} ${G}TCP Port Scan${N}             ${D}(synthetic: 192.0.2.10 → 198.51.100.20)${N}"
-    echo -e "  ${W}2.${N} ${G}UDP Port Scan${N}             ${D}(synthetic: TCP-SYN probe, engine file-sink)${N}"
+    echo -e "  ${W}1.${N} ${G}TCP Port Scan${N}             ${D}(live lo capture or synthetic fallback)${N}"
+    echo -e "  ${W}2.${N} ${G}UDP Port Scan${N}             ${D}(synthetic TCP-SYN probe, file-sink)${N}"
     echo -e "  ${W}3.${N} ${G}SYN Flood Simulation${N}      ${D}(synthetic: lowered-threshold detector)${N}"
     echo -e "  ${W}4.${N} ${G}Normal / Benign Traffic${N}   ${D}(synthetic: thresholds above detection)${N}"
     echo -e "  ${W}5.${N} ${G}ML Anomaly Detection${N}      ${D}(Isolation Forest v2, flow_features.v2)${N}"
-    echo -e "  ${W}6.${N} ${G}Hybrid Detection Demo${N}     ${D}(synthetic IDS + ML inference pipeline)${N}"
+    echo -e "  ${W}6.${N} ${G}Hybrid Detection Demo${N}     ${D}(live lo capture or synthetic + ML)${N}"
     echo -e "  ${W}7.${N} ${Y}Replay Supported Attack PCAP${N}  ${D}(operator-supplied PCAP, file-sink)${N}"
     echo -e "  ${W}8.${N} ${C}View INTRIQO Service Status${N}"
     echo -e "  ${W}9.${N} ${C}View Agent Reasoning Logs${N}"
@@ -591,16 +644,136 @@ run_synthetic_simulation() {
 
 # ---------------------------------------------------------------------------
 # Option 1 — TCP Port Scan
-# Synthetic source emits 20 TCP SYNs across 10 unique destination ports.
-# Default PortScanDetector thresholds: window=10s, threshold=10 unique ports,
-# minimum_attempts=10 — exactly met by the synthetic source.
+#
+# Primary path: bounded live capture on loopback (--interface lo).
+# nmap sends a SYN scan across 10 ports on 127.0.0.1; the engine captures on
+# lo and the PortScanDetector fires.  This was verified working on Dell RC3.
+#
+# Fallback: if nmap is absent or the live capture fails, run --synthetic.
+# Both paths use --sink file and append to the spool.
 # ---------------------------------------------------------------------------
 sim_tcp_port_scan() {
-    run_synthetic_simulation "TCP Port Scan" \
+    echo
+    sep2
+    echo -e "${W}  TCP PORT SCAN${N}"
+    sep2
+    echo
+
+    if [[ ! -x "${ENGINE_BIN}" ]]; then
+        fail "Engine binary not found: ${ENGINE_BIN}"; pause_return; return 1
+    fi
+    step "Verifying Control Plane readiness..."
+    if ! check_api_ready; then
+        fail "Control Plane at ${API_BASE} is not responding."
+        info "Check: systemctl status intriqo.target"
+        pause_return; return 1
+    fi
+    ok "Control Plane ready"
+
+    TMPDIR_WORK=$(mktemp -d "/tmp/intriqo-demo-XXXXXXXXXX")
+    local events_out="${TMPDIR_WORK}/engine-events.jsonl"
+    local engine_log="${TMPDIR_WORK}/engine.log"
+
+    if command -v nmap >/dev/null 2>&1; then
+        info "Mode: live capture on loopback (--interface lo)"
+        info "Traffic: nmap SYN scan → 127.0.0.1 ports 10080-10089"
+        echo
+
+        step "Starting capture engine on lo..."
+        "${ENGINE_BIN}" \
+            --interface lo \
+            --no-promiscuous \
+            --filter 'tcp and dst host 127.0.0.1 and dst portrange 10080-10089' \
+            --sink file \
+            --output "${events_out}" \
+            --portscan-unique-port-threshold 10 \
+            --portscan-minimum-attempts 10 \
+            --log-level error \
+            >"${TMPDIR_WORK}/engine.stdout" 2>"${engine_log}" &
+        ENGINE_PID=$!
+        CLEANUP_ENGINE=true
+
+        # Give the engine 1.5 s to open the capture socket.
+        sleep 1.5
+        if ! kill -0 "${ENGINE_PID}" 2>/dev/null; then
+            fail "Capture engine exited prematurely."
+            head -15 "${engine_log}" | sed 's/^/    /' >&2
+            CLEANUP_ENGINE=false
+            info "Falling back to synthetic mode..."
+            _tcp_scan_synthetic "${events_out}" "${engine_log}" || { pause_return; return 1; }
+        else
+            ok "Capture engine started (PID ${ENGINE_PID})"
+            step "Generating TCP SYN scan on loopback (10 ports)..."
+            nmap -sS -p 10080-10089 --max-retries 1 --host-timeout 5s \
+                127.0.0.1 >/dev/null 2>&1 || true
+            ok "Scan complete"
+
+            step "Waiting for flow expiry and detection (3 s)..."
+            sleep 3
+
+            step "Stopping capture engine..."
+            CLEANUP_ENGINE=false
+            kill -TERM "${ENGINE_PID}" 2>/dev/null || true
+            local sw=0
+            while kill -0 "${ENGINE_PID}" 2>/dev/null && (( sw < 8 )); do
+                sleep 0.5; (( sw++ )) || true
+            done
+            kill -KILL "${ENGINE_PID}" 2>/dev/null || true
+            wait "${ENGINE_PID}" 2>/dev/null || true
+            ENGINE_PID=""
+            ok "Capture engine stopped"
+        fi
+    else
+        warn "nmap not found — using synthetic mode (install nmap for live capture)"
+        echo
+        _tcp_scan_synthetic "${events_out}" "${engine_log}" || { pause_return; return 1; }
+    fi
+
+    local event_count=0
+    [[ -f "${events_out}" ]] && \
+        event_count=$(wc -l < "${events_out}" 2>/dev/null || echo 0)
+    event_count=$(( event_count + 0 ))
+
+    ok "Detection results collected"
+    if (( event_count > 0 )); then
+        local first_event
+        first_event=$(head -1 "${events_out}")
+        show_detection_summary "${first_event}"
+        step "Submitting event to spool for agent workflow..."
+        submit_event_and_poll_agents "${first_event}"
+    else
+        show_no_detection_summary
+    fi
+
+    dim "Engine log: ${engine_log}"
+    echo -e "${D}  Returning to main menu...${N}"
+    pause_return
+}
+
+# Shared synthetic fallback for TCP port scan.
+_tcp_scan_synthetic() {
+    local events_out="$1" engine_log="$2"
+    info "Mode: synthetic (192.0.2.10 → 198.51.100.20)"
+    local engine_exit=0
+    timeout "${ENGINE_TIMEOUT}" \
+        "${ENGINE_BIN}" \
+        --synthetic \
         --synthetic-packets 20 \
         --synthetic-unique-ports 10 \
         --portscan-unique-port-threshold 10 \
-        --portscan-minimum-attempts 10
+        --portscan-minimum-attempts 10 \
+        --sink file \
+        --output "${events_out}" \
+        --log-level error \
+        >/dev/null 2>"${engine_log}" || engine_exit=$?
+    if (( engine_exit == 124 )); then
+        fail "Engine timed out."; return 1
+    elif (( engine_exit != 0 )); then
+        fail "Engine exited with status ${engine_exit}."
+        head -15 "${engine_log}" | sed 's/^/    /' >&2
+        return 1
+    fi
+    ok "Synthetic engine completed"
 }
 
 # ---------------------------------------------------------------------------
@@ -799,14 +972,9 @@ sim_ml_anomaly() {
     fi
 
     # --- Create per-run staging dir under ML_STAGING_DIR ---
-    # The ML worker requires output/ledger/stats outside the artifact directory.
+    # ML worker requires output/ledger/stats outside the staging and artifact dirs.
     local run_dir
-    if mkdir -p "${ML_STAGING_DIR}/runs" 2>/dev/null; then
-        run_dir=$(mktemp -d "${ML_STAGING_DIR}/runs/demo-XXXXXXXXXX")
-    else
-        warn "Cannot create run directory under ${ML_STAGING_DIR}/runs — using /tmp"
-        run_dir=$(mktemp -d "/tmp/intriqo-demo-XXXXXXXXXX")
-    fi
+    run_dir=$(mk_ml_run_dir)
     TMPDIR_WORK="${run_dir}"
 
     local features_file="${run_dir}/flow_features.jsonl"
@@ -857,7 +1025,9 @@ sim_ml_anomaly() {
     local ml_start ml_end ml_seconds ml_exit=0
     ml_start=$(date +%s%3N)
 
-    # FIX 5b: no PYTHONPATH — venv interpreter carries the installed packages.
+    # PYTHONPATH points to the staged intriqo_ml source; the venv supplies
+    # all third-party dependencies (joblib, sklearn, pydantic, numpy).
+    PYTHONPATH="${ML_SRC}" \
     INTRIQO_ML_ENABLED=true \
     INTRIQO_ML_MODEL_PATH="${ML_MODEL_PATH}" \
     INTRIQO_ML_THRESHOLD_PATH="${ML_THRESHOLD_PATH}" \
@@ -957,20 +1127,50 @@ sim_ml_anomaly() {
     pause_return
 }
 
+# Shared synthetic fallback for hybrid demo.
+_hybrid_synthetic() {
+    local ids_events="$1" features_file="$2" engine_log="$3"
+    info "Mode: synthetic (192.0.2.10 → 198.51.100.20)"
+    local engine_exit=0
+    timeout "${ENGINE_TIMEOUT}" \
+        "${ENGINE_BIN}" \
+        --synthetic \
+        --synthetic-packets 20 \
+        --synthetic-unique-ports 10 \
+        --portscan-unique-port-threshold 10 \
+        --portscan-minimum-attempts 10 \
+        --sink file \
+        --output "${ids_events}" \
+        --feature-output "${features_file}" \
+        --feature-schema flow_features.v2 \
+        --log-level error \
+        >/dev/null 2>"${engine_log}" || engine_exit=$?
+    if (( engine_exit == 124 )); then
+        fail "Engine timed out."; return 1
+    elif (( engine_exit != 0 )); then
+        fail "Engine exited with status ${engine_exit}."
+        head -15 "${engine_log}" | sed 's/^/    /' >&2
+        return 1
+    fi
+    ok "Synthetic engine completed"
+    return 0
+}
+
 # ---------------------------------------------------------------------------
 # Option 6 — Hybrid Detection Demo
 #
-# FIX 3d + FIX 2 + FIX 5: synthetic source, --sink file, ML venv, no namespace.
-# Engine writes both IDS events and flow_features.v2 to the staging run dir.
+# Primary path: live loopback capture (--interface lo) + feature extraction,
+# followed by ML inference.  Verified working on Dell RC3.
+# Falls back to synthetic if nmap is absent.
 # ---------------------------------------------------------------------------
 sim_hybrid() {
     echo
     sep2
-    echo -e "${W}  HYBRID DETECTION — Synthetic IDS + ML Inference${N}"
+    echo -e "${W}  HYBRID DETECTION — Live IDS + ML Inference${N}"
     sep2
     echo
-    info "Runs the C++ IDS engine (synthetic mode) alongside the Isolation Forest."
-    info "Both detectors operate on the same synthetic traffic."
+    info "Runs the C++ IDS engine (live loopback or synthetic) alongside"
+    info "the Isolation Forest anomaly detector on the same traffic."
     echo
 
     # --- ML artifacts ---
@@ -997,13 +1197,9 @@ sim_hybrid() {
     check_api_ready || { fail "Control Plane not responding."; pause_return; return 1; }
     ok "Control Plane ready"
 
-    # Create run dir under ML staging.
+    # ML worker requires output/ledger/stats outside the staging and artifact dirs.
     local run_dir
-    if mkdir -p "${ML_STAGING_DIR}/runs" 2>/dev/null; then
-        run_dir=$(mktemp -d "${ML_STAGING_DIR}/runs/demo-XXXXXXXXXX")
-    else
-        run_dir=$(mktemp -d "/tmp/intriqo-demo-XXXXXXXXXX")
-    fi
+    run_dir=$(mk_ml_run_dir)
     TMPDIR_WORK="${run_dir}"
 
     local ids_events="${run_dir}/ids-events.jsonl"
@@ -1012,31 +1208,66 @@ sim_hybrid() {
     local ml_ledger="${run_dir}/ml_ledger.db"
     local ml_stats="${run_dir}/ml_stats.json"
 
-    # --- Run engine ---
-    step "Running engine (synthetic, IDS + feature extraction)..."
+    # --- Run engine (live loopback preferred, synthetic fallback) ---
     local engine_exit=0
-    timeout "${ENGINE_TIMEOUT}" \
-        "${ENGINE_BIN}" \
-        --synthetic \
-        --synthetic-packets 20 \
-        --synthetic-unique-ports 10 \
-        --portscan-unique-port-threshold 10 \
-        --portscan-minimum-attempts 10 \
-        --sink file \
-        --output "${ids_events}" \
-        --feature-output "${features_file}" \
-        --feature-schema flow_features.v2 \
-        --log-level error \
-        2>"${run_dir}/engine.log" || engine_exit=$?
+    if command -v nmap >/dev/null 2>&1; then
+        info "Mode: live capture on loopback (--interface lo)"
+        echo
 
-    if (( engine_exit == 124 )); then
-        fail "Engine timed out."; pause_return; return 1
-    elif (( engine_exit != 0 )); then
-        fail "Engine exited with status ${engine_exit}."
-        head -15 "${run_dir}/engine.log" | sed 's/^/    /' >&2
+        step "Starting capture engine on lo with feature extraction..."
+        "${ENGINE_BIN}" \
+            --interface lo \
+            --no-promiscuous \
+            --filter 'tcp and dst host 127.0.0.1 and dst portrange 10080-10089' \
+            --sink file \
+            --output "${ids_events}" \
+            --feature-output "${features_file}" \
+            --feature-schema flow_features.v2 \
+            --portscan-unique-port-threshold 10 \
+            --portscan-minimum-attempts 10 \
+            --log-level error \
+            >"${run_dir}/engine.stdout" 2>"${run_dir}/engine.log" &
+        ENGINE_PID=$!
+        CLEANUP_ENGINE=true
+
+        sleep 1.5
+        if ! kill -0 "${ENGINE_PID}" 2>/dev/null; then
+            fail "Capture engine exited prematurely."
+            head -15 "${run_dir}/engine.log" | sed 's/^/    /' >&2
+            CLEANUP_ENGINE=false
+            warn "Falling back to synthetic mode..."
+            _hybrid_synthetic "${ids_events}" "${features_file}" "${run_dir}/engine.log"
+            engine_exit=$?
+        else
+            ok "Capture engine started (PID ${ENGINE_PID})"
+            step "Generating TCP SYN scan on loopback (10 ports)..."
+            nmap -sS -p 10080-10089 --max-retries 1 --host-timeout 5s \
+                127.0.0.1 >/dev/null 2>&1 || true
+            ok "Scan complete"
+            step "Waiting for flow expiry (3 s)..."
+            sleep 3
+            step "Stopping capture engine..."
+            CLEANUP_ENGINE=false
+            kill -TERM "${ENGINE_PID}" 2>/dev/null || true
+            local sw=0
+            while kill -0 "${ENGINE_PID}" 2>/dev/null && (( sw < 8 )); do
+                sleep 0.5; (( sw++ )) || true
+            done
+            kill -KILL "${ENGINE_PID}" 2>/dev/null || true
+            wait "${ENGINE_PID}" 2>/dev/null || true
+            ENGINE_PID=""
+            ok "Capture engine stopped"
+        fi
+    else
+        warn "nmap not found — using synthetic mode (install nmap for live capture)"
+        echo
+        _hybrid_synthetic "${ids_events}" "${features_file}" "${run_dir}/engine.log"
+        engine_exit=$?
+    fi
+
+    if (( engine_exit != 0 )); then
         pause_return; return 1
     fi
-    ok "Engine completed"
 
     local ids_count flow_count
     ids_count=$(wc -l < "${ids_events}" 2>/dev/null || echo 0); ids_count=$(( ids_count + 0 ))
@@ -1050,6 +1281,7 @@ sim_hybrid() {
         step "Running ML inference on ${flow_count} flow(s)..."
         local ml_start ml_end
         ml_start=$(date +%s%3N)
+        PYTHONPATH="${ML_SRC}" \
         INTRIQO_ML_ENABLED=true \
         INTRIQO_ML_MODEL_PATH="${ML_MODEL_PATH}" \
         INTRIQO_ML_THRESHOLD_PATH="${ML_THRESHOLD_PATH}" \
@@ -1338,7 +1570,7 @@ view_service_status() {
             ok "Spool file is writable by this process"
         else
             warn "Spool file is NOT writable — spool submission will fail"
-            dim "  Fix: sudo chmod o+w ${SPOOL_FILE}"
+            dim "  Contact your system administrator to grant write access."
         fi
     else
         warn "Spool file not found: ${SPOOL_FILE}"
@@ -1359,6 +1591,15 @@ view_service_status() {
     else
         warn "ML Python not found: ${ML_PYTHON}"
         dim "  Override: export ML_PYTHON=/path/to/python"
+    fi
+
+    echo
+    step "ML source (PYTHONPATH): ${ML_SRC}"
+    if [[ -d "${ML_SRC}" ]]; then
+        ok "ML source directory present"
+    else
+        warn "ML source directory not found: ${ML_SRC}"
+        dim "  Override: export ML_SRC=/home/sysadmin/intriqo-demo/ml/src"
     fi
 
     echo
@@ -1476,28 +1717,35 @@ PY
         info "Export INTRIQO_OPERATOR_TOKEN to enable API-based log display."
     fi
 
-    # FIX 7: RC3 deployed log paths only; dev-machine path removed.
+    # journalctl — primary source for systemd-managed agent logs on RC3.
+    echo
+    step "Agent service logs (journalctl)"
+    sep
+    if journalctl -u intriqo-agents --no-pager -n 40 2>/dev/null | sed 's/^/  /'; then
+        : # journalctl succeeded
+    else
+        warn "journalctl unavailable or unit not found."
+        dim "  Try: journalctl -u intriqo-agents -n 50 --no-pager"
+    fi
+    sep
+
+    # Flat-file fallback for deployments that redirect logs outside the journal.
     local log_candidates=(
         "/var/log/intriqo/agents.log"
         "${INSTALL_ROOT}/var/log/intriqo/agents.log"
         "/var/log/intriqo/intriqo-agents.log"
     )
-
     local found_log=""
     for lf in "${log_candidates[@]}"; do
         [[ -f "${lf}" ]] && { found_log="${lf}"; break; }
     done
-
     if [[ -n "${found_log}" ]]; then
         echo
-        step "Agent log: ${found_log}"
-        dim "(Last 30 lines)"
+        step "Supplementary flat log: ${found_log}"
+        dim "(Last 20 lines)"
         sep
-        tail -30 "${found_log}" 2>/dev/null | sed 's/^/  /' || true
+        tail -20 "${found_log}" 2>/dev/null | sed 's/^/  /' || true
         sep
-    else
-        info "No local agent log file found."
-        dim "  journalctl: journalctl -u intriqo-agents -n 50 --no-pager"
     fi
 
     echo
