@@ -29,10 +29,14 @@ EnvironmentFile=/etc/intriqo/secrets/%i-token
 # Phase 8.4: credential file path for SIGHUP token reload.
 Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/%i-token
 
-# Fix 10: check the credential has not expired before starting the worker.
-# Prevents starting with a stale token after extended server downtime.
-# intriqo-renew.service runs first (After= above) and refreshes the token;
-# this gate catches the case where renewal could not complete in time.
+# Fix A (RC5): gate on a completed renewal cycle covering all 5 identities.
+# check-renew-complete.sh reads the renewal supervisor's status file and
+# verifies: (a) written within the last 300 s, (b) all 5 subjects evaluated,
+# (c) no failed subjects, (d) min credential expiry > 0.
+# Polls for up to 90 s; exits 1 if the supervisor has not completed a cycle.
+ExecStartPre=/opt/intriqo/current/scripts/check-renew-complete.sh
+
+# Fix 10 (retained): also check this specific worker's credential directly.
 ExecStartPre=/opt/intriqo/current/scripts/check-credential-fresh.sh \
     /etc/intriqo/secrets/%i-token \
     INTRIQO_AGENT_TOKEN

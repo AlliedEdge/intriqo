@@ -148,6 +148,11 @@ class ServiceEntry:
     last_failure: float = 0.0
     last_renewed: float = 0.0
     failures: list[str] = field(default_factory=list)
+    # Fix C2 (RC5): track whether the last write succeeded but the reload signal
+    # failed (e.g. service was temporarily inactive).  When True, the next cycle
+    # will retry the signal even if the token is not near expiry, so the service
+    # receives the signal once it restarts.
+    reload_failed: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -316,35 +321,40 @@ def _write_credential(entry: ServiceEntry, token: str, logger: logging.Logger) -
 def _reload_service(entry: ServiceEntry, logger: logging.Logger) -> bool:
     """Send the reload signal to the consuming service via systemctl kill.
 
-    Using systemctl kill is more reliable than PID-file signalling because
-    systemd always knows the main PID of Type=exec services — no PID file
-    needs to be written by the process itself.
+    Fix 6: Use systemd's reliable process tracking rather than PID files.
+    Fix C2 (RC5): Use --kill-whom=main to target only the main process (not
+    subprocesses or other members of the service cgroup).  This ensures the
+    signal reaches the intended worker/engine main process only.
 
-    Returns True if systemctl exited 0, False otherwise (e.g. service not
-    running — not necessarily an error if it will start shortly).
+    Returns True if systemctl exited 0 (signal delivered successfully).
+    Returns False if the unit is not currently active — this is a durable
+    state tracked in entry.reload_failed; the signal will be retried on the
+    next renewal cycle once the service restarts.
     """
     sig_name = "SIGUSR1" if entry.reload_signal == signal.SIGUSR1 else "SIGHUP"
     try:
         result = subprocess.run(
-            ["systemctl", "kill", f"--signal={sig_name}", entry.systemd_unit],
+            # --kill-whom=main targets only the main process (Type=exec main PID),
+            # not subprocesses or the entire service cgroup.
+            ["systemctl", "kill", "--kill-whom=main", f"--signal={sig_name}", entry.systemd_unit],
             capture_output=True,
             timeout=10,
         )
         if result.returncode == 0:
-            logger.info("sent %s to %s", sig_name, entry.systemd_unit)
+            logger.info("sent %s to %s (main process only)", sig_name, entry.systemd_unit)
             return True
-        # Non-zero exit usually means the unit is not currently active.
-        # This is not a hard failure — the service will read the new credential
-        # on its next start.
+        # Non-zero exit: unit not active, or systemctl failed.
+        # This is not a hard error — the credential file has the new token and
+        # the service will read it when it next starts.  entry.reload_failed
+        # is set by the caller so the next cycle retries the signal.
         stderr = result.stderr.decode(errors="replace").strip()
         logger.warning(
             "systemctl kill %s returned %d: %s — service may be inactive; "
-            "credential written, reload on next start",
+            "reload will be retried next cycle",
             entry.systemd_unit, result.returncode, stderr[:200],
         )
         return False
     except FileNotFoundError:
-        # systemctl not found — likely running in a test harness.
         logger.warning("systemctl not found — cannot signal %s", entry.systemd_unit)
         return False
     except subprocess.TimeoutExpired:
@@ -413,12 +423,23 @@ def _issue_token(subject: str, logger: logging.Logger) -> str | None:
 # ---------------------------------------------------------------------------
 
 def _should_renew(entry: ServiceEntry, logger: logging.Logger) -> bool:
-    """Return True if this entry needs renewal."""
-    # Back off after repeated failures (exponential, capped at 5 minutes)
+    """Return True if this entry needs renewal or a pending reload needs retry."""
+    # Back off after repeated issuance failures (exponential, capped at 5 minutes)
     if entry.attempts > 0:
         backoff = min(RENEW_BACKOFF_BASE * (2 ** (entry.attempts - 1)), 300.0)
         if time.time() - entry.last_failure < backoff:
             return False
+
+    # Fix C2 (RC5): if the last write succeeded but the reload signal was not
+    # delivered (service was inactive), retry the signal even when the token is
+    # not near expiry.  The credential file already contains the correct token —
+    # we only need to signal the now-running service.
+    if entry.reload_failed:
+        logger.info(
+            "pending reload retry for %s — service was inactive at last write",
+            entry.subject,
+        )
+        return True
 
     remaining = _remaining_seconds(entry.credential_file, entry.env_key)
     if remaining is None:
@@ -434,7 +455,24 @@ def _should_renew(entry: ServiceEntry, logger: logging.Logger) -> bool:
 
 
 def _renew_entry(entry: ServiceEntry, logger: logging.Logger) -> bool:
-    """Attempt one renewal cycle for a single entry. Returns True on success."""
+    """Attempt one renewal cycle for a single entry. Returns True on success.
+
+    Fix C2 (RC5): when entry.reload_failed is True the credential is already
+    fresh — only the signal needs to be retried, not the token issuance.
+    """
+    # Reload-only retry path: credential is fresh, service was just inactive
+    if entry.reload_failed:
+        reload_ok = _reload_service(entry, logger)
+        if reload_ok:
+            entry.reload_failed = False
+            logger.info("deferred reload delivered for %s", entry.subject)
+        else:
+            logger.warning(
+                "deferred reload for %s still failed — will retry next cycle",
+                entry.subject,
+            )
+        return reload_ok
+
     for attempt in range(1, RENEW_MAX_ATTEMPTS + 1):
         logger.debug("renewal attempt %d/%d for %s", attempt, RENEW_MAX_ATTEMPTS, entry.subject)
         token = _issue_token(entry.subject, logger)
@@ -448,16 +486,20 @@ def _renew_entry(entry: ServiceEntry, logger: logging.Logger) -> bool:
                 time.sleep(RENEW_BACKOFF_BASE * attempt)
             continue
 
-        # Signal the consuming service to reload via systemctl kill.
-        # Fix 6: use systemd's reliable process tracking rather than PID files.
-        # Type=exec services don't write PID files, but systemd always knows
-        # the main PID.  A non-zero return from systemctl means the service is
-        # not currently active — not fatal, service reads new credential on start.
-        _reload_service(entry, logger)
+        # Signal the consuming service to reload via systemctl kill --kill-whom=main.
+        # Fix C2: record whether the signal was delivered. If the service is
+        # currently inactive, reload_failed=True ensures we retry the signal
+        # on the next cycle without issuing a new token unnecessarily.
+        reload_ok = _reload_service(entry, logger)
+        entry.reload_failed = not reload_ok
 
         entry.attempts = 0
         entry.last_renewed = time.time()
-        logger.info("token renewed for %s", entry.subject)
+        logger.info(
+            "token renewed for %s%s",
+            entry.subject,
+            "" if reload_ok else " (reload signal deferred — service inactive)",
+        )
         return True
 
     entry.attempts += 1

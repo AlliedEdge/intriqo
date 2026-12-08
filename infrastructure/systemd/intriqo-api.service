@@ -26,6 +26,25 @@ EnvironmentFile=-/etc/intriqo/secrets/api-signing-key
 # Database URL — file contains DATABASE_URL=postgresql+asyncpg://...
 EnvironmentFile=-/etc/intriqo/secrets/database.env
 
+# Fix A (RC5): ExecStartPre checks that PostgreSQL is accepting connections
+# before Uvicorn starts.  Without this gate, the API may start, attempt DB
+# connections that fail, and report /ready as error — causing all dependents
+# to time out waiting.
+# pg_isready polls 127.0.0.1:15432 (the INTRIQO DB container); if it does
+# not become ready within 60 s the service start is aborted.
+# Sanitised: pg_isready exits non-zero without printing credentials.
+ExecStartPre=/bin/sh -c '\
+    for i in $(seq 1 12); do \
+        if pg_isready -h 127.0.0.1 -p 15432 -q 2>/dev/null; then \
+            echo "intriqo-api: PostgreSQL ready"; \
+            exit 0; \
+        fi; \
+        echo "intriqo-api: waiting for PostgreSQL... ($i/12)"; \
+        sleep 5; \
+    done; \
+    echo "intriqo-api: PostgreSQL not ready after 60s" >&2; \
+    exit 1'
+
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     -m uvicorn intriqo.api.app:app \
     --no-access-log \
@@ -38,24 +57,30 @@ ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
 # enforces the same in production mode via AdmissionMiddleware.
 # Do NOT add --proxy-headers here.
 
-# Fix 8: Poll the API readiness endpoint after startup so that dependent
-# services (intriqo-renew, then workers/spool via intriqo-renew) only start
-# once the API is accepting authenticated requests.
-# Times out after 60 s (12 × 5 s retries); if the API does not become ready,
-# systemd considers the start failed and will not start dependents.
+# Fix A (RC5): Poll /ready (not /live) so that dependents only start
+# once the API has successfully connected to the database, confirmed
+# migration head, verified runtime privileges and security triggers.
+# /live returns 200 as soon as Uvicorn accepts requests (even if DB is down).
+# /ready performs the full authenticated dependency check.
+# 18 × 5 s = 90 s timeout before the service start is considered failed.
 ExecStartPost=/bin/sh -c '\
-    for i in $(seq 1 12); do \
-        if curl --silent --fail --max-time 3 http://127.0.0.1:18000/live >/dev/null 2>&1; then \
+    for i in $(seq 1 18); do \
+        STATUS=$(curl --silent --max-time 3 http://127.0.0.1:18000/ready 2>/dev/null | \
+                 python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get(\"status\",\"error\"))" 2>/dev/null || echo "error"); \
+        if [ "$STATUS" = "ready" ]; then \
+            echo "intriqo-api: /ready returned ready"; \
             exit 0; \
         fi; \
+        echo "intriqo-api: /ready=$STATUS ($i/18)"; \
         sleep 5; \
     done; \
-    echo "intriqo-api: /live did not respond within 60s" >&2; \
+    echo "intriqo-api: /ready did not return ready within 90s" >&2; \
     exit 1'
 
 Restart=on-failure
 RestartSec=5s
-TimeoutStartSec=120
+# PG pre-check up to 60 s + process start + /ready poll up to 90 s = ~180 s
+TimeoutStartSec=180
 TimeoutStopSec=30
 
 # Never print secrets to the journal

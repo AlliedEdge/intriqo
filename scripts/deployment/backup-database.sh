@@ -1,32 +1,37 @@
 #!/usr/bin/env bash
 # Back up the INTRIQO PostgreSQL database.
-# Called by the intriqo-backup.service systemd unit.
+# Called by the intriqo-backup.service systemd unit (runs as intriqo-backup).
 #
 # CREDENTIALS:
-#   DATABASE_URL is read from /etc/intriqo/secrets/database.env.
-#   The password is extracted and passed to pg_dump via PGPASSWORD (env var),
-#   never via the URL argument — this prevents password exposure in the process
-#   list, pg_dump verbose output, and the systemd journal.
+#   DATABASE_URL is read from /etc/intriqo/secrets/database.env (via EnvironmentFile=
+#   in the service unit).  The password is extracted and written to a restrictive
+#   temporary .pgpass file — NEVER passed as PGPASSWORD in the process environment
+#   or as a URL argument to pg_dump.  The .pgpass file is removed immediately
+#   after pg_dump exits.
+#
+# STORAGE BOUNDS (two independent mechanisms):
+#   1. Time-based retention: INTRIQO_BACKUP_RETENTION_DAYS (default 30).
+#      Removes backups older than N days.  Set to 0 to disable.
+#   2. Hard storage limit: INTRIQO_BACKUP_MAX_BYTES (default 5 GiB).
+#      If the backup directory exceeds this limit AFTER a successful backup,
+#      the oldest backup(s) are removed until the directory is within bounds.
+#      This is enforced independently of time-based retention and cannot be
+#      disabled by setting RETENTION_DAYS=0.
 #
 # OUTPUT:
 #   /var/lib/intriqo/backups/intriqo-backup-YYYYMMDD-HHMMSSZ.pgdump (custom format)
 #   /var/lib/intriqo/backups/intriqo-backup-YYYYMMDD-HHMMSSZ.json   (manifest)
 #
-# RETENTION:
-#   INTRIQO_BACKUP_RETENTION_DAYS (default 30). Set to 0 to disable rotation.
-#   Old backups are logged before deletion; never silently removed.
-#   Incident history is append-only in the DB regardless of backup age.
-#
 # RESTORE:
-#   pg_restore -d <target_db> <file>
-#   See scripts/deployment/restore-database.sh for a full recovery procedure.
+#   See scripts/deployment/restore-database.sh
 #
 set -euo pipefail
 
 BACKUP_DIR=/var/lib/intriqo/backups
 CREDENTIALS_FILE=/etc/intriqo/secrets/database.env
-# Default retention: 30 days. Set to 0 to keep all backups indefinitely.
 RETENTION_DAYS=${INTRIQO_BACKUP_RETENTION_DAYS:-30}
+# 5 GiB hard maximum — prevents the backup directory filling the volume
+BACKUP_MAX_BYTES=${INTRIQO_BACKUP_MAX_BYTES:-$((5 * 1024 * 1024 * 1024))}
 TIMESTAMP=$(date -u +%Y%m%d-%H%M%SZ)
 BACKUP_FILE="$BACKUP_DIR/intriqo-backup-$TIMESTAMP.pgdump"
 MANIFEST_FILE="$BACKUP_DIR/intriqo-backup-$TIMESTAMP.json"
@@ -47,53 +52,65 @@ done < "$CREDENTIALS_FILE"
     exit 1
 }
 
-# Convert asyncpg URL to libpq format (pg_dump uses psycopg2/libpq, not asyncpg).
+# Strip asyncpg driver prefix; also strip any query parameters
 PG_URL=${DB_URL/postgresql+asyncpg:\/\//postgresql://}
-# Strip ?ssl=false query parameter if present (libpq does not use it this way)
 PG_URL=${PG_URL%%\?*}
 
-# --- Extract connection components without passing password in pg_dump args ---
-# pg_dump accepts DSNs in the form postgresql://user@host:port/db
-# Password must come from PGPASSWORD env var — not from the URL argument
-# to avoid it appearing in /proc/<pid>/cmdline or verbose output.
-#
-# Parse: postgresql://user:password@host:port/db
+# Parse connection components via Python (reliable URL decoding)
 _parse_url() {
     python3 -c "
 import sys
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote
 u = urlparse(sys.argv[1])
-# Print: user password host port dbname (space-separated, empty if absent)
-print(u.username or '')
-print(u.password or '')
+print(unquote(u.username or ''))
+print(unquote(u.password or ''))
 print(u.hostname or '127.0.0.1')
 print(str(u.port or 15432))
 print((u.path or '/intriqo').lstrip('/'))
 " "$1"
 }
 
-read -r PG_USER PG_PASSWORD PG_HOST PG_PORT PG_DBNAME < <(_parse_url "$PG_URL" | tr '\n' ' ')
+mapfile -t _PARTS < <(_parse_url "$PG_URL")
+PG_USER="${_PARTS[0]}"
+PG_PASSWORD="${_PARTS[1]}"
+PG_HOST="${_PARTS[2]}"
+PG_PORT="${_PARTS[3]}"
+PG_DBNAME="${_PARTS[4]}"
 
 [[ -n "$PG_PASSWORD" ]] || {
     echo "ERROR: could not extract password from DATABASE_URL" >&2
     exit 1
 }
 
+# --- Write a restrictive .pgpass file ---
+# pg_dump reads ~/.pgpass for credentials — the password is never in the
+# process environment (PGPASSWORD) or on the command line.
+PGPASS_DIR=$(mktemp -d)
+chmod 700 "$PGPASS_DIR"
+PGPASS_FILE="$PGPASS_DIR/.pgpass"
+# Format: hostname:port:database:username:password
+printf '%s:%s:%s:%s:%s\n' "$PG_HOST" "$PG_PORT" "$PG_DBNAME" "$PG_USER" "$PG_PASSWORD" \
+    > "$PGPASS_FILE"
+chmod 600 "$PGPASS_FILE"
+
+# Unset the parsed password variable immediately
+unset PG_PASSWORD _PARTS
+
+# Point pg_dump to the temp .pgpass file
+export PGPASSFILE="$PGPASS_FILE"
+
+# Remove .pgpass on exit (success or failure)
+trap 'rm -rf "$PGPASS_DIR"; unset PGPASSFILE' EXIT
+
 # --- Run backup ---
 echo "=== INTRIQO database backup ==="
 echo "Timestamp : $TIMESTAMP"
 echo "Output    : $BACKUP_FILE"
 echo "Host      : $PG_HOST:$PG_PORT/$PG_DBNAME (user: $PG_USER)"
-echo ""
 
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 
-# PGPASSWORD is set in the subprocess environment only — not exported to this
-# shell's environment and not visible in /proc/*/environ for other processes.
-# --no-verbose: suppresses per-object output that could include connection info
-# in log lines captured by systemd journal.
-PGPASSWORD="$PG_PASSWORD" \
 pg_dump \
     --host="$PG_HOST" \
     --port="$PG_PORT" \
@@ -106,9 +123,7 @@ pg_dump \
     --no-password \
     --file="$BACKUP_FILE"
 
-# Unset immediately after use
-unset PG_PASSWORD PG_USER
-
+# .pgpass cleanup happens via trap EXIT — no PGPASSWORD was ever set.
 chmod 600 "$BACKUP_FILE"
 
 # --- Manifest ---
@@ -125,7 +140,7 @@ cat > "$MANIFEST_FILE" << JSON
   "compression_level": 9,
   "host": "$PG_HOST:$PG_PORT",
   "database": "$PG_DBNAME",
-  "note": "Restore: pg_restore --no-owner -d <target_db> $BACKUP_FILE; then apply runtime-role.sql"
+  "note": "Restore: see scripts/deployment/restore-database.sh"
 }
 JSON
 chmod 600 "$MANIFEST_FILE"
@@ -133,24 +148,36 @@ chmod 600 "$MANIFEST_FILE"
 echo "Backup complete : $BACKUP_FILE"
 echo "Size            : $BACKUP_SIZE bytes"
 echo "SHA-256         : $BACKUP_SHA256"
-echo "Manifest        : $MANIFEST_FILE"
 
-# --- Retention ---
+# --- Time-based retention ---
 if [[ "$RETENTION_DAYS" -gt 0 ]]; then
     echo ""
-    echo "Retention policy: ${RETENTION_DAYS} days"
-    # Identify files to remove first so we can log them before deletion
-    OLD_DUMPS=$(find "$BACKUP_DIR" -name "intriqo-backup-*.pgdump" \
-        -mtime "+$RETENTION_DAYS" 2>/dev/null | sort || true)
-    OLD_MANIFESTS=$(find "$BACKUP_DIR" -name "intriqo-backup-*.json" \
-        -mtime "+$RETENTION_DAYS" 2>/dev/null | sort || true)
-    if [[ -n "$OLD_DUMPS" || -n "$OLD_MANIFESTS" ]]; then
-        echo "Rotating old backups (older than $RETENTION_DAYS days):"
-        for f in $OLD_DUMPS $OLD_MANIFESTS; do
-            echo "  Removing: $f"
-            rm -f "$f"
-        done
-    else
-        echo "  No backups older than $RETENTION_DAYS days."
-    fi
+    echo "Time-based retention: ${RETENTION_DAYS} days"
+    while IFS= read -r old_file; do
+        echo "  Removing (age): $old_file"
+        rm -f "$old_file"
+    done < <(find "$BACKUP_DIR" \( -name "intriqo-backup-*.pgdump" -o -name "intriqo-backup-*.json" \) \
+        -mtime "+$RETENTION_DAYS" 2>/dev/null | sort)
+fi
+
+# --- Hard storage limit ---
+# Computed after retention to avoid removing a fresh backup.
+# Removes oldest dumps (and their manifests) until the directory is within bounds.
+_dir_bytes() {
+    du -sb "$BACKUP_DIR" 2>/dev/null | awk '{print $1}' || echo "0"
+}
+
+CURRENT_BYTES=$(_dir_bytes)
+if [[ "$CURRENT_BYTES" -gt "$BACKUP_MAX_BYTES" ]]; then
+    echo ""
+    echo "Hard storage limit: ${BACKUP_MAX_BYTES} bytes; current: ${CURRENT_BYTES} bytes"
+    # Sort oldest first; remove until within limit
+    while IFS= read -r old_dump; do
+        CURRENT_BYTES=$(_dir_bytes)
+        [[ "$CURRENT_BYTES" -le "$BACKUP_MAX_BYTES" ]] && break
+        MANIFEST="${old_dump%.pgdump}.json"
+        echo "  Removing (storage): $old_dump"
+        rm -f "$old_dump" "$MANIFEST"
+    done < <(find "$BACKUP_DIR" -name "intriqo-backup-*.pgdump" 2>/dev/null | sort)
+    echo "  Storage after rotation: $(_dir_bytes) bytes"
 fi

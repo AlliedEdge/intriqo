@@ -262,7 +262,7 @@ for f in /etc/intriqo/secrets/api-signing-key /etc/intriqo/secrets/database.env 
 done
 ```
 
-**Service tokens expire in 60 minutes. Start services within 60 minutes.**
+**Service tokens expire in 15 minutes. Start services within 15 minutes.**
 Once `intriqo-renew` is running, tokens are renewed automatically.
 
 ---
@@ -549,7 +549,7 @@ sudo systemctl stop intriqo.target
 # 3. Install new release (preserves /opt/intriqo/current symlink update)
 sudo INTRIQO_VERSION=0.1.0-rc4 bash scripts/deployment/install.sh
 
-# 4. Re-run provision-credentials.sh to get rc4 defaults (60-min tokens, correct key names)
+# 4. Re-run provision-credentials.sh to get rc5 defaults (15-min tokens, correct key names)
 sudo bash -c "set -a; source '<env-file>'; set +a; \
     bash /opt/intriqo/current/scripts/deployment/provision-credentials.sh"
 

@@ -80,6 +80,10 @@ ensure_account intriqo-ti     "INTRIQO Threat Intel Worker"
 ensure_account intriqo-cor    "INTRIQO Correlation Worker"
 ensure_account intriqo-res    "INTRIQO Response Worker"
 ensure_account intriqo-proxy  "INTRIQO Reverse Proxy"
+# Dedicated account for the automated backup job.
+# Requires read access to /etc/intriqo/secrets/database.env and
+# write access to /var/lib/intriqo/backups/ — no other privileges.
+ensure_account intriqo-backup "INTRIQO Automated Backup"
 
 # Add all INTRIQO accounts to the shared service group
 for acct in intriqo-api intriqo-engine intriqo-inv intriqo-ti intriqo-cor intriqo-res intriqo-proxy; do

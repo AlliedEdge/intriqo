@@ -162,6 +162,7 @@ install -m 0755 "$REPO_ROOT/scripts/intriqo-spool.py"  "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/run-agent.py"      "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/identity-admin.py" "$STAGE_DIR/scripts/"
 install -m 0755 "$REPO_ROOT/scripts/check-credential-fresh.sh" "$STAGE_DIR/scripts/"
+install -m 0755 "$REPO_ROOT/scripts/check-renew-complete.sh" "$STAGE_DIR/scripts/"
 rsync -a --include="*.sh" --exclude="*" \
     "$REPO_ROOT/scripts/deployment/" "$STAGE_DIR/scripts/deployment/"
 chmod 0755 "$STAGE_DIR/scripts/deployment/"*.sh 2>/dev/null || true
@@ -315,6 +316,7 @@ if [[ "$TEST_EXTRACT" == true ]]; then
         "scripts/deployment/install.sh"
         "scripts/deployment/preflight.sh"
         "scripts/check-credential-fresh.sh"
+        "scripts/check-renew-complete.sh"
         "infrastructure/systemd/intriqo.slice"
         "infrastructure/systemd/intriqo-tmpfiles.conf"
         "docs/deployment/dell-installation-runbook.md"

@@ -68,7 +68,7 @@ run() {
 }
 
 # Verify required accounts exist
-for acct in intriqo-api intriqo-engine intriqo-inv intriqo-ti intriqo-cor intriqo-res intriqo-proxy; do
+for acct in intriqo-api intriqo-engine intriqo-inv intriqo-ti intriqo-cor intriqo-res intriqo-proxy intriqo-backup; do
     if ! id "$acct" &>/dev/null; then
         echo "ERROR: Account '$acct' does not exist. Run provision-users.sh first." >&2
         exit 1
@@ -142,10 +142,11 @@ run chmod 750 /var/lib/intriqo/ml
 run chmod 750 /var/lib/intriqo/ml/ledger
 run chmod 750 /var/lib/intriqo/ml/anomalies
 
-# Backups: writable by root (backup service runs as root)
-# Canonical path: /var/lib/intriqo/backups (used by backup-database.sh
-# and intriqo-backup.service ReadWritePaths).
-run chown root:root /var/lib/intriqo/backups
+# Backups: writable by intriqo-backup (dedicated backup account).
+# The backup service runs as intriqo-backup, not root.
+# /etc/intriqo/secrets/database.env must be readable by intriqo-backup
+# (mode 0640 root:intriqo-backup — set in provision-credentials.sh).
+run chown intriqo-backup:intriqo-backup /var/lib/intriqo/backups
 run chmod 700 /var/lib/intriqo/backups
 
 # /var/log/intriqo — log files (each service writes its own)

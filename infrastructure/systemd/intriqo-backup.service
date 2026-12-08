@@ -10,13 +10,13 @@ After=network.target docker.service
 [Service]
 Slice=intriqo.slice
 Type=oneshot
-# Root is required to read /etc/intriqo/secrets/database.env (mode 640, root:intriqo-api).
-# The backup script drops privileges before writing the dump file if supported.
-# Future: replace with a dedicated intriqo-backup system account.
-User=root
+# Dedicated backup account: read access to /etc/intriqo/secrets/database.env
+# and write access to /var/lib/intriqo/backups/.  Uses .pgpass for credentials
+# (never PGPASSWORD in process environment).  No root required.
+User=intriqo-backup
+Group=intriqo-backup
 EnvironmentFile=/etc/intriqo/secrets/database.env
 # INTRIQO_BACKUP_RETENTION_DAYS: 0 = keep forever, default = 30 days.
-# Set in /etc/intriqo/api.env or override here.
 Environment=INTRIQO_BACKUP_RETENTION_DAYS=30
 ExecStart=/opt/intriqo/current/scripts/backup-database.sh
 StandardOutput=journal

@@ -181,10 +181,16 @@ install -m 0755 "$REPO_ROOT/scripts/intriqo-renew.py"  "$RELEASE_DIR/scripts/int
 install -m 0755 "$REPO_ROOT/scripts/intriqo-spool.py"  "$RELEASE_DIR/scripts/intriqo-spool.py"
 install -m 0755 "$REPO_ROOT/scripts/check-credential-fresh.sh" \
                 "$RELEASE_DIR/scripts/check-credential-fresh.sh"
+install -m 0755 "$REPO_ROOT/scripts/check-renew-complete.sh" \
+                "$RELEASE_DIR/scripts/check-renew-complete.sh"
 install -m 0755 "$REPO_ROOT/scripts/deployment/backup-database.sh" \
                 "$RELEASE_DIR/scripts/backup-database.sh"
 install -m 0755 "$REPO_ROOT/scripts/deployment/restore-database.sh" \
                 "$RELEASE_DIR/scripts/restore-database.sh"
+install -m 0755 "$REPO_ROOT/scripts/deployment/upgrade-rc3-to-rc5.sh" \
+                "$RELEASE_DIR/scripts/upgrade-rc3-to-rc5.sh"
+install -m 0755 "$REPO_ROOT/scripts/deployment/rollback-rc5-to-rc3.sh" \
+                "$RELEASE_DIR/scripts/rollback-rc5-to-rc3.sh"
 echo "  Scripts installed"
 
 # ── Step 7: Install infrastructure files (D5) ─────────────────────────────────
@@ -248,8 +254,11 @@ chmod 755 \
     "$RELEASE_DIR/scripts/intriqo-renew.py" \
     "$RELEASE_DIR/scripts/intriqo-spool.py" \
     "$RELEASE_DIR/scripts/check-credential-fresh.sh" \
+    "$RELEASE_DIR/scripts/check-renew-complete.sh" \
     "$RELEASE_DIR/scripts/backup-database.sh" \
-    "$RELEASE_DIR/scripts/restore-database.sh"
+    "$RELEASE_DIR/scripts/restore-database.sh" \
+    "$RELEASE_DIR/scripts/upgrade-rc3-to-rc5.sh" \
+    "$RELEASE_DIR/scripts/rollback-rc5-to-rc3.sh"
 
 # Infrastructure init scripts
 chmod 755 \

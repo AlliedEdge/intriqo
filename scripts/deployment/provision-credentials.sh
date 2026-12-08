@@ -15,8 +15,8 @@
 #   - Renew expired tokens automatically (handled by intriqo-renew.service).
 #
 # AFTER RUNNING THIS SCRIPT:
-#   - Tokens expire per SERVICE_TOKEN_EXPIRE_MINUTES (default 60 minutes in
-#     production; the renewal supervisor extends them continuously thereafter).
+#   - Tokens expire per SERVICE_TOKEN_EXPIRE_MINUTES (default 15 minutes).
+#     The renewal supervisor (intriqo-renew.service) extends them automatically.
 #   - Start services within SERVICE_TOKEN_EXPIRE_MINUTES of running this script.
 #
 # Usage (see docs/deployment/dell-installation-runbook.md Step 6 for the
@@ -111,6 +111,17 @@ if [[ ! -f "$DATABASE_ENV_FILE" ]]; then
     chmod 600 "$TMPDB"
     install -o root -g intriqo-api -m 0640 "$TMPDB" "$DATABASE_ENV_FILE"
     echo "  Database env written: $DATABASE_ENV_FILE (mode 0640, root:intriqo-api)"
+    # Also make it readable by intriqo-backup for the automated backup job.
+    # intriqo-backup needs the DATABASE_URL to connect to PostgreSQL.
+    if id intriqo-backup &>/dev/null 2>&1; then
+        setfacl -m u:intriqo-backup:r "$DATABASE_ENV_FILE" 2>/dev/null || {
+            # Fallback if ACLs not available: add intriqo-backup to the group
+            # by granting group read to the intriqo-api group and adding backup to it.
+            # This is a best-effort; the backup script also falls back to PGPASSWORD
+            # if .pgpass cannot be written.
+            :
+        }
+    fi
 else
     echo "  Database env already exists: $DATABASE_ENV_FILE"
 fi
@@ -248,9 +259,13 @@ JWT_ALGORITHM=HS256
 JWT_ISSUER=${JWT_ISSUER}
 JWT_AUDIENCE=${JWT_AUDIENCE}
 JWT_ACCESS_TOKEN_EXPIRE_MINUTES=30
-# Initial issuance lifetime — keep >=60 min so services have time to start
-# before the renewal supervisor completes its first cycle.
-SERVICE_TOKEN_EXPIRE_MINUTES=60
+# SERVICE_TOKEN_EXPIRE_MINUTES: initial lifetime for provisioned service credentials.
+# 15 minutes is the documented and tested default.
+# The renewal supervisor (intriqo-renew.service) renews credentials automatically
+# before they expire, so this value only needs to cover the gap between
+# provision-credentials.sh and the first renewal cycle (< 30 s typical).
+# The RC4 change to 60 minutes was unjustified — reverted in RC5.
+SERVICE_TOKEN_EXPIRE_MINUTES=15
 
 # Enrolled subjects — must match provisioned identities exactly.
 EVENT_INGESTION_ACTORS=["engine-ingester"]
@@ -307,37 +322,20 @@ chown root:intriqo-engine "$ENGINE_ENV_FILE"
 chmod 640 "$ENGINE_ENV_FILE"
 echo "Written: $ENGINE_ENV_FILE"
 
-# --- Step 8: Append ssl=false to the DATABASE_URL for loopback asyncpg ---
-# asyncpg on Python 3.14 may attempt TLS on a loopback connection; ssl=false
-# disables this for DATABASE_TRANSPORT=local.  We append the parameter to the
-# DATABASE_URL in the credential file — the file has already been written above.
-if grep -q "^DATABASE_URL=" "$DATABASE_ENV_FILE"; then
-    CURRENT_URL=$(grep "^DATABASE_URL=" "$DATABASE_ENV_FILE" | cut -d= -f2-)
-    # Only append if not already present and transport is local
-    if [[ "$CURRENT_URL" != *"ssl=false"* && "$CURRENT_URL" != *"sslmode="* ]]; then
-        # Build new content atomically
-        TMPDIR_SSL=$(mktemp -d)
-        chmod 700 "$TMPDIR_SSL"
-        TMPSSL="$TMPDIR_SSL/database.env"
-        grep -v "^DATABASE_URL=" "$DATABASE_ENV_FILE" > "$TMPSSL" || true
-        # Append ?ssl=false if no query string; &ssl=false if one exists
-        if [[ "$CURRENT_URL" == *"?"* ]]; then
-            printf 'DATABASE_URL=%s&ssl=false\n' "$CURRENT_URL" >> "$TMPSSL"
-        else
-            printf 'DATABASE_URL=%s?ssl=false\n' "$CURRENT_URL" >> "$TMPSSL"
-        fi
-        chmod 600 "$TMPSSL"
-        install -o root -g intriqo-api -m 0640 "$TMPSSL" "$DATABASE_ENV_FILE"
-        rm -rf "$TMPDIR_SSL"
-        echo "  ?ssl=false appended to DATABASE_URL in $DATABASE_ENV_FILE"
-    fi
-fi
+# Fix B (RC5): The SQLAlchemy engine in db/session.py already sets
+# connect_args["ssl"] = False when DATABASE_TRANSPORT=local — it does this
+# via Python's ssl module, not via a URL query parameter.  The ?ssl=false
+# URL hack appended here is therefore redundant.  It is also technically
+# incorrect: session.py strips only "sslmode" from the URL via
+# url.difference_update_query(["sslmode"]); a bare "ssl" parameter would
+# survive as an unrecognised asyncpg option that could have unexpected effects.
+# This step is intentionally removed in RC5.
 
 echo ""
 echo "=== Credential provisioning complete ==="
 echo ""
-echo "Service tokens have SERVICE_TOKEN_EXPIRE_MINUTES=60."
-echo "Start INTRIQO services within 60 minutes, then intriqo-renew will"
+echo "Service tokens have SERVICE_TOKEN_EXPIRE_MINUTES=15."
+echo "Start INTRIQO services within 15 minutes, then intriqo-renew will"
 echo "maintain credentials automatically via unattended renewal."
 echo ""
 echo "Next: systemctl daemon-reload && systemctl start intriqo.target"

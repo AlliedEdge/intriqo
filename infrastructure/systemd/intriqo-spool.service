@@ -23,12 +23,16 @@ Environment=INTRIQO_SPOOL_DB=/var/lib/intriqo/spool/events.db
 Environment=INTRIQO_SPOOL_STATUS_FILE=/run/intriqo/spool/spool-status.json
 Environment=INTRIQO_CREDENTIAL_FILE=/etc/intriqo/secrets/engine-token
 
+# Fix A (RC5): gate the spool on a completed renewal cycle so it starts
+# with a known-fresh engine credential.
+ExecStartPre=/opt/intriqo/current/scripts/check-renew-complete.sh
+
 ExecStart=/opt/intriqo/current/venvs/control-plane/bin/python \
     /opt/intriqo/current/scripts/intriqo-spool.py
 
 Restart=on-failure
 RestartSec=5s
-TimeoutStartSec=30
+TimeoutStartSec=120
 TimeoutStopSec=20
 
 StandardOutput=journal

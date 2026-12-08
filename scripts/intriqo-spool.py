@@ -301,11 +301,17 @@ def _deliver_one(
 
     if code in (401, 403):
         # Before declaring permanent, attempt to reload the credential file.
-        # A 401 at startup may mean the token was near expiry when first read;
-        # the renewal supervisor may have written a fresh one already.
+        # get_token() reads from cfg.credential_file path on every call, using
+        # pathlib.Path.read_text().  After atomic rename (tempfile → final path)
+        # the new inode is at the same path, so read_text() always sees the
+        # current content — no inode pinning from EnvironmentFile= at startup.
+        # Compare against _current_token (the token we just used) not cfg.token
+        # (the original startup value) so this retry fires only when the credential
+        # has actually changed since the last delivery attempt.
         if cfg.credential_file:
-            reloaded = get_token()  # re-reads credential file on each call
-            if reloaded and reloaded != cfg.token:
+            previous_token = _current_token
+            reloaded = get_token()  # re-reads credential file path from disk
+            if reloaded and reloaded != previous_token:
                 # Token changed — retry once immediately with the new credential
                 try:
                     resp2 = client.post(

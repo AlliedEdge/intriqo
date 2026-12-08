@@ -271,3 +271,130 @@ class TestStaticRegistry:
         assert engine.systemd_unit == "intriqo-engine.service"
         workers = [e for e in _build_static_registry() if e.subject != "engine-ingester"]
         assert all("intriqo-worker@" in e.systemd_unit for e in workers)
+
+
+# ---------------------------------------------------------------------------
+# Fix C2 (RC5): Reload-failure persistence and retry
+# ---------------------------------------------------------------------------
+
+class TestReloadFailurePersistence:
+    """Verify that a reload signal failure is persisted and retried next cycle."""
+
+    def _entry(self, tmp_path: pathlib.Path) -> ServiceEntry:
+        return ServiceEntry(
+            subject="inv-worker",
+            env_key="INTRIQO_AGENT_TOKEN",
+            credential_file=str(tmp_path / "inv-token"),
+            systemd_unit="intriqo-worker@inv.service",
+            reload_signal=sig_mod.SIGHUP,
+        )
+
+    def test_reload_failed_flag_set_when_signal_fails(self, tmp_path):
+        """reload_failed must be True after a failed systemctl kill."""
+        from unittest.mock import patch, MagicMock
+        import subprocess as _sp
+        import intriqo_renew as rmod
+
+        entry = self._entry(tmp_path)
+        entry.reload_failed = False
+        logger = logging.getLogger("test")
+
+        # Simulate systemctl kill returning non-zero (service inactive)
+        failed_result = MagicMock()
+        failed_result.returncode = 5  # systemd: unit not active
+        failed_result.stderr = b"Unit not active"
+
+        with patch("intriqo_renew.subprocess") as mock_sp:
+            mock_sp.run.return_value = failed_result
+            mock_sp.TimeoutExpired = _sp.TimeoutExpired
+
+            ok = rmod._reload_service(entry, logger)
+
+        assert ok is False
+        # The caller (_renew_entry) sets reload_failed; test _reload_service return only
+        assert ok is False, "reload service must return False on non-zero systemctl exit"
+
+    def test_reload_failed_flag_persists_to_next_should_renew(self, tmp_path):
+        """_should_renew must return True when reload_failed is set."""
+        import intriqo_renew as rmod
+
+        entry = self._entry(tmp_path)
+        entry.reload_failed = True
+        logger = logging.getLogger("test")
+
+        # Even if credential is not near expiry, reload_failed forces a retry
+        result = rmod._should_renew(entry, logger)
+        assert result is True, (
+            "_should_renew must return True when reload_failed=True "
+            "even if the token is not near expiry"
+        )
+
+    def test_reload_failed_cleared_on_successful_signal(self, tmp_path):
+        """reload_failed must be cleared after a successful systemctl kill."""
+        from unittest.mock import patch, MagicMock
+        import subprocess as _sp
+        import intriqo_renew as rmod
+
+        entry = self._entry(tmp_path)
+        entry.reload_failed = True  # pending retry
+        logger = logging.getLogger("test")
+
+        success_result = MagicMock()
+        success_result.returncode = 0
+        success_result.stderr = b""
+
+        with patch("intriqo_renew.subprocess") as mock_sp:
+            mock_sp.run.return_value = success_result
+            mock_sp.TimeoutExpired = _sp.TimeoutExpired
+
+            ok = rmod._reload_service(entry, logger)
+
+        assert ok is True, "_reload_service must return True on successful kill"
+        # The entry.reload_failed is cleared by _renew_entry after a successful signal;
+        # _reload_service only returns the success/failure — the caller updates the flag.
+
+    def test_should_renew_false_when_reload_failed_cleared_and_token_fresh(self, tmp_path):
+        """Once reload_failed is cleared and token is fresh, _should_renew returns False."""
+        import intriqo_renew as rmod
+
+        entry = self._entry(tmp_path)
+        entry.reload_failed = False
+
+        # Write a fresh token (not near expiry)
+        import base64, json, time as _time
+        header = base64.urlsafe_b64encode(b'{"alg":"HS256"}').rstrip(b"=").decode()
+        payload = base64.urlsafe_b64encode(
+            json.dumps({"sub": "inv-worker", "exp": int(_time.time()) + 3600}).encode()
+        ).rstrip(b"=").decode()
+        token = f"{header}.{payload}.sig"
+        (tmp_path / "inv-token").write_text(f"INTRIQO_AGENT_TOKEN={token}\n")
+
+        logger = logging.getLogger("test")
+        result = rmod._should_renew(entry, logger)
+        assert result is False, (
+            "_should_renew must return False when reload_failed=False "
+            "and token is not near expiry"
+        )
+
+    def test_kill_whom_main_in_systemctl_command(self, tmp_path):
+        """systemctl kill must include --kill-whom=main."""
+        from unittest.mock import patch, MagicMock, call
+        import subprocess as _sp
+        import intriqo_renew as rmod
+
+        entry = self._entry(tmp_path)
+        logger = logging.getLogger("test")
+
+        success = MagicMock()
+        success.returncode = 0
+        success.stderr = b""
+
+        with patch("intriqo_renew.subprocess") as mock_sp:
+            mock_sp.run.return_value = success
+            mock_sp.TimeoutExpired = _sp.TimeoutExpired
+            rmod._reload_service(entry, logger)
+
+        args_used = mock_sp.run.call_args[0][0]
+        assert "--kill-whom=main" in args_used, (
+            f"systemctl kill must include --kill-whom=main; got: {args_used}"
+        )

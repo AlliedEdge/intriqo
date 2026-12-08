@@ -603,3 +603,156 @@ def _rotate_safe(db, input_file):
         return spool._rotate_input_file(db)
     except Exception:
         return False
+
+
+# ---------------------------------------------------------------------------
+# Fix C1 (RC5): Spool credential reload — path-based, not inode-pinned
+# ---------------------------------------------------------------------------
+
+class TestCredentialReload:
+    """Verify that the spool reads credentials from the filesystem path.
+
+    After atomic rename (tempfile → credential file path), the new inode is
+    at the same path.  pathlib.Path.read_text() opens the path on every call,
+    so it always reads the current content without pinning an old inode.
+
+    These tests cover:
+    - get_token() reads from the path on every call, not from env startup state.
+    - After an atomic rename (new inode), get_token() returns the new token.
+    - A 401 delivery triggers a re-read and retries with the refreshed token.
+    - The comparison is against _current_token (last used), not cfg.token (startup).
+    """
+
+    def test_get_token_reads_from_path_not_env(self, tmp_path):
+        """get_token() must read the current file content, not the startup env value."""
+        cred_file = tmp_path / "engine-token"
+        cred_file.write_text("INTRIQO_CONTROL_PLANE_TOKEN=original-token\n")
+
+        original_cred = spool.cfg.credential_file
+        original_token = spool._current_token
+        try:
+            spool.cfg.credential_file = str(cred_file)
+            spool._current_token = "original-token"
+
+            # Atomically replace the credential file (simulates renewal supervisor)
+            import tempfile as _tf
+            tmp_fd, tmp_path_str = _tf.mkstemp(dir=tmp_path, prefix=".renew-")
+            with open(tmp_fd, "w") as f:
+                f.write("INTRIQO_CONTROL_PLANE_TOKEN=renewed-token\n")
+            import os
+            os.rename(tmp_path_str, str(cred_file))
+
+            # get_token() must return the new token from the renamed file
+            token = spool.get_token()
+            assert token == "renewed-token", (
+                f"get_token() returned {token!r}; expected 'renewed-token' — "
+                "credential file path must be re-read on every call (no inode pinning)"
+            )
+        finally:
+            spool.cfg.credential_file = original_cred
+            spool._current_token = original_token
+
+    def test_401_retries_with_updated_credential_on_path_change(self, tmp_path):
+        """On 401, spool retries delivery with the new token from the credential path."""
+        cred_file = tmp_path / "engine-token"
+        cred_file.write_text("INTRIQO_CONTROL_PLANE_TOKEN=old-token\n")
+
+        payload = _make_event("evt-cred-reload")
+        db = _open_test_db(tmp_path)
+        spool._ingest_line(db, payload.encode())
+
+        original_cred = spool.cfg.credential_file
+        original_token = spool._current_token
+        try:
+            spool.cfg.credential_file = str(cred_file)
+            spool._current_token = "old-token"
+
+            # First POST returns 401; we then update the credential file to
+            # simulate the renewal supervisor writing a fresh token.
+            call_count = [0]
+
+            def _post(url, content=None, headers=None, **kw):
+                call_count[0] += 1
+                resp = MagicMock()
+                if call_count[0] == 1:
+                    # First attempt — return 401, then update the cred file
+                    cred_file.write_text("INTRIQO_CONTROL_PLANE_TOKEN=new-token\n")
+                    resp.status_code = 401
+                else:
+                    # Retry with refreshed token — succeed
+                    # Verify the refreshed token was actually used
+                    assert "new-token" in headers.get("Authorization", ""), (
+                        f"Retry did not use the new token; headers: {headers}"
+                    )
+                    resp.status_code = 200
+                return resp
+
+            client = MagicMock()
+            client.post.side_effect = _post
+            spool.deliver_pending(db, client)
+
+            # Event must be DELIVERED (retry succeeded)
+            state = db.execute(
+                "SELECT state FROM spool WHERE event_id='evt-cred-reload'"
+            ).fetchone()[0]
+            assert state == "DELIVERED", (
+                f"Expected DELIVERED after credential refresh; got {state}"
+            )
+            assert call_count[0] == 2, (
+                f"Expected exactly 2 POST calls (original + retry); got {call_count[0]}"
+            )
+        finally:
+            spool.cfg.credential_file = original_cred
+            spool._current_token = original_token
+
+    def test_401_comparison_uses_current_token_not_startup_token(self, tmp_path):
+        """The 401 retry check must compare against _current_token, not cfg.token.
+
+        After the first renewal, cfg.token (startup value) != _current_token.
+        If the comparison were against cfg.token, every subsequent 401 would
+        incorrectly trigger a retry even when no new token is available.
+        """
+        cred_file = tmp_path / "engine-token"
+        # Write a token that is different from both cfg.token and _current_token
+        cred_file.write_text("INTRIQO_CONTROL_PLANE_TOKEN=already-renewed-token\n")
+
+        payload = _make_event("evt-cmp")
+        db = _open_test_db(tmp_path)
+        spool._ingest_line(db, payload.encode())
+
+        original_cred = spool.cfg.credential_file
+        original_token = spool._current_token
+        # Simulate state after a previous renewal cycle:
+        # _current_token was updated from the file, cfg.token still has the old startup value
+        try:
+            spool.cfg.credential_file = str(cred_file)
+            spool._current_token = "already-renewed-token"  # matches file content
+
+            post_calls = [0]
+
+            def _post(url, content=None, headers=None, **kw):
+                post_calls[0] += 1
+                resp = MagicMock()
+                resp.status_code = 401
+                return resp
+
+            client = MagicMock()
+            client.post.side_effect = _post
+            spool.deliver_pending(db, client)
+
+            # File content == _current_token, so get_token() returns the same value.
+            # The comparison reloaded != previous_token is False → no retry → QUARANTINED.
+            # (If comparison were against cfg.token, they'd differ → unnecessary retry)
+            state = db.execute(
+                "SELECT state FROM spool WHERE event_id='evt-cmp'"
+            ).fetchone()[0]
+            assert state == "QUARANTINED", (
+                f"Expected QUARANTINED (no new token available); got {state}"
+            )
+            # Only one POST call — no retry since credential didn't change
+            assert post_calls[0] == 1, (
+                f"Expected 1 POST (no unnecessary retry); got {post_calls[0]}"
+            )
+        finally:
+            spool.cfg.credential_file = original_cred
+            spool._current_token = original_token

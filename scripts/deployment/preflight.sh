@@ -410,7 +410,7 @@ check_port 11435  "intriqo-ollama-tunnel (optional LLM endpoint)"
 # ── Service accounts ───────────────────────────────────────────────────────────
 section "Service accounts"
 
-for acct in intriqo-api intriqo-engine intriqo-inv intriqo-ti intriqo-cor intriqo-res intriqo-proxy; do
+for acct in intriqo-api intriqo-engine intriqo-inv intriqo-ti intriqo-cor intriqo-res intriqo-proxy intriqo-backup; do
     if id "$acct" &>/dev/null; then
         check $PASS "Account exists: $acct"
     else

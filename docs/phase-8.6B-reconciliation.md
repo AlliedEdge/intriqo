@@ -228,12 +228,18 @@ All 13 defects identified during and before physical deployment are fixed in RC4
 
 ### Regression suite (rc4)
 
-| Suite | Tests | Passed | Skipped | Failed |
+851 distinct test functions ran; JUnit XML files record 857 entries because
+pytest counts subtests as separate `<testcase>` elements within a single test
+function. Both numbers are accurate — 851 is the function count, 857 is the
+JUnit entry count.
+
+| Suite | Test functions | Passed | Skipped | Failed |
 |---|---|---|---|---|
 | Control-plane unit | 139 | 139 | 0 | 0 |
 | Control-plane integration + security | 346 | 338 | 8 | 0 |
 | Agents unit | 366 | 366 | 0 | 0 |
-| **Total** | **851** | **843** | **8** | **0** |
+| **Total (functions)** | **851** | **843** | **8** | **0** |
+| **Total (JUnit entries incl. subtests)** | **857** | — | — | — |
 
 JUnit XML files: `docs/evaluation/phase86a/junit-cp-unit-rc4.xml`, `junit-cp-integration-rc4.xml`, `junit-agents-unit-rc4.xml`.
 
@@ -277,7 +283,7 @@ The following items can only be verified on the Dell. None require code changes;
 | `intriqo.slice` limits effective | `systemctl cat intriqo.slice` shows `MemoryMax=4096M CPUQuota=300%`; `systemd-cgls` shows services in correct cgroup |
 | tmpfiles.d pre-creates `/run/intriqo` before first service | `stat /run/intriqo` shows `root:root 0755` immediately after boot, before any service starts |
 | nginx PID file at `/run/intriqo/nginx/nginx.pid` | `cat /run/intriqo/nginx/nginx.pid` after `systemctl start intriqo-proxy` |
-| `ExecStartPost /live` poll gates dependent service startup | Observe journal: workers and spool log start only after API `/live` returns 200 |
+| `ExecStartPost /ready` poll gates dependent service startup | Observe journal: workers and spool log start only after API `/ready` returns `{"status":"ready"}`. (RC4 used `/live` — corrected to `/ready` in RC5.) |
 | Worker `ExecStartPre` blocks start on expired credential | Expire a worker token (`exp` in past), attempt `systemctl start intriqo-worker@inv`, confirm it fails with credential-expired message |
 | `intriqo-renew` delivers SIGHUP via `systemctl kill` | Observe journal: worker logs credential reload message ~30 s after `intriqo-renew` issues a renewed token |
 | Automatic backup timer (`INTRIQO_BACKUP_RETENTION_DAYS=30`) | Enable timer, trigger manual backup, verify manifest file and 30-day rotation logic |
@@ -290,12 +296,12 @@ The brief identified these gaps. They are not hidden, and none are prerequisites
 
 | Gap | Status |
 |---|---|
-| Hard JSONL storage bounds and safe rotation | Implemented in Phase 8.6A (spool rotation, quarantine hard cap, disk-pressure gate) — not re-tested in this phase |
-| Durable spool cursor and crash recovery | Implemented in Phase 8.4; existing unit tests pass |
-| Canonical event duplicate verification | Covered by existing hash logic in Phase 8.5; not re-tested |
-| API dependence on raw JWT files removed | Completed Phase 8.6A credential isolation; confirmed in rc4 unit tests |
+| Hard JSONL storage bounds and safe rotation | **IMPLEMENTED** in Phase 8.6A (`intriqo-spool.py`: `_rotate_input_file()`, quarantine hard cap, disk-pressure gate). 5 rotation unit tests in `test_spool_delivery.py`. **NOT re-tested in Phase 8.6B.** |
+| Durable spool cursor and crash recovery | **IMPLEMENTED** in Phase 8.4 (`_recover_delivering()` on startup). `test_spool_delivery.py::TestCrashRecovery`. **NOT re-tested in Phase 8.6B.** |
+| Canonical event duplicate verification | **IMPLEMENTED** in Phase 8.5 (`_canonical_event_hash()` covers all 8 schema fields). **NOT re-tested in Phase 8.6B.** |
+| API dependence on raw JWT files removed | **IMPLEMENTED** in Phase 8.6A (`readiness.py` reads only engine credential file and renewal status — no raw worker JWTs). Confirmed by `test_renewal_security.py::test_engine_credential_and_renewal_status_isolation`. |
 | Renewal and worker status freshness | Fixed (Fix 4: mode 0644 on status files) and confirmed by unit tests |
-| Fixed historical timestamps in synthetic demo events | Not addressed — synthetic event timestamps reflect generation time; acceptable for the current deployment scope |
+| Fixed historical timestamps in synthetic demo events | **Not fixed** — synthetic engine events use fixed demo timestamps compiled into the C++ binary (observed as 2023 dates during RC3 physical deployment). They do not reflect event generation time. This is a known limitation of the synthetic mode; production data from real capture will have correct timestamps. Fixing requires a C++ engine rebuild outside this phase's scope. |
 | Dashboard minor spacing and refresh description | UI polish — not a deployment blocker |
 | Worker heartbeat and capture heartbeat | No heartbeat mechanism exists; workers are monitored via systemd restart policy and renewal status file |
 | Automatic backup timer qualified | Manual backup verified on Dell; timer not yet enabled on Dell. Enable after rc4 deployment is stable |
