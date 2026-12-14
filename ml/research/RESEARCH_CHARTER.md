@@ -1,0 +1,40 @@
+# Intriqo ML research charter — Phase 1
+
+Date: 2026-12-14. Status: research design, conditional on data qualification; no scientific results established. All repository paths below are relative to the Intriqo root. Evidence basis: the six requested reports under `docs/ml_audit/`, with targeted source/manifest checks. This phase changes documentation only.
+
+## Prediction problems and priorities
+
+| Priority / formulation | Prediction target and observation | Label requirements | Permitted interpretation |
+|---|---|---|---|
+| Primary: binary supervised classification | BENIGN versus ATTACK for the current retired native flow segment, when its complete exported record becomes available | Independently justified positive and negative truth; retain original family, annotation source, confidence and alignment status separately | Post-retirement network detection in the captured IPv4 environment; no early-warning claim |
+| Secondary: multiclass supervised classification | BENIGN or a supported attack family for the same segment | Versioned, corpus-specific vocabulary and justified cross-corpus mapping; sufficient independent sessions per class | Closed-set classification only within the supported vocabulary |
+| Secondary, separate output: unsupervised anomaly detection | Independent Isolation Forest score for the same segment, fitted on qualified training benign traffic | No attack labels for fitting; benign qualification and held-out labels for evaluation | Unusual relative to the fitting population; neither attack probability nor established attack family |
+| Gated secondary: temporal behaviour classification | Label of the current retired segment conditional on causal earlier retirements for its host pair | Same target labels as binary/multiclass, plus verified ordered availability and sufficient repeated observations | History may improve classification of this segment; no prediction of future attacks or packet-level sequence claim |
+
+Binary is primary because attack taxonomies and public annotation semantics differ, and deployment can first support a common detection decision. Binary collapse still requires each corpus to justify what constitutes an attack and benign traffic. It does not make incompatible ground truth interchangeable. RF and XGBoost establish supervised baselines; LSTM joins only after the observation gate passes. A heterogeneous supervised ensemble uses their aligned probabilities; IF remains independent.
+
+The intended environment is an IPv4 TCP/UDP/ICMP/OTHER sensor observing operator-provided traffic, exporting aggregates through the existing file boundary into isolated Layer 1b inference. Forward means first-observed direction, not client or attacker. Parser coverage, capture loss, flow timeout, capacity and EOF policy constrain transfer. Continually active flows may never retire until eviction/shutdown: this design cannot promise bounded detection delay. Controlled lab data cannot establish deployment prevalence, threat coverage or generalisation.
+
+UNKNOWN, PARTIAL and AMBIGUOUS are annotation/coverage states, excluded from supervised fitting and scored labelled metrics with exclusion counts reported. They are not benign. “Unknown family” in a held-out-family experiment means a known labelled attack family deliberately withheld from development; distinguish that from unknown truth. Never use existing heuristic attack names as supervised ground truth.
+
+## Falsifiable research questions
+
+Success rules below are proposed confirmatory rules, to be frozen with practical margins and resource budgets on development evidence before final evaluation. `Δ` means paired difference on identical target observations; a positive lower bound refers to a group-aware 95% interval. No fixed accuracy is a publication requirement. Failure to meet a rule is a reportable negative result.
+
+| Question and hypothesis | Comparator / independent variable | Dependent variables | Required experiment and success rule | Main confounders |
+|---|---|---|---|---|
+| RQ1: RF/XGBoost improve retired-flow detection over simple baselines | Majority/prior predictor and regularised logistic regression; classifier choice, fixed feature set | Binary macro F1, benign FPR, per-class recall | Grouped chronological evaluation, equal HPO budget; positive macro-F1 Δ lower bound over the strongest simple baseline while satisfying the frozen FPR budget | Class distribution, unequal tuning, correlated sessions |
+| RQ2: causal history adds information | LSTM length 1; RF/XGB current-only and equal-history summary models; window length/order | Macro F1, FPR, cold-start coverage, latency | Length/order/history ablation on identical eligible targets; positive Δ lower bound versus current-only and history-summary comparators at the same FPR budget. If only length-1 beats trees, do not attribute gain to history | Host/schedule shortcuts, session length, ordering artifacts, extra tuning |
+| RQ3: heterogeneous ensemble outperforms its strongest member | Best development-selected member, equal soft vote; fusion rule | Macro F1, FPR, calibration, resources | Fixed soft vote and leakage-safe stacking; positive Δ lower bound over locked strongest member, within resource/FPR budgets | In-sample stacking, class-order errors, correlated errors, extra compute |
+| RQ4: calibration improves probability quality | Uncalibrated versus held-out calibrated same estimator | Log loss, Brier, reliability/ECE; F1/FPR | Disjoint calibration groups; paired log-loss reduction interval excludes zero, without exceeding frozen operational tolerances; reliability plots corroborate | Tiny calibration classes, binning, prior shift, test-selected method |
+| RQ5: native features transfer across environments | Frozen model on internal chronological holdout versus untouched external corpus | Macro F1, attack recall, FPR, calibration degradation | Same native extractor/projection; meet a preregistered maximum degradation and FPR budget externally, with uncertainty; otherwise reject transfer hypothesis | Label mappings, parser coverage, prevalence, hardware/topology changes |
+| RQ6: independent IF detects withheld attack families | IF versus supervised attack score at matched benign FPR; withheld family | Family recall, attack AP, benign FPR | Leave-family-out development experiments, then sealed withheld-family test; positive recall Δ lower bound under FPR budget. All examples of withheld families excluded from HPO/calibration/threshold selection | Novel hosts/protocols rather than attack behaviour; contaminated benign fitting |
+| RQ7: richer models fit deployment budgets | RF/XGB/LSTM/ensemble versus simplest qualifying model; model/batch/sequence choice | p50/p95/p99 latency, throughput, CPU/RSS, drops, retirement delay | Fixed hardware streaming benchmark; satisfy frozen latency/memory/load budgets with measurement uncertainty and capture/export delay reported | EOF bursts, thread count, warm-up, excluded queue drops, replay speed |
+
+Adaptive ensemble weighting is optional exploratory RQ3 work: compare with locked static fusion, update only from causally available feedback, and preregister drift, feedback delay and update limits. It is not assumed novel or beneficial; no final-test label feedback is allowed.
+
+## Evidence and literature gates
+
+No literature citations or priority/novelty claims are asserted. Later verification must identify primary dataset descriptions and correction versions, known CIC flow/label defects, temporal NIDS comparisons and leakage critiques, group/time-aware stacking and calibration methods, and independent IF novelty-detection baselines. Record exact sources, dates, applicability and contradictory findings before a publication claim.
+
+Phase 1 finishes with a defensible conditional design. Phase 2 requires qualified native PCAP/labels, supervised split feasibility and the temporal gate in [OBSERVATION_CONTRACT.md](OBSERVATION_CONTRACT.md), not merely a large CSV. Detailed data gates, features and evaluation are in the supporting contracts.
