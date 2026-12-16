@@ -1,0 +1,724 @@
+{
+  "archives": [
+    {
+      "algorithm": "md5",
+      "bytes": 3308,
+      "checked_members": 2,
+      "content_mismatch_members": [],
+      "dataset": "GeNIS",
+      "digest": "432ada3813f0261ac8b5e371ea4d729e",
+      "extraction_status": "SOURCE_CHECKSUM_VERIFIED",
+      "member_count": 2,
+      "missing_members": [],
+      "mtime_ns": 1797318668505464300,
+      "path": "ZipFiles/0-info.zip",
+      "size_mismatch_members": [],
+      "source_digest": "432ada3813f0261ac8b5e371ea4d729e",
+      "status": "SOURCE_CHECKSUM_VERIFIED"
+    }
+  ],
+  "dataset_root": "/run/media/rayan/Workspace/08_Datasets",
+  "datasets": [
+    {
+      "dataset": "GeNIS",
+      "status": "STRUCTURE_VERIFIED"
+    }
+  ],
+  "files": [
+    {
+      "archive_digest": "432ada3813f0261ac8b5e371ea4d729e",
+      "archive_mtime_ns": 1797318668505464300,
+      "bytes": 7352,
+      "dataset": "GeNIS",
+      "evidence": "streaming archive member byte comparison",
+      "mtime_ns": 1740137640000000000,
+      "path": "0-info/genis-features.csv",
+      "source_bytes": 7352,
+      "status": "SOURCE_CHECKSUM_VERIFIED"
+    },
+    {
+      "archive_digest": "432ada3813f0261ac8b5e371ea4d729e",
+      "archive_mtime_ns": 1797318668505464300,
+      "bytes": 4761,
+      "dataset": "GeNIS",
+      "evidence": "streaming archive member byte comparison",
+      "mtime_ns": 1740137640000000000,
+      "path": "0-info/genis-ground-truth.csv",
+      "source_bytes": 4761,
+      "status": "SOURCE_CHECKSUM_VERIFIED"
+    },
+    {
+      "bytes": 16418576,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-bruteforce-smb.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 30262616,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-bruteforce-ssh-ftp.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 18518420,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-bruteforce-ssh.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 165985552,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-dos-hulk.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1393590264,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-dos-icmp.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 939892368,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-dos-pushack.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 95941252,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-dos-slowloris.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 936166388,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/attack-dos-udp.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1514016,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/benign-admin-activity.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 29711488,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/benign-background-activity.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 319471568,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "1-packets/benign-user-activity.pcapng",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 2289789,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-bruteforce-ftp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 6637443,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-bruteforce-smb.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 5838974,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-bruteforce-ssh.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 42630335,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-dos-hulk.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 251550016,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-dos-icmp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 245139484,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-dos-pushack.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 103394852,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-dos-slowloris.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 205983418,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/attack-dos-udp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1904294,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/benign-admin-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 7203763,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/benign-background-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 10014884,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-10-sec/benign-user-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 2290015,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-bruteforce-ftp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 6661648,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-bruteforce-smb.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 3229723,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-bruteforce-ssh.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 33613832,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-dos-hulk.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 84926950,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-dos-icmp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 82746466,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-dos-pushack.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 54628999,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-dos-slowloris.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 69352079,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/attack-dos-udp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1904795,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/benign-admin-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 5412257,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/benign-background-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 8558534,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-30-sec/benign-user-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 2284188,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-bruteforce-ftp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 6613774,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-bruteforce-smb.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 8307171,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-bruteforce-ssh.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 56263040,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-dos-hulk.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 499216716,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-dos-icmp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 486275167,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-dos-pushack.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 151542948,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-dos-slowloris.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 411246855,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/attack-dos-udp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1913113,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/benign-admin-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 9246168,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/benign-background-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 11468622,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-5-sec/benign-user-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 2290612,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-bruteforce-ftp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 6644410,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-bruteforce-smb.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 3224019,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-bruteforce-ssh.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 31150891,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-dos-hulk.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 42504862,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-dos-icmp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 41568881,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-dos-pushack.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 33717610,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-dos-slowloris.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 34633307,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/attack-dos-udp.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1885832,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/benign-admin-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 4374392,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/benign-background-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 6905866,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "2-flows/flows-60-sec/benign-user-activity.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 63021390,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-1-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 123982653,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-2-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 224243776,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-3-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 269709197,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-4-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 263850851,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-5-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 26363197,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-6-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 22780385,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-7-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 28676484,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-10-sec/scenario-8-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 50885565,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-1-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 72184001,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-2-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 84801691,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-3-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 100320052,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-4-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 99027898,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-5-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 23038571,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-6-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 18103067,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-7-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 23991866,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-30-sec/scenario-8-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 80003408,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-1-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 175179349,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-2-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 431542232,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-3-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 519202677,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-4-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 507175658,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-5-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 29733314,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-6-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 27410169,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-7-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 33290910,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-5-sec/scenario-8-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 45464415,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-1-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 48244068,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-2-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 47907829,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-3-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 55755741,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-4-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 55307807,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-5-disrupt.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 20370532,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-6-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 15386506,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-7-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 21297703,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "3-scenarios/scenarios-60-sec/scenario-8-authtest.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 151626259,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-10-sec-test.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 606473273,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-10-sec-train.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 64076147,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-30-sec-test.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 256277720,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-30-sec-train.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 280169759,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-5-sec-test.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 1120732778,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-5-sec-train.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 38818402,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-60-sec-test.csv",
+      "status": "UNVERIFIED"
+    },
+    {
+      "bytes": 155214018,
+      "dataset": "GeNIS",
+      "evidence": "local presence only; no trusted source comparison",
+      "path": "4-preprocessed/genis-60-sec-train.csv",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "incomplete": false,
+  "mode": "hash_extracted",
+  "recovery": [],
+  "schema_version": 1,
+  "status_counts": {
+    "SOURCE_CHECKSUM_VERIFIED": 2,
+    "UNVERIFIED": 95
+  }
+}

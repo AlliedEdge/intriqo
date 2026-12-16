@@ -1,0 +1,28 @@
+{
+  "checks": [
+    {
+      "bytes": 16418576,
+      "counts": {
+        "ipv4": 112159,
+        "ipv6": 2,
+        "non_ip_or_unknown_link": 585,
+        "packets": 112746,
+        "timestamp_reversals": 24
+      },
+      "datalinks": {
+        "1": 112746
+      },
+      "error": null,
+      "first_timestamp_epoch": "1739195702.210509812",
+      "format": "pcapng",
+      "last_timestamp_epoch": "1739199590.552733988",
+      "max_packets": null,
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/attack-bruteforce-smb.pcapng",
+      "scope": "COMPLETE_FILE",
+      "timestamp_resolution_seconds": {
+        "0.000000001": 112746
+      }
+    }
+  ],
+  "schema_version": 1
+}

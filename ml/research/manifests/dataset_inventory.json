@@ -1,0 +1,7061 @@
+{
+  "dataset_root": "/run/media/rayan/Workspace/08_Datasets",
+  "datasets": [
+    {
+      "associated_archives": [],
+      "file_count": 825,
+      "files": [
+        {
+          "bytes": 190939,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "json",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/manifest.json"
+        },
+        {
+          "bytes": 21534,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "py",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/recover.py"
+        },
+        {
+          "bytes": 14940,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "log",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/recovery.log"
+        },
+        {
+          "bytes": 437,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "json",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/report.json"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/run.lock"
+        },
+        {
+          "bytes": 10418,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "jsonl",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/transfers.jsonl"
+        },
+        {
+          "bytes": 884,
+          "flags": [
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "log",
+          "kind": "other",
+          "path": ".unsw-nb15-recovery/worker.log"
+        },
+        {
+          "bytes": 11641780,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/1.argus"
+        },
+        {
+          "bytes": 10113984,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/10.argus"
+        },
+        {
+          "bytes": 10559208,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/11.argus"
+        },
+        {
+          "bytes": 10552228,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/12.argus"
+        },
+        {
+          "bytes": 11203124,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/13.argus"
+        },
+        {
+          "bytes": 9731244,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/14.argus"
+        },
+        {
+          "bytes": 9733624,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/15.argus"
+        },
+        {
+          "bytes": 11482964,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/16.argus"
+        },
+        {
+          "bytes": 9744132,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/17.argus"
+        },
+        {
+          "bytes": 8963584,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/18.argus"
+        },
+        {
+          "bytes": 9526304,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/19.argus"
+        },
+        {
+          "bytes": 9432860,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/2.argus"
+        },
+        {
+          "bytes": 10950960,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/20.argus"
+        },
+        {
+          "bytes": 11077800,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/21.argus"
+        },
+        {
+          "bytes": 13442080,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/22.argus"
+        },
+        {
+          "bytes": 9605056,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/23.argus"
+        },
+        {
+          "bytes": 10803164,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/24.argus"
+        },
+        {
+          "bytes": 11170256,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/25.argus"
+        },
+        {
+          "bytes": 11196128,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/26.argus"
+        },
+        {
+          "bytes": 3166236,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/27.argus"
+        },
+        {
+          "bytes": 10953608,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/3.argus"
+        },
+        {
+          "bytes": 10747368,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/4.argus"
+        },
+        {
+          "bytes": 10421816,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/5.argus"
+        },
+        {
+          "bytes": 10859512,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/6.argus"
+        },
+        {
+          "bytes": 10436544,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/7.argus"
+        },
+        {
+          "bytes": 10162836,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/8.argus"
+        },
+        {
+          "bytes": 11162044,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 17-2-2015/9.argus"
+        },
+        {
+          "bytes": 3635053,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/1.csv"
+        },
+        {
+          "bytes": 8464542,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/10.csv"
+        },
+        {
+          "bytes": 8859984,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/11.csv"
+        },
+        {
+          "bytes": 8894776,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/12.csv"
+        },
+        {
+          "bytes": 9322990,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/13.csv"
+        },
+        {
+          "bytes": 8138281,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/14.csv"
+        },
+        {
+          "bytes": 8132325,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/15.csv"
+        },
+        {
+          "bytes": 9637441,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/16.csv"
+        },
+        {
+          "bytes": 8223882,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/17.csv"
+        },
+        {
+          "bytes": 7550197,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/18.csv"
+        },
+        {
+          "bytes": 7993189,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/19.csv"
+        },
+        {
+          "bytes": 7913224,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/2.csv"
+        },
+        {
+          "bytes": 9169465,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/20.csv"
+        },
+        {
+          "bytes": 9290598,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/21.csv"
+        },
+        {
+          "bytes": 9570678,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/22.csv"
+        },
+        {
+          "bytes": 8052079,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/23.csv"
+        },
+        {
+          "bytes": 9018668,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/24.csv"
+        },
+        {
+          "bytes": 9389344,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/25.csv"
+        },
+        {
+          "bytes": 9394780,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/26.csv"
+        },
+        {
+          "bytes": 9386869,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/27.csv"
+        },
+        {
+          "bytes": 9298731,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/3.csv"
+        },
+        {
+          "bytes": 8970106,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/4.csv"
+        },
+        {
+          "bytes": 8671106,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/5.csv"
+        },
+        {
+          "bytes": 9092418,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/6.csv"
+        },
+        {
+          "bytes": 8773652,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/7.csv"
+        },
+        {
+          "bytes": 8571563,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/8.csv"
+        },
+        {
+          "bytes": 9304558,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 17-2-2015/CSV of Argus/9.csv"
+        },
+        {
+          "bytes": 15568844,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/1.argus"
+        },
+        {
+          "bytes": 14930444,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/10.argus"
+        },
+        {
+          "bytes": 15994340,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/11.argus"
+        },
+        {
+          "bytes": 15506372,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/12.argus"
+        },
+        {
+          "bytes": 16451248,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/13.argus"
+        },
+        {
+          "bytes": 18033356,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/14.argus"
+        },
+        {
+          "bytes": 14278828,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/15.argus"
+        },
+        {
+          "bytes": 15861308,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/16.argus"
+        },
+        {
+          "bytes": 16554048,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/17.argus"
+        },
+        {
+          "bytes": 8205264,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/18.argus"
+        },
+        {
+          "bytes": 15535096,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/2.argus"
+        },
+        {
+          "bytes": 15807332,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/3.argus"
+        },
+        {
+          "bytes": 16003368,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/4.argus"
+        },
+        {
+          "bytes": 15197000,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/5.argus"
+        },
+        {
+          "bytes": 16128320,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/6.argus"
+        },
+        {
+          "bytes": 14863024,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/7.argus"
+        },
+        {
+          "bytes": 15237352,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/8.argus"
+        },
+        {
+          "bytes": 15818392,
+          "flags": [],
+          "format": "argus",
+          "kind": "other",
+          "path": "Argus Files/Argus Files 22-1-2015/9.argus"
+        },
+        {
+          "bytes": 12480825,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/1.csv"
+        },
+        {
+          "bytes": 11946383,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/10.csv"
+        },
+        {
+          "bytes": 12798707,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/11.csv"
+        },
+        {
+          "bytes": 12371019,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/12.csv"
+        },
+        {
+          "bytes": 13112629,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/13.csv"
+        },
+        {
+          "bytes": 14324101,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/14.csv"
+        },
+        {
+          "bytes": 11425113,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/15.csv"
+        },
+        {
+          "bytes": 12645058,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/16.csv"
+        },
+        {
+          "bytes": 13232285,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/17.csv"
+        },
+        {
+          "bytes": 6561598,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/18.csv"
+        },
+        {
+          "bytes": 12583820,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/2.csv"
+        },
+        {
+          "bytes": 12642811,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/3.csv"
+        },
+        {
+          "bytes": 12773816,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/4.csv"
+        },
+        {
+          "bytes": 12170260,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/5.csv"
+        },
+        {
+          "bytes": 12814498,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/6.csv"
+        },
+        {
+          "bytes": 11903263,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/7.csv"
+        },
+        {
+          "bytes": 12131712,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/8.csv"
+        },
+        {
+          "bytes": 12608622,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Argus Files/Argus Files 22-1-2015/CSV of Argus/9.csv"
+        },
+        {
+          "bytes": 5832881,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/conn.log"
+        },
+        {
+          "bytes": 2443516,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/dns.log"
+        },
+        {
+          "bytes": 6244,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/dpd.log"
+        },
+        {
+          "bytes": 1904374,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/files.log"
+        },
+        {
+          "bytes": 809616,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/ftp.log"
+        },
+        {
+          "bytes": 2236070,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/http.log"
+        },
+        {
+          "bytes": 1281,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/packet_filter.log"
+        },
+        {
+          "bytes": 396,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/radius.log"
+        },
+        {
+          "bytes": 847677,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/smtp.log"
+        },
+        {
+          "bytes": 1237,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/snmp.log"
+        },
+        {
+          "bytes": 209583,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/ssh.log"
+        },
+        {
+          "bytes": 4807,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/ssl.log"
+        },
+        {
+          "bytes": 108237,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/syslog.log"
+        },
+        {
+          "bytes": 102929,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/weird.log"
+        },
+        {
+          "bytes": 4519,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/1/x509.log"
+        },
+        {
+          "bytes": 5108166,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/conn.log"
+        },
+        {
+          "bytes": 540,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/dhcp.log"
+        },
+        {
+          "bytes": 2247008,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/dns.log"
+        },
+        {
+          "bytes": 2223,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/dpd.log"
+        },
+        {
+          "bytes": 1808680,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/files.log"
+        },
+        {
+          "bytes": 785569,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/ftp.log"
+        },
+        {
+          "bytes": 1841472,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/http.log"
+        },
+        {
+          "bytes": 903,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/packet_filter.log"
+        },
+        {
+          "bytes": 396,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/radius.log"
+        },
+        {
+          "bytes": 833861,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/smtp.log"
+        },
+        {
+          "bytes": 708,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/snmp.log"
+        },
+        {
+          "bytes": 117693,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/ssh.log"
+        },
+        {
+          "bytes": 4395,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/ssl.log"
+        },
+        {
+          "bytes": 104345,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/syslog.log"
+        },
+        {
+          "bytes": 49399,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/weird.log"
+        },
+        {
+          "bytes": 3920,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/10/x509.log"
+        },
+        {
+          "bytes": 5214947,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/conn.log"
+        },
+        {
+          "bytes": 2500431,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/dns.log"
+        },
+        {
+          "bytes": 1701,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/dpd.log"
+        },
+        {
+          "bytes": 1737773,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/files.log"
+        },
+        {
+          "bytes": 906300,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/ftp.log"
+        },
+        {
+          "bytes": 2873302,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/packet_filter.log"
+        },
+        {
+          "bytes": 404,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/radius.log"
+        },
+        {
+          "bytes": 863618,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/smtp.log"
+        },
+        {
+          "bytes": 917,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/snmp.log"
+        },
+        {
+          "bytes": 48998,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/ssh.log"
+        },
+        {
+          "bytes": 2484,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/ssl.log"
+        },
+        {
+          "bytes": 77051,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/syslog.log"
+        },
+        {
+          "bytes": 58735,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/weird.log"
+        },
+        {
+          "bytes": 3509,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/11/x509.log"
+        },
+        {
+          "bytes": 5162282,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/conn.log"
+        },
+        {
+          "bytes": 3051657,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/dns.log"
+        },
+        {
+          "bytes": 6061,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/dpd.log"
+        },
+        {
+          "bytes": 1875972,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/files.log"
+        },
+        {
+          "bytes": 867734,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/ftp.log"
+        },
+        {
+          "bytes": 1651568,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/packet_filter.log"
+        },
+        {
+          "bytes": 870528,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/smtp.log"
+        },
+        {
+          "bytes": 889,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/snmp.log"
+        },
+        {
+          "bytes": 131600,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/ssh.log"
+        },
+        {
+          "bytes": 810,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/ssl.log"
+        },
+        {
+          "bytes": 38781,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/syslog.log"
+        },
+        {
+          "bytes": 64381,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/weird.log"
+        },
+        {
+          "bytes": 1266,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/12/x509.log"
+        },
+        {
+          "bytes": 5548159,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/conn.log"
+        },
+        {
+          "bytes": 2609002,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/dns.log"
+        },
+        {
+          "bytes": 1688,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/dpd.log"
+        },
+        {
+          "bytes": 1823136,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/files.log"
+        },
+        {
+          "bytes": 761666,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/ftp.log"
+        },
+        {
+          "bytes": 2037305,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/http.log"
+        },
+        {
+          "bytes": 613,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/packet_filter.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/reporter.log"
+        },
+        {
+          "bytes": 812247,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/smtp.log"
+        },
+        {
+          "bytes": 711,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/snmp.log"
+        },
+        {
+          "bytes": 151136,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/ssh.log"
+        },
+        {
+          "bytes": 838,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/ssl.log"
+        },
+        {
+          "bytes": 307155,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/syslog.log"
+        },
+        {
+          "bytes": 62970,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/weird.log"
+        },
+        {
+          "bytes": 952,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/13/x509.log"
+        },
+        {
+          "bytes": 4903384,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/conn.log"
+        },
+        {
+          "bytes": 538,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/dhcp.log"
+        },
+        {
+          "bytes": 2155658,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/dns.log"
+        },
+        {
+          "bytes": 6067,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/dpd.log"
+        },
+        {
+          "bytes": 1718523,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/files.log"
+        },
+        {
+          "bytes": 726648,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/ftp.log"
+        },
+        {
+          "bytes": 1734955,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/http.log"
+        },
+        {
+          "bytes": 1276,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/packet_filter.log"
+        },
+        {
+          "bytes": 395,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/radius.log"
+        },
+        {
+          "bytes": 828871,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/smtp.log"
+        },
+        {
+          "bytes": 919,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/snmp.log"
+        },
+        {
+          "bytes": 94482,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/ssh.log"
+        },
+        {
+          "bytes": 4426,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/ssl.log"
+        },
+        {
+          "bytes": 62104,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/weird.log"
+        },
+        {
+          "bytes": 4223,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/14/x509.log"
+        },
+        {
+          "bytes": 4905582,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/conn.log"
+        },
+        {
+          "bytes": 2236703,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/dns.log"
+        },
+        {
+          "bytes": 2219,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/dpd.log"
+        },
+        {
+          "bytes": 1746642,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/files.log"
+        },
+        {
+          "bytes": 917322,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/ftp.log"
+        },
+        {
+          "bytes": 1773486,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/packet_filter.log"
+        },
+        {
+          "bytes": 846949,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/smtp.log"
+        },
+        {
+          "bytes": 814,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/snmp.log"
+        },
+        {
+          "bytes": 118780,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/ssh.log"
+        },
+        {
+          "bytes": 1989,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/ssl.log"
+        },
+        {
+          "bytes": 108713,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/syslog.log"
+        },
+        {
+          "bytes": 55575,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/weird.log"
+        },
+        {
+          "bytes": 1901,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/15/x509.log"
+        },
+        {
+          "bytes": 5619672,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/conn.log"
+        },
+        {
+          "bytes": 3037590,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/dns.log"
+        },
+        {
+          "bytes": 5817,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/dpd.log"
+        },
+        {
+          "bytes": 1890901,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/files.log"
+        },
+        {
+          "bytes": 866241,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/ftp.log"
+        },
+        {
+          "bytes": 2824552,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/packet_filter.log"
+        },
+        {
+          "bytes": 396,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/radius.log"
+        },
+        {
+          "bytes": 875984,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/smtp.log"
+        },
+        {
+          "bytes": 712,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/snmp.log"
+        },
+        {
+          "bytes": 71462,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/ssh.log"
+        },
+        {
+          "bytes": 1178,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/ssl.log"
+        },
+        {
+          "bytes": 94051,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/syslog.log"
+        },
+        {
+          "bytes": 344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/tunnel.log"
+        },
+        {
+          "bytes": 125650,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/weird.log"
+        },
+        {
+          "bytes": 2272,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/16/x509.log"
+        },
+        {
+          "bytes": 4839140,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/conn.log"
+        },
+        {
+          "bytes": 2661977,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/dns.log"
+        },
+        {
+          "bytes": 1368,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/dpd.log"
+        },
+        {
+          "bytes": 1820585,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/files.log"
+        },
+        {
+          "bytes": 772804,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/ftp.log"
+        },
+        {
+          "bytes": 1863740,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/http.log"
+        },
+        {
+          "bytes": 650,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/packet_filter.log"
+        },
+        {
+          "bytes": 798863,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/smtp.log"
+        },
+        {
+          "bytes": 785,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/snmp.log"
+        },
+        {
+          "bytes": 78125,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/ssh.log"
+        },
+        {
+          "bytes": 810,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/ssl.log"
+        },
+        {
+          "bytes": 140845,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/syslog.log"
+        },
+        {
+          "bytes": 66206,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/weird.log"
+        },
+        {
+          "bytes": 1267,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/17/x509.log"
+        },
+        {
+          "bytes": 4481954,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/conn.log"
+        },
+        {
+          "bytes": 2367832,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/dns.log"
+        },
+        {
+          "bytes": 1599,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/dpd.log"
+        },
+        {
+          "bytes": 1667315,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/files.log"
+        },
+        {
+          "bytes": 724047,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/ftp.log"
+        },
+        {
+          "bytes": 1702946,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/http.log"
+        },
+        {
+          "bytes": 702,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/packet_filter.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/reporter.log"
+        },
+        {
+          "bytes": 776666,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/smtp.log"
+        },
+        {
+          "bytes": 818,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/snmp.log"
+        },
+        {
+          "bytes": 94780,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/ssh.log"
+        },
+        {
+          "bytes": 1083,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/ssl.log"
+        },
+        {
+          "bytes": 184287,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/syslog.log"
+        },
+        {
+          "bytes": 71007,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/weird.log"
+        },
+        {
+          "bytes": 1251,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/18/x509.log"
+        },
+        {
+          "bytes": 4826402,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/conn.log"
+        },
+        {
+          "bytes": 534,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/dhcp.log"
+        },
+        {
+          "bytes": 2213536,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/dns.log"
+        },
+        {
+          "bytes": 6929,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/dpd.log"
+        },
+        {
+          "bytes": 1804603,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/files.log"
+        },
+        {
+          "bytes": 841901,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/ftp.log"
+        },
+        {
+          "bytes": 1742911,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/http.log"
+        },
+        {
+          "bytes": 943,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/packet_filter.log"
+        },
+        {
+          "bytes": 396,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/radius.log"
+        },
+        {
+          "bytes": 831385,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/smtp.log"
+        },
+        {
+          "bytes": 707,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/snmp.log"
+        },
+        {
+          "bytes": 143879,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/ssh.log"
+        },
+        {
+          "bytes": 4402,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/ssl.log"
+        },
+        {
+          "bytes": 111341,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/syslog.log"
+        },
+        {
+          "bytes": 40953,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/weird.log"
+        },
+        {
+          "bytes": 3938,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/19/x509.log"
+        },
+        {
+          "bytes": 4784832,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/conn.log"
+        },
+        {
+          "bytes": 538,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/dhcp.log"
+        },
+        {
+          "bytes": 2221428,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/dns.log"
+        },
+        {
+          "bytes": 2136,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/dpd.log"
+        },
+        {
+          "bytes": 1724326,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/files.log"
+        },
+        {
+          "bytes": 939388,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/ftp.log"
+        },
+        {
+          "bytes": 1648465,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/packet_filter.log"
+        },
+        {
+          "bytes": 819030,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/smtp.log"
+        },
+        {
+          "bytes": 707,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/snmp.log"
+        },
+        {
+          "bytes": 103821,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/ssh.log"
+        },
+        {
+          "bytes": 2111,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/ssl.log"
+        },
+        {
+          "bytes": 108599,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/syslog.log"
+        },
+        {
+          "bytes": 26948,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/weird.log"
+        },
+        {
+          "bytes": 1902,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/2/x509.log"
+        },
+        {
+          "bytes": 5443517,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/conn.log"
+        },
+        {
+          "bytes": 2593827,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/dns.log"
+        },
+        {
+          "bytes": 1418,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/dpd.log"
+        },
+        {
+          "bytes": 1878344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/files.log"
+        },
+        {
+          "bytes": 1012051,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/ftp.log"
+        },
+        {
+          "bytes": 1961385,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/packet_filter.log"
+        },
+        {
+          "bytes": 399,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/radius.log"
+        },
+        {
+          "bytes": 859652,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/smtp.log"
+        },
+        {
+          "bytes": 917,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/snmp.log"
+        },
+        {
+          "bytes": 193125,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/ssh.log"
+        },
+        {
+          "bytes": 2334,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/ssl.log"
+        },
+        {
+          "bytes": 78145,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/syslog.log"
+        },
+        {
+          "bytes": 51640,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/weird.log"
+        },
+        {
+          "bytes": 3138,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/20/x509.log"
+        },
+        {
+          "bytes": 5406508,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/conn.log"
+        },
+        {
+          "bytes": 2930384,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/dns.log"
+        },
+        {
+          "bytes": 6060,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/dpd.log"
+        },
+        {
+          "bytes": 1801401,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/files.log"
+        },
+        {
+          "bytes": 786005,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/ftp.log"
+        },
+        {
+          "bytes": 2626466,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/packet_filter.log"
+        },
+        {
+          "bytes": 869069,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/smtp.log"
+        },
+        {
+          "bytes": 709,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/snmp.log"
+        },
+        {
+          "bytes": 146680,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/ssh.log"
+        },
+        {
+          "bytes": 961,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/ssl.log"
+        },
+        {
+          "bytes": 38745,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/syslog.log"
+        },
+        {
+          "bytes": 344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/tunnel.log"
+        },
+        {
+          "bytes": 59862,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/weird.log"
+        },
+        {
+          "bytes": 1650,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/21/x509.log"
+        },
+        {
+          "bytes": 6600497,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/conn.log"
+        },
+        {
+          "bytes": 3146528,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/dns.log"
+        },
+        {
+          "bytes": 1782,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/dpd.log"
+        },
+        {
+          "bytes": 2050901,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/files.log"
+        },
+        {
+          "bytes": 798605,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/ftp.log"
+        },
+        {
+          "bytes": 2354486,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/http.log"
+        },
+        {
+          "bytes": 585,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/packet_filter.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/reporter.log"
+        },
+        {
+          "bytes": 889324,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/smtp.log"
+        },
+        {
+          "bytes": 785,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/snmp.log"
+        },
+        {
+          "bytes": 52284,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/ssh.log"
+        },
+        {
+          "bytes": 302807,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/syslog.log"
+        },
+        {
+          "bytes": 180206,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/22/weird.log"
+        },
+        {
+          "bytes": 4842679,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/conn.log"
+        },
+        {
+          "bytes": 2161575,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/dns.log"
+        },
+        {
+          "bytes": 6022,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/dpd.log"
+        },
+        {
+          "bytes": 1729284,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/files.log"
+        },
+        {
+          "bytes": 768681,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/ftp.log"
+        },
+        {
+          "bytes": 1694405,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/http.log"
+        },
+        {
+          "bytes": 964,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/packet_filter.log"
+        },
+        {
+          "bytes": 395,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/radius.log"
+        },
+        {
+          "bytes": 782637,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/smtp.log"
+        },
+        {
+          "bytes": 919,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/snmp.log"
+        },
+        {
+          "bytes": 44154,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/ssh.log"
+        },
+        {
+          "bytes": 4443,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/ssl.log"
+        },
+        {
+          "bytes": 65456,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/weird.log"
+        },
+        {
+          "bytes": 4227,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/23/x509.log"
+        },
+        {
+          "bytes": 5445930,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/conn.log"
+        },
+        {
+          "bytes": 540,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/dhcp.log"
+        },
+        {
+          "bytes": 2413638,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/dns.log"
+        },
+        {
+          "bytes": 2334,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/dpd.log"
+        },
+        {
+          "bytes": 1889063,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/files.log"
+        },
+        {
+          "bytes": 1066450,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/ftp.log"
+        },
+        {
+          "bytes": 1775331,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/http.log"
+        },
+        {
+          "bytes": 633,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/packet_filter.log"
+        },
+        {
+          "bytes": 913064,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/smtp.log"
+        },
+        {
+          "bytes": 918,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/snmp.log"
+        },
+        {
+          "bytes": 146923,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/ssh.log"
+        },
+        {
+          "bytes": 2339,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/ssl.log"
+        },
+        {
+          "bytes": 115021,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/syslog.log"
+        },
+        {
+          "bytes": 48872,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/weird.log"
+        },
+        {
+          "bytes": 2228,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/24/x509.log"
+        },
+        {
+          "bytes": 5456319,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/conn.log"
+        },
+        {
+          "bytes": 3035621,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/dns.log"
+        },
+        {
+          "bytes": 5682,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/dpd.log"
+        },
+        {
+          "bytes": 1876352,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/files.log"
+        },
+        {
+          "bytes": 830313,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/ftp.log"
+        },
+        {
+          "bytes": 2864867,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/packet_filter.log"
+        },
+        {
+          "bytes": 400,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/radius.log"
+        },
+        {
+          "bytes": 886235,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/smtp.log"
+        },
+        {
+          "bytes": 710,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/snmp.log"
+        },
+        {
+          "bytes": 153252,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/ssh.log"
+        },
+        {
+          "bytes": 1178,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/ssl.log"
+        },
+        {
+          "bytes": 74751,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/syslog.log"
+        },
+        {
+          "bytes": 344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/tunnel.log"
+        },
+        {
+          "bytes": 98759,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/weird.log"
+        },
+        {
+          "bytes": 2282,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/25/x509.log"
+        },
+        {
+          "bytes": 5574574,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/conn.log"
+        },
+        {
+          "bytes": 2937318,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/dns.log"
+        },
+        {
+          "bytes": 1391,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/dpd.log"
+        },
+        {
+          "bytes": 2015032,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/files.log"
+        },
+        {
+          "bytes": 847888,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/ftp.log"
+        },
+        {
+          "bytes": 2130123,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/http.log"
+        },
+        {
+          "bytes": 642,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/packet_filter.log"
+        },
+        {
+          "bytes": 899619,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/smtp.log"
+        },
+        {
+          "bytes": 786,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/snmp.log"
+        },
+        {
+          "bytes": 149949,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/ssh.log"
+        },
+        {
+          "bytes": 811,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/ssl.log"
+        },
+        {
+          "bytes": 219563,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/syslog.log"
+        },
+        {
+          "bytes": 109556,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/weird.log"
+        },
+        {
+          "bytes": 1267,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/26/x509.log"
+        },
+        {
+          "bytes": 1565643,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/conn.log"
+        },
+        {
+          "bytes": 865154,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/dns.log"
+        },
+        {
+          "bytes": 912,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/dpd.log"
+        },
+        {
+          "bytes": 571974,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/files.log"
+        },
+        {
+          "bytes": 283769,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/ftp.log"
+        },
+        {
+          "bytes": 511902,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/packet_filter.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/reporter.log"
+        },
+        {
+          "bytes": 262584,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/smtp.log"
+        },
+        {
+          "bytes": 41448,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/ssh.log"
+        },
+        {
+          "bytes": 108927,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/syslog.log"
+        },
+        {
+          "bytes": 15706,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/27/weird.log"
+        },
+        {
+          "bytes": 5347193,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/conn.log"
+        },
+        {
+          "bytes": 3280632,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/dns.log"
+        },
+        {
+          "bytes": 5957,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/dpd.log"
+        },
+        {
+          "bytes": 1955740,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/files.log"
+        },
+        {
+          "bytes": 863052,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/ftp.log"
+        },
+        {
+          "bytes": 2927746,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/packet_filter.log"
+        },
+        {
+          "bytes": 402,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/radius.log"
+        },
+        {
+          "bytes": 918511,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/smtp.log"
+        },
+        {
+          "bytes": 815,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/snmp.log"
+        },
+        {
+          "bytes": 171860,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/ssh.log"
+        },
+        {
+          "bytes": 1177,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/ssl.log"
+        },
+        {
+          "bytes": 87419,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/syslog.log"
+        },
+        {
+          "bytes": 344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/tunnel.log"
+        },
+        {
+          "bytes": 76633,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/weird.log"
+        },
+        {
+          "bytes": 2219,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/3/x509.log"
+        },
+        {
+          "bytes": 5309455,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/conn.log"
+        },
+        {
+          "bytes": 2738494,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/dns.log"
+        },
+        {
+          "bytes": 2430,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/dpd.log"
+        },
+        {
+          "bytes": 1896950,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/files.log"
+        },
+        {
+          "bytes": 786564,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/ftp.log"
+        },
+        {
+          "bytes": 1928620,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/http.log"
+        },
+        {
+          "bytes": 631,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/packet_filter.log"
+        },
+        {
+          "bytes": 883225,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/smtp.log"
+        },
+        {
+          "bytes": 783,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/snmp.log"
+        },
+        {
+          "bytes": 141394,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/ssh.log"
+        },
+        {
+          "bytes": 811,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/ssl.log"
+        },
+        {
+          "bytes": 212243,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/syslog.log"
+        },
+        {
+          "bytes": 59868,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/weird.log"
+        },
+        {
+          "bytes": 1267,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/4/x509.log"
+        },
+        {
+          "bytes": 5214556,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/conn.log"
+        },
+        {
+          "bytes": 2259558,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/dns.log"
+        },
+        {
+          "bytes": 6128,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/dpd.log"
+        },
+        {
+          "bytes": 1791751,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/files.log"
+        },
+        {
+          "bytes": 849456,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/ftp.log"
+        },
+        {
+          "bytes": 1856037,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/http.log"
+        },
+        {
+          "bytes": 712,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/packet_filter.log"
+        },
+        {
+          "bytes": 395,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/radius.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/reporter.log"
+        },
+        {
+          "bytes": 803314,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/smtp.log"
+        },
+        {
+          "bytes": 1023,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/snmp.log"
+        },
+        {
+          "bytes": 136462,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/ssh.log"
+        },
+        {
+          "bytes": 4117,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/ssl.log"
+        },
+        {
+          "bytes": 100183,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/syslog.log"
+        },
+        {
+          "bytes": 76460,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/weird.log"
+        },
+        {
+          "bytes": 3927,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/5/x509.log"
+        },
+        {
+          "bytes": 5489890,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/conn.log"
+        },
+        {
+          "bytes": 538,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/dhcp.log"
+        },
+        {
+          "bytes": 2487471,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/dns.log"
+        },
+        {
+          "bytes": 1975,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/dpd.log"
+        },
+        {
+          "bytes": 1921343,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/files.log"
+        },
+        {
+          "bytes": 862553,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/ftp.log"
+        },
+        {
+          "bytes": 1910486,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/http.log"
+        },
+        {
+          "bytes": 894,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/packet_filter.log"
+        },
+        {
+          "bytes": 896658,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/smtp.log"
+        },
+        {
+          "bytes": 600,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/snmp.log"
+        },
+        {
+          "bytes": 95193,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/ssh.log"
+        },
+        {
+          "bytes": 1734,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/ssl.log"
+        },
+        {
+          "bytes": 105653,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/syslog.log"
+        },
+        {
+          "bytes": 33462,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/weird.log"
+        },
+        {
+          "bytes": 1795,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/6/x509.log"
+        },
+        {
+          "bytes": 5157625,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/conn.log"
+        },
+        {
+          "bytes": 2756318,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/dns.log"
+        },
+        {
+          "bytes": 1273,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/dpd.log"
+        },
+        {
+          "bytes": 1828046,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/files.log"
+        },
+        {
+          "bytes": 1015110,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/ftp.log"
+        },
+        {
+          "bytes": 2817895,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/packet_filter.log"
+        },
+        {
+          "bytes": 401,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/radius.log"
+        },
+        {
+          "bytes": 871141,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/smtp.log"
+        },
+        {
+          "bytes": 816,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/snmp.log"
+        },
+        {
+          "bytes": 143898,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/ssh.log"
+        },
+        {
+          "bytes": 2100,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/ssl.log"
+        },
+        {
+          "bytes": 76451,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/syslog.log"
+        },
+        {
+          "bytes": 344,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/tunnel.log"
+        },
+        {
+          "bytes": 63416,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/weird.log"
+        },
+        {
+          "bytes": 2960,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/7/x509.log"
+        },
+        {
+          "bytes": 5025799,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/conn.log"
+        },
+        {
+          "bytes": 2708246,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/dns.log"
+        },
+        {
+          "bytes": 6060,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/dpd.log"
+        },
+        {
+          "bytes": 1821858,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/files.log"
+        },
+        {
+          "bytes": 794266,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/ftp.log"
+        },
+        {
+          "bytes": 1739335,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/http.log"
+        },
+        {
+          "bytes": 617,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/packet_filter.log"
+        },
+        {
+          "bytes": 882928,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/smtp.log"
+        },
+        {
+          "bytes": 996,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/snmp.log"
+        },
+        {
+          "bytes": 224631,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/ssh.log"
+        },
+        {
+          "bytes": 810,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/ssl.log"
+        },
+        {
+          "bytes": 149447,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/syslog.log"
+        },
+        {
+          "bytes": 59935,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/weird.log"
+        },
+        {
+          "bytes": 1266,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/8/x509.log"
+        },
+        {
+          "bytes": 5512993,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/conn.log"
+        },
+        {
+          "bytes": 2633257,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/dns.log"
+        },
+        {
+          "bytes": 6659,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/dpd.log"
+        },
+        {
+          "bytes": 1843334,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/files.log"
+        },
+        {
+          "bytes": 891948,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/ftp.log"
+        },
+        {
+          "bytes": 1866512,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/http.log"
+        },
+        {
+          "bytes": 704,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/packet_filter.log"
+        },
+        {
+          "bytes": 295,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/reporter.log"
+        },
+        {
+          "bytes": 845649,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/smtp.log"
+        },
+        {
+          "bytes": 815,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/snmp.log"
+        },
+        {
+          "bytes": 200991,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/ssh.log"
+        },
+        {
+          "bytes": 1081,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/ssl.log"
+        },
+        {
+          "bytes": 188459,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/syslog.log"
+        },
+        {
+          "bytes": 92106,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/weird.log"
+        },
+        {
+          "bytes": 1252,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 17-2-2015/9/x509.log"
+        },
+        {
+          "bytes": 7820475,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/conn.log"
+        },
+        {
+          "bytes": 536,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/dhcp.log"
+        },
+        {
+          "bytes": 3417591,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/dns.log"
+        },
+        {
+          "bytes": 7265,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/dpd.log"
+        },
+        {
+          "bytes": 2700582,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/files.log"
+        },
+        {
+          "bytes": 1179595,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/ftp.log"
+        },
+        {
+          "bytes": 2902568,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/http.log"
+        },
+        {
+          "bytes": 1248,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/irc.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/packet_filter.log"
+        },
+        {
+          "bytes": 396,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/radius.log"
+        },
+        {
+          "bytes": 1225193,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/smtp.log"
+        },
+        {
+          "bytes": 1127,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/snmp.log"
+        },
+        {
+          "bytes": 243892,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/ssh.log"
+        },
+        {
+          "bytes": 4999,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/ssl.log"
+        },
+        {
+          "bytes": 102079,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/syslog.log"
+        },
+        {
+          "bytes": 124031,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/weird.log"
+        },
+        {
+          "bytes": 4558,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/1/x509.log"
+        },
+        {
+          "bytes": 7548098,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/conn.log"
+        },
+        {
+          "bytes": 3752233,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/dns.log"
+        },
+        {
+          "bytes": 2737933,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/files.log"
+        },
+        {
+          "bytes": 1292864,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/ftp.log"
+        },
+        {
+          "bytes": 2055274,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/packet_filter.log"
+        },
+        {
+          "bytes": 1237333,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/smtp.log"
+        },
+        {
+          "bytes": 169567,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/ssh.log"
+        },
+        {
+          "bytes": 92808,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/10/weird.log"
+        },
+        {
+          "bytes": 202058020,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/conn.log"
+        },
+        {
+          "bytes": 4642121,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/dns.log"
+        },
+        {
+          "bytes": 370,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/dpd.log"
+        },
+        {
+          "bytes": 1926413,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/files.log"
+        },
+        {
+          "bytes": 1404954,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/ftp.log"
+        },
+        {
+          "bytes": 1583101,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/packet_filter.log"
+        },
+        {
+          "bytes": 867189,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/smtp.log"
+        },
+        {
+          "bytes": 1473024,
+          "flags": [],
+          "format": "exe",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/split.exe"
+        },
+        {
+          "bytes": 95099,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/ssh.log"
+        },
+        {
+          "bytes": 460754,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/11/weird.log"
+        },
+        {
+          "bytes": 7796655,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/conn.log"
+        },
+        {
+          "bytes": 3737732,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/dns.log"
+        },
+        {
+          "bytes": 498,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/dpd.log"
+        },
+        {
+          "bytes": 2706037,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/files.log"
+        },
+        {
+          "bytes": 1245627,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/ftp.log"
+        },
+        {
+          "bytes": 2101428,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/packet_filter.log"
+        },
+        {
+          "bytes": 1233257,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/smtp.log"
+        },
+        {
+          "bytes": 204432,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/ssh.log"
+        },
+        {
+          "bytes": 62661,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/12/weird.log"
+        },
+        {
+          "bytes": 8259578,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/conn.log"
+        },
+        {
+          "bytes": 3910845,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/dns.log"
+        },
+        {
+          "bytes": 2822531,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/files.log"
+        },
+        {
+          "bytes": 1321536,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/ftp.log"
+        },
+        {
+          "bytes": 2228705,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/packet_filter.log"
+        },
+        {
+          "bytes": 1284571,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/smtp.log"
+        },
+        {
+          "bytes": 304782,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/ssh.log"
+        },
+        {
+          "bytes": 80520,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/13/weird.log"
+        },
+        {
+          "bytes": 8985172,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/conn.log"
+        },
+        {
+          "bytes": 4032058,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/dns.log"
+        },
+        {
+          "bytes": 371,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/dpd.log"
+        },
+        {
+          "bytes": 2809720,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/files.log"
+        },
+        {
+          "bytes": 1243823,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/ftp.log"
+        },
+        {
+          "bytes": 2458532,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/packet_filter.log"
+        },
+        {
+          "bytes": 1209193,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/smtp.log"
+        },
+        {
+          "bytes": 96784,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/ssh.log"
+        },
+        {
+          "bytes": 203037,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/14/weird.log"
+        },
+        {
+          "bytes": 7199709,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/conn.log"
+        },
+        {
+          "bytes": 3476457,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/dns.log"
+        },
+        {
+          "bytes": 370,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/dpd.log"
+        },
+        {
+          "bytes": 2531571,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/files.log"
+        },
+        {
+          "bytes": 1210834,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/ftp.log"
+        },
+        {
+          "bytes": 1943588,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/packet_filter.log"
+        },
+        {
+          "bytes": 1133531,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/smtp.log"
+        },
+        {
+          "bytes": 163780,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/ssh.log"
+        },
+        {
+          "bytes": 71913,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/15/weird.log"
+        },
+        {
+          "bytes": 7968975,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/conn.log"
+        },
+        {
+          "bytes": 3838438,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/dns.log"
+        },
+        {
+          "bytes": 465,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/dpd.log"
+        },
+        {
+          "bytes": 2752903,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/files.log"
+        },
+        {
+          "bytes": 1210994,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/ftp.log"
+        },
+        {
+          "bytes": 2195905,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/packet_filter.log"
+        },
+        {
+          "bytes": 1267561,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/smtp.log"
+        },
+        {
+          "bytes": 231228,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/ssh.log"
+        },
+        {
+          "bytes": 117590,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/16/weird.log"
+        },
+        {
+          "bytes": 8317402,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/conn.log"
+        },
+        {
+          "bytes": 3982716,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/dns.log"
+        },
+        {
+          "bytes": 2799724,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/files.log"
+        },
+        {
+          "bytes": 1238468,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/ftp.log"
+        },
+        {
+          "bytes": 2393486,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/packet_filter.log"
+        },
+        {
+          "bytes": 1232130,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/smtp.log"
+        },
+        {
+          "bytes": 158230,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/ssh.log"
+        },
+        {
+          "bytes": 180439,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/17/weird.log"
+        },
+        {
+          "bytes": 4135682,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/conn.log"
+        },
+        {
+          "bytes": 1953770,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/dns.log"
+        },
+        {
+          "bytes": 1426932,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/files.log"
+        },
+        {
+          "bytes": 748772,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/ftp.log"
+        },
+        {
+          "bytes": 1028087,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/packet_filter.log"
+        },
+        {
+          "bytes": 660468,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/smtp.log"
+        },
+        {
+          "bytes": 70671,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/ssh.log"
+        },
+        {
+          "bytes": 35058,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/18/weird.log"
+        },
+        {
+          "bytes": 7700464,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/conn.log"
+        },
+        {
+          "bytes": 4271082,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/dns.log"
+        },
+        {
+          "bytes": 6500,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/dpd.log"
+        },
+        {
+          "bytes": 2792319,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/files.log"
+        },
+        {
+          "bytes": 1388623,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/ftp.log"
+        },
+        {
+          "bytes": 3691274,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/packet_filter.log"
+        },
+        {
+          "bytes": 403,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/radius.log"
+        },
+        {
+          "bytes": 1334162,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/smtp.log"
+        },
+        {
+          "bytes": 1127,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/snmp.log"
+        },
+        {
+          "bytes": 187648,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/ssh.log"
+        },
+        {
+          "bytes": 2239,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/ssl.log"
+        },
+        {
+          "bytes": 94515,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/syslog.log"
+        },
+        {
+          "bytes": 116544,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/weird.log"
+        },
+        {
+          "bytes": 3258,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/2/x509.log"
+        },
+        {
+          "bytes": 2541161,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/conn.log"
+        },
+        {
+          "bytes": 1218091,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/dns.log"
+        },
+        {
+          "bytes": 967,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/dpd.log"
+        },
+        {
+          "bytes": 940247,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/files.log"
+        },
+        {
+          "bytes": 592560,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/ftp.log"
+        },
+        {
+          "bytes": 892268,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/packet_filter.log"
+        },
+        {
+          "bytes": 440672,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/smtp.log"
+        },
+        {
+          "bytes": 705,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/snmp.log"
+        },
+        {
+          "bytes": 40922,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/ssh.log"
+        },
+        {
+          "bytes": 1784,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/ssl.log"
+        },
+        {
+          "bytes": 21269,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/weird.log"
+        },
+        {
+          "bytes": 1899,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/4/x509.log"
+        },
+        {
+          "bytes": 2656068,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/conn.log"
+        },
+        {
+          "bytes": 1466472,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/dns.log"
+        },
+        {
+          "bytes": 1005,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/dpd.log"
+        },
+        {
+          "bytes": 936377,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/files.log"
+        },
+        {
+          "bytes": 394280,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/ftp.log"
+        },
+        {
+          "bytes": 2044726,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/packet_filter.log"
+        },
+        {
+          "bytes": 403,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/radius.log"
+        },
+        {
+          "bytes": 450307,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/smtp.log"
+        },
+        {
+          "bytes": 606,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/snmp.log"
+        },
+        {
+          "bytes": 73001,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/ssh.log"
+        },
+        {
+          "bytes": 935,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/ssl.log"
+        },
+        {
+          "bytes": 83533,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/syslog.log"
+        },
+        {
+          "bytes": 52197,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/weird.log"
+        },
+        {
+          "bytes": 2011,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/5/x509.log"
+        },
+        {
+          "bytes": 2508664,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/conn.log"
+        },
+        {
+          "bytes": 1585883,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/dns.log"
+        },
+        {
+          "bytes": 5069,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/dpd.log"
+        },
+        {
+          "bytes": 915601,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/files.log"
+        },
+        {
+          "bytes": 402824,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/ftp.log"
+        },
+        {
+          "bytes": 754387,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/packet_filter.log"
+        },
+        {
+          "bytes": 443724,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/smtp.log"
+        },
+        {
+          "bytes": 606,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/snmp.log"
+        },
+        {
+          "bytes": 74300,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/ssh.log"
+        },
+        {
+          "bytes": 11267,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/syslog.log"
+        },
+        {
+          "bytes": 44693,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/3/6/weird.log"
+        },
+        {
+          "bytes": 8054382,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/conn.log"
+        },
+        {
+          "bytes": 3864013,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/dns.log"
+        },
+        {
+          "bytes": 561,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/dpd.log"
+        },
+        {
+          "bytes": 2773182,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/files.log"
+        },
+        {
+          "bytes": 1263885,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/ftp.log"
+        },
+        {
+          "bytes": 2164412,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/packet_filter.log"
+        },
+        {
+          "bytes": 1298161,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/smtp.log"
+        },
+        {
+          "bytes": 185656,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/ssh.log"
+        },
+        {
+          "bytes": 73401,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/4/weird.log"
+        },
+        {
+          "bytes": 7694555,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/conn.log"
+        },
+        {
+          "bytes": 3795992,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/dns.log"
+        },
+        {
+          "bytes": 370,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/dpd.log"
+        },
+        {
+          "bytes": 2756542,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/files.log"
+        },
+        {
+          "bytes": 1307489,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/ftp.log"
+        },
+        {
+          "bytes": 2046515,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/packet_filter.log"
+        },
+        {
+          "bytes": 1297018,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/smtp.log"
+        },
+        {
+          "bytes": 315851,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/ssh.log"
+        },
+        {
+          "bytes": 87143,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/5/weird.log"
+        },
+        {
+          "bytes": 8074513,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/conn.log"
+        },
+        {
+          "bytes": 3706867,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/dns.log"
+        },
+        {
+          "bytes": 491,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/dpd.log"
+        },
+        {
+          "bytes": 2684371,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/files.log"
+        },
+        {
+          "bytes": 1364683,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/ftp.log"
+        },
+        {
+          "bytes": 1993194,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/packet_filter.log"
+        },
+        {
+          "bytes": 1231991,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/smtp.log"
+        },
+        {
+          "bytes": 485,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/socks.log"
+        },
+        {
+          "bytes": 228532,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/ssh.log"
+        },
+        {
+          "bytes": 86701,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/6/weird.log"
+        },
+        {
+          "bytes": 7518336,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/conn.log"
+        },
+        {
+          "bytes": 3720436,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/dns.log"
+        },
+        {
+          "bytes": 2010038,
+          "flags": [],
+          "format": "txt",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/dns7.txt"
+        },
+        {
+          "bytes": 2705518,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/files.log"
+        },
+        {
+          "bytes": 1311060,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/ftp.log"
+        },
+        {
+          "bytes": 2025366,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/packet_filter.log"
+        },
+        {
+          "bytes": 1224537,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/smtp.log"
+        },
+        {
+          "bytes": 127673,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/ssh.log"
+        },
+        {
+          "bytes": 77730,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/7/weird.log"
+        },
+        {
+          "bytes": 7645852,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/conn.log"
+        },
+        {
+          "bytes": 3594159,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/dns.log"
+        },
+        {
+          "bytes": 2625056,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/files.log"
+        },
+        {
+          "bytes": 1324510,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/ftp.log"
+        },
+        {
+          "bytes": 1966815,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/packet_filter.log"
+        },
+        {
+          "bytes": 1173463,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/smtp.log"
+        },
+        {
+          "bytes": 200378,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/ssh.log"
+        },
+        {
+          "bytes": 76671,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/8/weird.log"
+        },
+        {
+          "bytes": 7939591,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/conn.log"
+        },
+        {
+          "bytes": 3711333,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/dns.log"
+        },
+        {
+          "bytes": 658,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/dpd.log"
+        },
+        {
+          "bytes": 2654222,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/files.log"
+        },
+        {
+          "bytes": 1248974,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/ftp.log"
+        },
+        {
+          "bytes": 2093490,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/http.log"
+        },
+        {
+          "bytes": 253,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/packet_filter.log"
+        },
+        {
+          "bytes": 1190235,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/smtp.log"
+        },
+        {
+          "bytes": 278158,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/ssh.log"
+        },
+        {
+          "bytes": 73619,
+          "flags": [],
+          "format": "log",
+          "kind": "other",
+          "path": "BRO Files/BRO Files 22-1-2015/9/weird.log"
+        },
+        {
+          "bytes": 86426111,
+          "flags": [],
+          "format": "csv",
+          "kind": "annotation",
+          "path": "CSV Files/NUSW-NB15_GT.csv"
+        },
+        {
+          "bytes": 4044,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/NUSW-NB15_features.csv"
+        },
+        {
+          "bytes": 189112,
+          "flags": [],
+          "format": "pdf",
+          "kind": "other",
+          "path": "CSV Files/The UNSW-NB15 description.pdf"
+        },
+        {
+          "bytes": 15380800,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/Training and Testing Sets/UNSW_NB15_testing-set.csv"
+        },
+        {
+          "bytes": 32293018,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/Training and Testing Sets/UNSW_NB15_training-set.csv"
+        },
+        {
+          "bytes": 168979718,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/UNSW-NB15_1.csv"
+        },
+        {
+          "bytes": 165221021,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/UNSW-NB15_2.csv"
+        },
+        {
+          "bytes": 154588103,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/UNSW-NB15_3.csv"
+        },
+        {
+          "bytes": 97588754,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "CSV Files/UNSW-NB15_4.csv"
+        },
+        {
+          "bytes": 4639,
+          "flags": [],
+          "format": "csv",
+          "kind": "annotation",
+          "path": "CSV Files/UNSW-NB15_LIST_EVENTS.csv"
+        },
+        {
+          "bytes": 38849,
+          "flags": [],
+          "format": "pdf",
+          "kind": "other",
+          "path": "ReadMe.pdf"
+        },
+        {
+          "bytes": 54270656,
+          "flags": [],
+          "format": "pdf",
+          "kind": "other",
+          "path": "Reports/report 17-2-2015.pdf"
+        },
+        {
+          "bytes": 20468347,
+          "flags": [],
+          "format": "pdf",
+          "kind": "other",
+          "path": "Reports/report 22-1-2015.pdf"
+        },
+        {
+          "bytes": 2000000048,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/1.pcap"
+        },
+        {
+          "bytes": 2000000053,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/10.pcap"
+        },
+        {
+          "bytes": 2000000224,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/11.pcap"
+        },
+        {
+          "bytes": 2000001051,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/12.pcap"
+        },
+        {
+          "bytes": 2000001262,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/13.pcap"
+        },
+        {
+          "bytes": 2000000111,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/14.pcap"
+        },
+        {
+          "bytes": 2000001401,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/15.pcap"
+        },
+        {
+          "bytes": 2000000702,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/16.pcap"
+        },
+        {
+          "bytes": 2000001268,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/17.pcap"
+        },
+        {
+          "bytes": 2000000178,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/18.pcap"
+        },
+        {
+          "bytes": 2000000351,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/19.pcap"
+        },
+        {
+          "bytes": 2000001364,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/2.pcap"
+        },
+        {
+          "bytes": 2000000015,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/20.pcap"
+        },
+        {
+          "bytes": 2000001451,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/21.pcap"
+        },
+        {
+          "bytes": 2000000400,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/22.pcap"
+        },
+        {
+          "bytes": 2000000216,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/23.pcap"
+        },
+        {
+          "bytes": 2000000547,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/24.pcap"
+        },
+        {
+          "bytes": 2000000161,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/25.pcap"
+        },
+        {
+          "bytes": 2000000687,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/26.pcap"
+        },
+        {
+          "bytes": 596074496,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/27.pcap"
+        },
+        {
+          "bytes": 2000001175,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/3.pcap"
+        },
+        {
+          "bytes": 2000000017,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/4.pcap"
+        },
+        {
+          "bytes": 2000000838,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/5.pcap"
+        },
+        {
+          "bytes": 2000000521,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/6.pcap"
+        },
+        {
+          "bytes": 2000001207,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/7.pcap"
+        },
+        {
+          "bytes": 2000000016,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/8.pcap"
+        },
+        {
+          "bytes": 2000000642,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 17-2-2015/9.pcap"
+        },
+        {
+          "bytes": 1000000847,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/1.pcap"
+        },
+        {
+          "bytes": 1000001192,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/10.pcap"
+        },
+        {
+          "bytes": 1000000075,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/11.pcap"
+        },
+        {
+          "bytes": 1000001417,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/12.pcap"
+        },
+        {
+          "bytes": 1028497020,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/13.pcap"
+        },
+        {
+          "bytes": 1028986624,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/14.pcap"
+        },
+        {
+          "bytes": 1000000964,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/15.pcap"
+        },
+        {
+          "bytes": 1030797880,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/16.pcap"
+        },
+        {
+          "bytes": 1030213624,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/17.pcap"
+        },
+        {
+          "bytes": 1029238692,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/18.pcap"
+        },
+        {
+          "bytes": 1028414664,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/19.pcap"
+        },
+        {
+          "bytes": 1000000159,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/2.pcap"
+        },
+        {
+          "bytes": 1030212288,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/20.pcap"
+        },
+        {
+          "bytes": 1028743892,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/21.pcap"
+        },
+        {
+          "bytes": 1029011312,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/22.pcap"
+        },
+        {
+          "bytes": 1029096252,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/23.pcap"
+        },
+        {
+          "bytes": 1029809696,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/24.pcap"
+        },
+        {
+          "bytes": 1029881776,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/25.pcap"
+        },
+        {
+          "bytes": 1030712176,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/26.pcap"
+        },
+        {
+          "bytes": 1028678596,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/27.pcap"
+        },
+        {
+          "bytes": 1029165796,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/28.pcap"
+        },
+        {
+          "bytes": 1029534980,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/29.pcap"
+        },
+        {
+          "bytes": 1000000694,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/3.pcap"
+        },
+        {
+          "bytes": 1029949252,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/30.pcap"
+        },
+        {
+          "bytes": 1031926768,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/31.pcap"
+        },
+        {
+          "bytes": 1028743892,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/32.pcap"
+        },
+        {
+          "bytes": 1028181760,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/33.pcap"
+        },
+        {
+          "bytes": 1029400540,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/34.pcap"
+        },
+        {
+          "bytes": 1028184240,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/35.pcap"
+        },
+        {
+          "bytes": 1030369756,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/36.pcap"
+        },
+        {
+          "bytes": 1030400572,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/37.pcap"
+        },
+        {
+          "bytes": 1030708608,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/38.pcap"
+        },
+        {
+          "bytes": 1029212604,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/39.pcap"
+        },
+        {
+          "bytes": 1000000277,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/4.pcap"
+        },
+        {
+          "bytes": 1030546968,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/40.pcap"
+        },
+        {
+          "bytes": 1032461900,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/41.pcap"
+        },
+        {
+          "bytes": 1029065668,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/42.pcap"
+        },
+        {
+          "bytes": 1027982068,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/43.pcap"
+        },
+        {
+          "bytes": 1028317452,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/44.pcap"
+        },
+        {
+          "bytes": 1029676040,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/45.pcap"
+        },
+        {
+          "bytes": 1029000080,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/46.pcap"
+        },
+        {
+          "bytes": 1029687268,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/47.pcap"
+        },
+        {
+          "bytes": 1030509848,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/48.pcap"
+        },
+        {
+          "bytes": 1030485472,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/49.pcap"
+        },
+        {
+          "bytes": 1000000832,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/5.pcap"
+        },
+        {
+          "bytes": 1030494104,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/50.pcap"
+        },
+        {
+          "bytes": 1029098860,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/51.pcap"
+        },
+        {
+          "bytes": 1028743892,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/52.pcap"
+        },
+        {
+          "bytes": 649457304,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/53.pcap"
+        },
+        {
+          "bytes": 1028295840,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/6.pcap"
+        },
+        {
+          "bytes": 1029959340,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/7.pcap"
+        },
+        {
+          "bytes": 1000001035,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/8.pcap"
+        },
+        {
+          "bytes": 1000001414,
+          "flags": [],
+          "format": "pcap",
+          "kind": "raw_capture",
+          "path": "pcap files/pcaps 22-1-2015/9.pcap"
+        }
+      ],
+      "name": "UNSW-NB15",
+      "present": true,
+      "source": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+      "total_bytes": 109167168846,
+      "version": "unconfirmed"
+    },
+    {
+      "associated_archives": [
+        {
+          "bytes": 3308,
+          "format": "zip",
+          "path": "ZipFiles/0-info.zip",
+          "present": true,
+          "source_checksum_available": true
+        },
+        {
+          "bytes": 1028741083,
+          "format": "zip",
+          "path": "ZipFiles/1-packets.zip",
+          "present": true,
+          "source_checksum_available": true
+        },
+        {
+          "bytes": 380755720,
+          "format": "zip",
+          "path": "ZipFiles/2-flows.zip",
+          "present": true,
+          "source_checksum_available": true
+        },
+        {
+          "bytes": 491738368,
+          "format": "zip",
+          "path": "ZipFiles/3-scenarios.zip",
+          "present": true,
+          "source_checksum_available": true
+        },
+        {
+          "bytes": 599956349,
+          "format": "zip",
+          "path": "ZipFiles/4-preprocessed.zip",
+          "present": true,
+          "source_checksum_available": true
+        }
+      ],
+      "file_count": 97,
+      "files": [
+        {
+          "bytes": 7352,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "0-info/genis-features.csv"
+        },
+        {
+          "bytes": 4761,
+          "flags": [],
+          "format": "csv",
+          "kind": "annotation",
+          "path": "0-info/genis-ground-truth.csv"
+        },
+        {
+          "bytes": 16418576,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-bruteforce-smb.pcapng"
+        },
+        {
+          "bytes": 30262616,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-bruteforce-ssh-ftp.pcapng"
+        },
+        {
+          "bytes": 18518420,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-bruteforce-ssh.pcapng"
+        },
+        {
+          "bytes": 165985552,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-dos-hulk.pcapng"
+        },
+        {
+          "bytes": 1393590264,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-dos-icmp.pcapng"
+        },
+        {
+          "bytes": 939892368,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-dos-pushack.pcapng"
+        },
+        {
+          "bytes": 95941252,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-dos-slowloris.pcapng"
+        },
+        {
+          "bytes": 936166388,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/attack-dos-udp.pcapng"
+        },
+        {
+          "bytes": 1514016,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/benign-admin-activity.pcapng"
+        },
+        {
+          "bytes": 29711488,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/benign-background-activity.pcapng"
+        },
+        {
+          "bytes": 319471568,
+          "flags": [],
+          "format": "pcapng",
+          "kind": "raw_capture",
+          "path": "1-packets/benign-user-activity.pcapng"
+        },
+        {
+          "bytes": 2289789,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-bruteforce-ftp.csv"
+        },
+        {
+          "bytes": 6637443,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-bruteforce-smb.csv"
+        },
+        {
+          "bytes": 5838974,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-bruteforce-ssh.csv"
+        },
+        {
+          "bytes": 42630335,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-dos-hulk.csv"
+        },
+        {
+          "bytes": 251550016,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-dos-icmp.csv"
+        },
+        {
+          "bytes": 245139484,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-dos-pushack.csv"
+        },
+        {
+          "bytes": 103394852,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-dos-slowloris.csv"
+        },
+        {
+          "bytes": 205983418,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/attack-dos-udp.csv"
+        },
+        {
+          "bytes": 1904294,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/benign-admin-activity.csv"
+        },
+        {
+          "bytes": 7203763,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/benign-background-activity.csv"
+        },
+        {
+          "bytes": 10014884,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-10-sec/benign-user-activity.csv"
+        },
+        {
+          "bytes": 2290015,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-bruteforce-ftp.csv"
+        },
+        {
+          "bytes": 6661648,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-bruteforce-smb.csv"
+        },
+        {
+          "bytes": 3229723,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-bruteforce-ssh.csv"
+        },
+        {
+          "bytes": 33613832,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-dos-hulk.csv"
+        },
+        {
+          "bytes": 84926950,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-dos-icmp.csv"
+        },
+        {
+          "bytes": 82746466,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-dos-pushack.csv"
+        },
+        {
+          "bytes": 54628999,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-dos-slowloris.csv"
+        },
+        {
+          "bytes": 69352079,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/attack-dos-udp.csv"
+        },
+        {
+          "bytes": 1904795,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/benign-admin-activity.csv"
+        },
+        {
+          "bytes": 5412257,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/benign-background-activity.csv"
+        },
+        {
+          "bytes": 8558534,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-30-sec/benign-user-activity.csv"
+        },
+        {
+          "bytes": 2284188,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-bruteforce-ftp.csv"
+        },
+        {
+          "bytes": 6613774,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-bruteforce-smb.csv"
+        },
+        {
+          "bytes": 8307171,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-bruteforce-ssh.csv"
+        },
+        {
+          "bytes": 56263040,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-dos-hulk.csv"
+        },
+        {
+          "bytes": 499216716,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-dos-icmp.csv"
+        },
+        {
+          "bytes": 486275167,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-dos-pushack.csv"
+        },
+        {
+          "bytes": 151542948,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-dos-slowloris.csv"
+        },
+        {
+          "bytes": 411246855,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/attack-dos-udp.csv"
+        },
+        {
+          "bytes": 1913113,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/benign-admin-activity.csv"
+        },
+        {
+          "bytes": 9246168,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/benign-background-activity.csv"
+        },
+        {
+          "bytes": 11468622,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-5-sec/benign-user-activity.csv"
+        },
+        {
+          "bytes": 2290612,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-bruteforce-ftp.csv"
+        },
+        {
+          "bytes": 6644410,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-bruteforce-smb.csv"
+        },
+        {
+          "bytes": 3224019,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-bruteforce-ssh.csv"
+        },
+        {
+          "bytes": 31150891,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-dos-hulk.csv"
+        },
+        {
+          "bytes": 42504862,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-dos-icmp.csv"
+        },
+        {
+          "bytes": 41568881,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-dos-pushack.csv"
+        },
+        {
+          "bytes": 33717610,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-dos-slowloris.csv"
+        },
+        {
+          "bytes": 34633307,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/attack-dos-udp.csv"
+        },
+        {
+          "bytes": 1885832,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/benign-admin-activity.csv"
+        },
+        {
+          "bytes": 4374392,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/benign-background-activity.csv"
+        },
+        {
+          "bytes": 6905866,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "2-flows/flows-60-sec/benign-user-activity.csv"
+        },
+        {
+          "bytes": 63021390,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-1-disrupt.csv"
+        },
+        {
+          "bytes": 123982653,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-2-disrupt.csv"
+        },
+        {
+          "bytes": 224243776,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-3-disrupt.csv"
+        },
+        {
+          "bytes": 269709197,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-4-disrupt.csv"
+        },
+        {
+          "bytes": 263850851,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-5-disrupt.csv"
+        },
+        {
+          "bytes": 26363197,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-6-authtest.csv"
+        },
+        {
+          "bytes": 22780385,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-7-authtest.csv"
+        },
+        {
+          "bytes": 28676484,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-10-sec/scenario-8-authtest.csv"
+        },
+        {
+          "bytes": 50885565,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-1-disrupt.csv"
+        },
+        {
+          "bytes": 72184001,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-2-disrupt.csv"
+        },
+        {
+          "bytes": 84801691,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-3-disrupt.csv"
+        },
+        {
+          "bytes": 100320052,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-4-disrupt.csv"
+        },
+        {
+          "bytes": 99027898,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-5-disrupt.csv"
+        },
+        {
+          "bytes": 23038571,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-6-authtest.csv"
+        },
+        {
+          "bytes": 18103067,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-7-authtest.csv"
+        },
+        {
+          "bytes": 23991866,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-30-sec/scenario-8-authtest.csv"
+        },
+        {
+          "bytes": 80003408,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-1-disrupt.csv"
+        },
+        {
+          "bytes": 175179349,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-2-disrupt.csv"
+        },
+        {
+          "bytes": 431542232,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-3-disrupt.csv"
+        },
+        {
+          "bytes": 519202677,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-4-disrupt.csv"
+        },
+        {
+          "bytes": 507175658,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-5-disrupt.csv"
+        },
+        {
+          "bytes": 29733314,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-6-authtest.csv"
+        },
+        {
+          "bytes": 27410169,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-7-authtest.csv"
+        },
+        {
+          "bytes": 33290910,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-5-sec/scenario-8-authtest.csv"
+        },
+        {
+          "bytes": 45464415,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-1-disrupt.csv"
+        },
+        {
+          "bytes": 48244068,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-2-disrupt.csv"
+        },
+        {
+          "bytes": 47907829,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-3-disrupt.csv"
+        },
+        {
+          "bytes": 55755741,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-4-disrupt.csv"
+        },
+        {
+          "bytes": 55307807,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-5-disrupt.csv"
+        },
+        {
+          "bytes": 20370532,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-6-authtest.csv"
+        },
+        {
+          "bytes": 15386506,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-7-authtest.csv"
+        },
+        {
+          "bytes": 21297703,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "3-scenarios/scenarios-60-sec/scenario-8-authtest.csv"
+        },
+        {
+          "bytes": 151626259,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-10-sec-test.csv"
+        },
+        {
+          "bytes": 606473273,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-10-sec-train.csv"
+        },
+        {
+          "bytes": 64076147,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-30-sec-test.csv"
+        },
+        {
+          "bytes": 256277720,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-30-sec-train.csv"
+        },
+        {
+          "bytes": 280169759,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-5-sec-test.csv"
+        },
+        {
+          "bytes": 1120732778,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-5-sec-train.csv"
+        },
+        {
+          "bytes": 38818402,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-60-sec-test.csv"
+        },
+        {
+          "bytes": 155214018,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "4-preprocessed/genis-60-sec-train.csv"
+        }
+      ],
+      "name": "GeNIS",
+      "present": true,
+      "source": "https://zenodo.org/records/14919237",
+      "total_bytes": 13318316933,
+      "version": "1.0.0"
+    },
+    {
+      "associated_archives": [
+        {
+          "bytes": 10426851729,
+          "format": "zip",
+          "path": "ZipFiles/CSECICIDS2018_improved.zip",
+          "present": true,
+          "source_checksum_available": false
+        }
+      ],
+      "file_count": 10,
+      "files": [
+        {
+          "bytes": 3689837784,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Friday-02-03-2018.csv"
+        },
+        {
+          "bytes": 4211741805,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Friday-16-02-2018.csv"
+        },
+        {
+          "bytes": 3409376619,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Friday-23-02-2018.csv"
+        },
+        {
+          "bytes": 3808397458,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Thursday-01-03-2018.csv"
+        },
+        {
+          "bytes": 2992535617,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Thursday-15-02-2018.csv"
+        },
+        {
+          "bytes": 3473832504,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Thursday-22-02-2018.csv"
+        },
+        {
+          "bytes": 3431246090,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Tuesday-20-02-2018.csv"
+        },
+        {
+          "bytes": 3262583806,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Wednesday-14-02-2018.csv"
+        },
+        {
+          "bytes": 3952691068,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Wednesday-21-02-2018.csv"
+        },
+        {
+          "bytes": 3812223732,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "Wednesday-28-02-2018.csv"
+        }
+      ],
+      "name": "CSECICIDS2018_improved",
+      "present": true,
+      "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CSECICIDS2018_improved.zip",
+      "total_bytes": 36044466483,
+      "version": "unconfirmed"
+    },
+    {
+      "associated_archives": [
+        {
+          "bytes": 343549013,
+          "format": "zip",
+          "path": "ZipFiles/CICIDS2017_improved.zip",
+          "present": true,
+          "source_checksum_available": false
+        }
+      ],
+      "file_count": 5,
+      "files": [
+        {
+          "bytes": 285188226,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "friday.csv"
+        },
+        {
+          "bytes": 207875155,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "monday.csv"
+        },
+        {
+          "bytes": 189519159,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "thursday.csv"
+        },
+        {
+          "bytes": 178397720,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "tuesday.csv"
+        },
+        {
+          "bytes": 291290505,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "wednesday.csv"
+        }
+      ],
+      "name": "CICIDS2017_improved",
+      "present": true,
+      "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+      "total_bytes": 1152270765,
+      "version": "unconfirmed"
+    },
+    {
+      "associated_archives": [],
+      "file_count": 50,
+      "files": [
+        {
+          "bytes": 1,
+          "flags": [],
+          "format": "none",
+          "kind": "other",
+          "path": ".cache/huggingface/.gitignore"
+        },
+        {
+          "bytes": 191,
+          "flags": [],
+          "format": "tag",
+          "kind": "other",
+          "path": ".cache/huggingface/CACHEDIR.TAG"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 124,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 124,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Morning.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Friday-WorkingHours-Morning.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Monday-WorkingHours.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Monday-WorkingHours.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Tuesday-WorkingHours.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Tuesday-WorkingHours.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 0,
+          "flags": [
+            "EMPTY",
+            "TEMPORARY_OR_RECOVERY"
+          ],
+          "format": "lock",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Wednesday-workingHours.pcap_ISCX.csv.parquet.lock"
+        },
+        {
+          "bytes": 125,
+          "flags": [],
+          "format": "metadata",
+          "kind": "other",
+          "path": ".cache/huggingface/download/machine_learning/Wednesday-workingHours.pcap_ISCX.csv.parquet.metadata"
+        },
+        {
+          "bytes": 7475,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": ".cache/huggingface/trees/70bac6246d99cf046186a02e1cce6883e2ffe7ea.json"
+        },
+        {
+          "bytes": 22188516,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 15688379,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 19352181,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Friday-WorkingHours-Morning.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 57011041,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Monday-WorkingHours.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 24090104,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 17249369,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 45553171,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Tuesday-WorkingHours.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 67414946,
+          "flags": [],
+          "format": "parquet",
+          "kind": "derived_table",
+          "path": "machine_learning/Wednesday-workingHours.pcap_ISCX.csv.parquet"
+        },
+        {
+          "bytes": 327,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/feature_schema.json"
+        },
+        {
+          "bytes": 1734,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/fit_manifest.json"
+        },
+        {
+          "bytes": 2155869,
+          "flags": [],
+          "format": "joblib",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/model.joblib"
+        },
+        {
+          "bytes": 3290,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/model_metadata.json"
+        },
+        {
+          "bytes": 2848,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/score_statistics.json"
+        },
+        {
+          "bytes": 1340,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/threshold.json"
+        },
+        {
+          "bytes": 3349,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/validation_metrics.json"
+        },
+        {
+          "bytes": 1796,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/validation_operating_points.csv"
+        },
+        {
+          "bytes": 14217,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/validation_operating_points.json"
+        },
+        {
+          "bytes": 28907,
+          "flags": [],
+          "format": "png",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/validation_score_distribution.png"
+        },
+        {
+          "bytes": 5382891,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-isolation-forest/validation_threshold_candidates.csv"
+        },
+        {
+          "bytes": 5058,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/dataset_manifest.json"
+        },
+        {
+          "bytes": 164,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/preprocessing.json"
+        },
+        {
+          "bytes": 20855,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/quality.json"
+        },
+        {
+          "bytes": 126549,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/quality_audit.json"
+        },
+        {
+          "bytes": 11965,
+          "flags": [],
+          "format": "md",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/quality_audit.md"
+        },
+        {
+          "bytes": 9452,
+          "flags": [],
+          "format": "json",
+          "kind": "other",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/statistics.json"
+        },
+        {
+          "bytes": 15495774,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/test_features.csv"
+        },
+        {
+          "bytes": 46604649,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/test_metadata.csv"
+        },
+        {
+          "bytes": 13826045,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/train_normal_features.csv"
+        },
+        {
+          "bytes": 36583266,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/train_normal_metadata.csv"
+        },
+        {
+          "bytes": 10475842,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/validation_features.csv"
+        },
+        {
+          "bytes": 31129211,
+          "flags": [],
+          "format": "csv",
+          "kind": "derived_table",
+          "path": "prepared/intriqo-cicids2017-monday-wednesday/validation_metadata.csv"
+        }
+      ],
+      "name": "cicids2017",
+      "present": true,
+      "source": "legacy local Parquet derivation; upstream version unverified",
+      "total_bytes": 430441770,
+      "version": "unconfirmed"
+    }
+  ],
+  "schema_version": 1
+}

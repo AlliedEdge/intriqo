@@ -1,0 +1,114 @@
+{
+  "checks": [
+    {
+      "bytes": 2000000048,
+      "counts": {
+        "ipv4": 9856,
+        "non_ip_or_unknown_link": 144,
+        "packets": 10000
+      },
+      "datalinks": {
+        "113": 10000
+      },
+      "error": null,
+      "first_timestamp_epoch": "1424219007.658518",
+      "format": "pcap",
+      "last_timestamp_epoch": "1424219888.963435",
+      "max_packets": 10000,
+      "path": "/run/media/rayan/Workspace/08_Datasets/UNSW-NB15/pcap files/pcaps 17-2-2015/1.pcap",
+      "scope": "BOUNDED_SAMPLE",
+      "timestamp_resolution_seconds": {
+        "0.000001": 10000
+      }
+    },
+    {
+      "bytes": 1000000847,
+      "counts": {
+        "ipv4": 9990,
+        "non_ip_or_unknown_link": 10,
+        "packets": 10000
+      },
+      "datalinks": {
+        "113": 10000
+      },
+      "error": null,
+      "first_timestamp_epoch": "1421927376.907079",
+      "format": "pcap",
+      "last_timestamp_epoch": "1421927443.412874",
+      "max_packets": 10000,
+      "path": "/run/media/rayan/Workspace/08_Datasets/UNSW-NB15/pcap files/pcaps 22-1-2015/1.pcap",
+      "scope": "BOUNDED_SAMPLE",
+      "timestamp_resolution_seconds": {
+        "0.000001": 10000
+      }
+    },
+    {
+      "bytes": 1514016,
+      "counts": {
+        "ipv4": 8130,
+        "ipv6": 24,
+        "non_ip_or_unknown_link": 754,
+        "packets": 8908
+      },
+      "datalinks": {
+        "1": 8908
+      },
+      "error": null,
+      "first_timestamp_epoch": "1738832443.623001558",
+      "format": "pcapng",
+      "last_timestamp_epoch": "1738860948.83992229",
+      "max_packets": 10000,
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/benign-admin-activity.pcapng",
+      "scope": "COMPLETE_FILE",
+      "timestamp_resolution_seconds": {
+        "0.000000001": 8908
+      }
+    },
+    {
+      "bytes": 16418576,
+      "counts": {
+        "ipv4": 9852,
+        "non_ip_or_unknown_link": 148,
+        "packets": 10000,
+        "timestamp_reversals": 15
+      },
+      "datalinks": {
+        "1": 10000
+      },
+      "error": null,
+      "first_timestamp_epoch": "1739195702.210509812",
+      "format": "pcapng",
+      "last_timestamp_epoch": "1739196627.915612376",
+      "max_packets": 10000,
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/attack-bruteforce-smb.pcapng",
+      "scope": "BOUNDED_SAMPLE",
+      "timestamp_resolution_seconds": {
+        "0.000000001": 10000
+      }
+    },
+    {
+      "bytes": 1393590264,
+      "counts": {
+        "ipv4": 9851,
+        "ipv6": 1,
+        "non_ip_or_unknown_link": 148,
+        "packets": 10000,
+        "timestamp_reversals": 14
+      },
+      "datalinks": {
+        "1": 10000
+      },
+      "error": null,
+      "first_timestamp_epoch": "1739291130.521701759",
+      "format": "pcapng",
+      "last_timestamp_epoch": "1739292035.470262256",
+      "max_packets": 10000,
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/attack-dos-icmp.pcapng",
+      "scope": "BOUNDED_SAMPLE",
+      "timestamp_resolution_seconds": {
+        "0.000000001": 10000
+      }
+    }
+  ],
+  "schema_version": 1
+}
