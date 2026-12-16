@@ -1,0 +1,16 @@
+{
+  "schema_version": "cic_benchmark.v1",
+  "source_header_sha256": "c7d43a74176c2dc393de642585161f67ed1c6ede62cd4965889e8ccd3c8632a2",
+  "seed": 71,
+  "source_root": "/run/media/rayan/Workspace/08_Datasets/CICIDS2017_improved",
+  "archive": "/run/media/rayan/Workspace/08_Datasets/ZipFiles/CICIDS2017_improved.zip",
+  "source_verification": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03a/source_verification.json",
+  "partitions": {"train": ["monday", "tuesday", "wednesday"], "validation": ["thursday"], "sealed_test": ["friday"]},
+  "label_mapping_version": "cic_benchmark.binary.v1",
+  "benign_label": "BENIGN",
+  "attack_labels": ["FTP-Patator", "SSH-Patator", "DoS Slowloris", "DoS Slowhttptest", "DoS Hulk", "DoS GoldenEye", "Heartbleed", "Web Attack - Brute Force", "Web Attack - XSS", "Web Attack - SQL Injection", "Infiltration", "Infiltration - Portscan"],
+  "attempted_labels": ["FTP-Patator - Attempted", "SSH-Patator - Attempted", "DoS Slowloris - Attempted", "DoS Slowhttptest - Attempted", "DoS Hulk - Attempted", "DoS GoldenEye - Attempted", "Web Attack - Brute Force - Attempted", "Web Attack - XSS - Attempted", "Web Attack - SQL Injection - Attempted", "Infiltration - Attempted"],
+  "B0": ["Flow Duration", "Total Fwd Packet", "Total Bwd packets", "Total Length of Fwd Packet", "Total Length of Bwd Packet", "Fwd Packet Length Mean", "Bwd Packet Length Mean", "Flow Packets/s", "Flow IAT Mean", "Flow IAT Std", "Fwd IAT Mean", "Bwd IAT Mean", "FIN Flag Count", "SYN Flag Count", "RST Flag Count", "ACK Flag Count", "PSH Flag Count", "Down/Up Ratio"],
+  "B1_extra": ["Fwd Packet Length Max", "Fwd Packet Length Min", "Fwd Packet Length Std", "Bwd Packet Length Max", "Bwd Packet Length Min", "Bwd Packet Length Std", "Flow Bytes/s", "Flow IAT Max", "Flow IAT Min", "Fwd IAT Std", "Fwd IAT Max", "Fwd IAT Min", "Bwd IAT Std", "Bwd IAT Max", "Bwd IAT Min", "Packet Length Min", "Packet Length Max", "Packet Length Mean", "Packet Length Std", "FWD Init Win Bytes", "Bwd Init Win Bytes", "Active Mean", "Active Std", "Idle Mean", "Idle Std"],
+  "training": {"threads": 4, "smoke_rows_per_day": 5000, "random_forest_trees": 80, "random_forest_max_depth": 14, "xgboost_rounds": 120, "xgboost_max_depth": 5, "xgboost_early_stopping_rounds": 12}
+}
