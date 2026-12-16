@@ -12,10 +12,12 @@ import time
 import pytest
 
 from intriqo_ml.flow_features_v2 import parse_flow_feature_record_v2
+from intriqo_ml.flow_features import parse_flow_feature_record
 from intriqo_ml.native_v2_eval.alignment import _timestamp_ns
 from intriqo_ml.research.capture_conversion import convert_capture
 from intriqo_ml.research.flow_loss_audit import audit_unsupported_flows
 from intriqo_ml.research.genis_alignment import Annotation, align_record
+from intriqo_ml.research.native_v1_audit import F0_NO_IAT, F1_NO_IAT, project_no_iat
 from intriqo_ml.research.pilot_dataset import F0, F1, project_f0_f1
 from intriqo_ml.research.pilot_replay import ReceiptCollector
 
@@ -55,6 +57,18 @@ def test_f1_projects_only_native_measurements() -> None:
     assert f1[9:] == pytest.approx((120, 40, 40, 40, 0, 1/3, 1/3, 1/3, 1, 1, 1))
 
 
+def test_v1_no_iat_projection_matches_common_v2_fields() -> None:
+    payload = valid_v2()
+    v2 = parse_flow_feature_record_v2(json.dumps(payload))
+    v1 = parse_flow_feature_record(json.dumps({"schema_version": "flow_features.v1",
+        "metadata": payload["metadata"], "features": payload["measurements"]}))
+    f0, f1 = project_no_iat(v1)
+    _, full = project_f0_f1(v2)
+    assert len(F0_NO_IAT) == len(f0) == 8
+    assert len(F1_NO_IAT) == len(f1) == 19
+    assert f1 == pytest.approx((*full[:8], *full[9:]))
+
+
 def test_exact_reverse_optional_fields_and_boundaries() -> None:
     record = _record()
     exact = _annotation(record)
@@ -86,6 +100,19 @@ def test_ambiguity_unknown_duplicate_and_benign() -> None:
     benign = _align(record, [], capture_id="benign")
     assert (benign.status, benign.binary_target, benign.source_label) == ("QUALIFIED", "BENIGN", "benign-admin")
     assert _align(record, [first], capture_id="benign").status == "AMBIGUOUS"
+
+
+def test_missing_gt_protocol_requires_documented_service_protocol() -> None:
+    record = _record()
+    annotation = _annotation(record, protocol=None, src_port=None)
+    config = {"benign_capture_evidence": {}, "attack_capture_evidence": {"attack": {}},
+              "expected_protocol_by_source_label": {"bruteforce-smb": "UDP"}}
+    start = _timestamp_ns(record.metadata.first_seen)
+    end = _timestamp_ns(record.metadata.timestamp)
+    result = align_record(record, capture_id="attack", capture_start_ns=start - 1,
+        capture_end_ns=end + 1, annotations=[annotation], config=config,
+        source_verified=True)
+    assert result.status == "UNKNOWN"
 
 
 def _block(kind: int, body: bytes) -> bytes:

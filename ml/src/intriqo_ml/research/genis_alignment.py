@@ -125,8 +125,11 @@ def align_record(record: FlowFeatureRecordV2, *, capture_id: str,
     if not in_capture:
         return Alignment("REJECTED", None, None, None, (), None, 0,
                          "attack capture has no time-overlapping source annotation", False)
+    expected_protocol = config.get("expected_protocol_by_source_label", {})
     candidates = [(a, orientation) for a in in_capture
                   if _overlap(start, end, a)
+                  if a.protocol is not None or expected_protocol.get(a.label) in
+                     (None, record.metadata.network.protocol)
                   if (orientation := _orientation(record, a)) is not None]
     if not candidates:
         return Alignment("UNKNOWN", None, None, None, (), None, 0,

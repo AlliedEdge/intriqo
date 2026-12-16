@@ -1,0 +1,27 @@
+{
+  "schema_version": "intriqo.research.genis_alignment.v2",
+  "authority": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11986601/pdf/",
+  "benign_capture_evidence": {
+    "genis-v1-benign-admin-activity": {
+      "source_label": "benign-admin",
+      "basis": "Verified dedicated BUP administrator capture with no overlapping attack interval"
+    },
+    "genis-v1-benign-background-activity": {
+      "source_label": "benign-background",
+      "basis": "Verified separately captured pre-BUP background activity with no overlapping attack interval"
+    }
+  },
+  "attack_capture_evidence": {
+    "genis-v1-attack-bruteforce-smb": {
+      "basis": "Verified SMB attack-step capture; per-flow GT interval and tuple still required"
+    },
+    "genis-v1-attack-bruteforce-ssh": {
+      "basis": "Verified SSH attack-step capture; per-flow GT interval and tuple still required"
+    }
+  },
+  "expected_protocol_by_source_label": {
+    "bruteforce-smb": "TCP",
+    "bruteforce-ssh": "TCP",
+    "bruteforce-ftp": "TCP"
+  }
+}
