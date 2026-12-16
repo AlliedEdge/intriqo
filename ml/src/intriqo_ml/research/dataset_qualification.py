@@ -270,14 +270,15 @@ def verify(config: dict[str, Any], prior: dict[str, Any] | None = None,
             "status_counts": dict(sorted(Counter(r["status"] for r in file_records.values()).items()))}
 
 
-def _packets(path: Path) -> Iterator[tuple[Fraction | None, int, int, int, bytes, Fraction]]:
-    """Yield exact timestamp, lengths, link type, data, clock tick."""
+def _packets(path: Path) -> Iterator[tuple[Fraction | None, int, int, int, bytes, Fraction, str]]:
+    """Yield exact timestamp, lengths, link type, data, clock tick, interface key."""
     with path.open("rb") as stream:
         magic = stream.read(4)
         if magic == b"\x0a\x0d\x0d\x0a":
             stream.seek(0)
             endian = "<"
             interfaces: list[tuple[int, Fraction]] = []
+            section = -1
             while header := stream.read(8):
                 if len(header) != 8:
                     raise ValueError("truncated PCAPNG block header")
@@ -293,6 +294,7 @@ def _packets(path: Path) -> Iterator[tuple[Fraction | None, int, int, int, bytes
                     if len(rest) != length - 8 or struct.unpack(endian + "I", rest[-4:])[0] != length:
                         raise ValueError("truncated PCAPNG section")
                     interfaces = []
+                    section += 1
                     continue
                 length = struct.unpack(endian + "I", header[4:])[0]
                 if length < 12 or length > 16 * 1024 * 1024 or length % 4:
@@ -325,13 +327,14 @@ def _packets(path: Path) -> Iterator[tuple[Fraction | None, int, int, int, bytes
                     if interface >= len(interfaces) or captured > len(body) - 24:
                         raise ValueError("invalid enhanced packet")
                     link, resolution = interfaces[interface]
-                    yield ((high << 32 | low) * resolution, captured, original, link, body[20:20 + captured], resolution)
+                    yield ((high << 32 | low) * resolution, captured, original, link, body[20:20 + captured], resolution,
+                           f"{section}:{interface}")
                 elif block_type == 3:
                     if not interfaces or len(body) < 8:
                         raise ValueError("invalid simple packet")
                     original = struct.unpack(endian + "I", body[:4])[0]
                     data = body[4:-4]
-                    yield (None, len(data), original, interfaces[0][0], data, interfaces[0][1])
+                    yield (None, len(data), original, interfaces[0][0], data, interfaces[0][1], f"{section}:0")
             return
         formats = {b"\xd4\xc3\xb2\xa1": ("<", Fraction(1, 1_000_000)),
                    b"\xa1\xb2\xc3\xd4": (">", Fraction(1, 1_000_000)),
@@ -357,7 +360,7 @@ def _packets(path: Path) -> Iterator[tuple[Fraction | None, int, int, int, bytes
             data = stream.read(captured)
             if len(data) != captured:
                 raise ValueError("truncated PCAP packet")
-            yield (seconds + fraction * resolution, captured, original, link, data, resolution)
+            yield (seconds + fraction * resolution, captured, original, link, data, resolution, "0:0")
 
 
 def _timestamp_text(value: Fraction | None) -> str | None:
@@ -380,7 +383,7 @@ def inspect_capture(path: Path, max_packets: int | None = 10000) -> dict[str, An
     error = None
     complete = False
     try:
-        for ts, captured, original, link, data, resolution in _packets(path):
+        for ts, captured, original, link, data, resolution, _interface in _packets(path):
             counts["packets"] += 1
             links[link] += 1
             resolutions[_timestamp_text(resolution) or "unknown"] += 1

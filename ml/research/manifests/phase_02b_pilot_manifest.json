@@ -1,0 +1,118 @@
+{
+  "annotations": {
+    "bytes": 4761,
+    "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/0-info/genis-ground-truth.csv",
+    "role": "Author attack interval evidence; dedicated benign capture status requires separate provenance validation",
+    "sha256": "2c45c27bd84c98788a91f3909e653a7f1e949f894a4806f7324e1c0432acb19e"
+  },
+  "capture_parent_independence": "UNPROVEN; both selected captures share the GeNIS CyberRange release and are not independent test material",
+  "captures": [
+    {
+      "archive_member": "1-packets/benign-admin-activity.pcapng",
+      "bytes": 1514016,
+      "capture_id": "genis-v1-benign-admin-activity",
+      "capture_session_id": "genis-v1-benign-admin-activity",
+      "parent_group": "GeNIS-v1.0.0-shared-CyberRange-provisional",
+      "partition": "DEVELOPMENT",
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/benign-admin-activity.pcapng",
+      "selection_reason": "Small complete dedicated benign activity capture; tests negative-truth provenance",
+      "sha256": "98eed6135bdb835d5a9926abe0af648f8613577328d21edd5e459b247fc0e6ee"
+    },
+    {
+      "archive_member": "1-packets/attack-bruteforce-smb.pcapng",
+      "bytes": 16418576,
+      "capture_id": "genis-v1-attack-bruteforce-smb",
+      "capture_session_id": "genis-v1-attack-bruteforce-smb",
+      "parent_group": "GeNIS-v1.0.0-shared-CyberRange-provisional",
+      "partition": "DEVELOPMENT",
+      "path": "/run/media/rayan/Workspace/08_Datasets/GeNIS/1-packets/attack-bruteforce-smb.pcapng",
+      "selection_reason": "Manageable complete attack-step capture with observed timestamp reversals; tests positive joins and IAT exclusions",
+      "sha256": "3895bd463bce4863642ed53924c66c53c7f475bebe042b0356fb21924847fc6c"
+    }
+  ],
+  "dataset": "GeNIS",
+  "dataset_version": "Zenodo 14919237 v1.0.0",
+  "derived_root": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b",
+  "purpose": "Development-only native extraction, conversion parity, and alignment pilot",
+  "results": {
+    "captures": [
+      {
+        "alignment_status": {
+          "QUALIFIED": 3656
+        },
+        "binary_targets": {
+          "BENIGN": 3656
+        },
+        "capture_id": "genis-v1-benign-admin-activity",
+        "converted_sha256": "7e9c2f3d4bf73697271aa6b9d86b7c2bc13acdb25082def5871ec704a631f6e3",
+        "dataset_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-benign-admin-activity/dataset/dataset_report.json",
+        "feature_validation": {
+          "VALID_F0_F1": 3656
+        },
+        "loss_audit": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-benign-admin-activity/flow_loss_audit.json",
+        "missing_native_flows": 0,
+        "native_records": 3656,
+        "packet_count": 8908,
+        "parity_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/genis-v1-benign-admin-activity/capture.parity.json",
+        "parity_status": "EXACT_PACKET_PARITY",
+        "receipt_parity": "EXACT",
+        "replay_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-benign-admin-activity/replay_report.json",
+        "replay_status": "COMPLETE",
+        "timestamp_reversals": 0,
+        "training_admission": "PILOT_ONLY"
+      },
+      {
+        "alignment_status": {
+          "EXACT": 2,
+          "PARTIAL": 1989,
+          "QUALIFIED": 7488,
+          "UNKNOWN": 57
+        },
+        "binary_targets": {
+          "ATTACK": 7490,
+          "UNLABELLED": 2046
+        },
+        "capture_id": "genis-v1-attack-bruteforce-smb",
+        "converted_sha256": "9cb785e74d6a96a674b8ceb1a8e6e8be720891346c9711e969e377c96637fd48",
+        "dataset_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-attack-bruteforce-smb/dataset/dataset_report.json",
+        "feature_validation": {
+          "VALID_F0_F1": 9536
+        },
+        "loss_audit": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-attack-bruteforce-smb/flow_loss_audit.json",
+        "missing_native_flows": 9,
+        "native_records": 9536,
+        "packet_count": 112746,
+        "parity_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/genis-v1-attack-bruteforce-smb/capture.parity.json",
+        "parity_status": "EXACT_PACKET_PARITY",
+        "receipt_parity": "EXACT",
+        "replay_report": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c/genis-v1-attack-bruteforce-smb/replay_report.json",
+        "replay_status": "BLOCKED",
+        "timestamp_reversals": 24,
+        "training_admission": "BLOCKED"
+      }
+    ],
+    "editcap_version": "4.6.4",
+    "engine_sha256": "82df5b196d9df53a417f5a4b01139ce3b181b56f72be2715447b46ffff9ec8db",
+    "engine_source_head": "4e45888aec7bd35e990a5df0743f25a03d6107eb",
+    "pyarrow_version": "23.0.1",
+    "python_version": "3.14.6",
+    "run_id": "phase02b-20261216-c",
+    "run_root": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/phase02b-20261216-c",
+    "source_verification": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_02b/selected_source_verification.json",
+    "tests": {
+      "command": "PYTHONPATH=src pytest -q tests/unit/test_phase_02b_pilot.py tests/unit/test_dataset_qualification.py",
+      "failed": 0,
+      "passed": 12,
+      "skipped": 0
+    }
+  },
+  "schema_version": "intriqo.research.phase_02b_pilot.v1",
+  "selection_frozen_date": "2026-12-16",
+  "selection_state": "FROZEN_BEFORE_PHASE_02B_LABEL_INSPECTION_AND_EXTRACTION",
+  "source_archive": {
+    "path": "/run/media/rayan/Workspace/08_Datasets/ZipFiles/1-packets.zip",
+    "phase_02a_status": "SOURCE_CHECKSUM_VERIFIED",
+    "published_md5": "5afbceaadfe3c3476f54723434d59b4a"
+  },
+  "unsw_policy": "No UNSW capture inspected or extracted in Phase 2B; retain external-evaluation reserve"
+}

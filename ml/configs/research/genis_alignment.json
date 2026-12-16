@@ -1,0 +1,15 @@
+{
+  "schema_version": "intriqo.research.genis_alignment.v1",
+  "authority": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11986601/",
+  "benign_capture_evidence": {
+    "genis-v1-benign-admin-activity": {
+      "source_label": "benign-admin",
+      "basis": "Author-designated dedicated administrator activity capture generated with BUP; no attack GT interval may overlap the capture"
+    }
+  },
+  "attack_capture_evidence": {
+    "genis-v1-attack-bruteforce-smb": {
+      "basis": "Author-designated SMB attack-step capture; individual positive joins still require GT interval and endpoint/protocol/port constraints"
+    }
+  }
+}
