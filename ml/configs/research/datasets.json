@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "dataset_root": "/run/media/rayan/Workspace/08_Datasets",
+  "datasets": [
+    {"name": "UNSW-NB15", "source": "https://research.unsw.edu.au/projects/unsw-nb15-dataset", "recovery_manifest": "UNSW-NB15/.unsw-nb15-recovery/manifest.json", "samples": ["pcap files/pcaps 17-2-2015/1.pcap", "pcap files/pcaps 22-1-2015/1.pcap"]},
+    {"name": "GeNIS", "source": "https://zenodo.org/records/14919237", "version": "1.0.0", "samples": ["1-packets/benign-admin-activity.pcapng", "1-packets/attack-bruteforce-smb.pcapng", "1-packets/attack-dos-icmp.pcapng"], "archives": [
+      {"path": "ZipFiles/0-info.zip", "md5": "432ada3813f0261ac8b5e371ea4d729e"},
+      {"path": "ZipFiles/1-packets.zip", "md5": "5afbceaadfe3c3476f54723434d59b4a"},
+      {"path": "ZipFiles/2-flows.zip", "md5": "063b7a2ec6e6b73cc302151d2b3ba6d7"},
+      {"path": "ZipFiles/3-scenarios.zip", "md5": "7c560f37af540c9e65abae813bdacab4"},
+      {"path": "ZipFiles/4-preprocessed.zip", "md5": "1856f231354cf4928e40ba606080a9b2"}
+    ]},
+    {"name": "CSECICIDS2018_improved", "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CSECICIDS2018_improved.zip", "archives": [{"path": "ZipFiles/CSECICIDS2018_improved.zip"}]},
+    {"name": "CICIDS2017_improved", "source": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip", "archives": [{"path": "ZipFiles/CICIDS2017_improved.zip"}]},
+    {"name": "cicids2017", "source": "legacy local Parquet derivation; upstream version unverified"}
+  ]
+}
