@@ -1,0 +1,59 @@
+{
+  "schema_version": "intriqo.research.unsw.phase04b.plan.v1",
+  "status": "FROZEN_BEFORE_NEW_STAGE_B_EXTRACTION_OUTCOMES",
+  "parent": "unsw-20150122",
+  "reserved_date_parent": "unsw-20150217",
+  "prior_february_access_deviation": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04a/february_access_deviation_v1.json",
+  "january_pcap_root": "/run/media/rayan/Workspace/08_Datasets/UNSW-NB15/pcap files/pcaps 22-1-2015",
+  "ordered_chunk_numbers": "1..53 inclusive, numerical order; reject missing, duplicate, incompatible or unverified chunks",
+  "stages": {
+    "A": [1, 2],
+    "B": [1, 2, 3, 4, 5],
+    "C": "1..53 inclusive, conditional on all structural/parser/space/receipt gates"
+  },
+  "annotation_scope": {
+    "original_csv_files": ["UNSW-NB15_1.csv", "UNSW-NB15_2.csv"],
+    "attack_gt_file": "NUSW-NB15_GT.csv",
+    "january_start_epoch_inclusive": 1421884800,
+    "january_end_epoch_exclusive": 1421971200,
+    "mixed_date_filter": "Parse only Stime/Ltime for original CSV and Start time/Last time for GT before any other field; skip non-January rows without interpreting or logging them",
+    "label_contract": "research/UNSW_NATIVE_LABEL_CONTRACT.md",
+    "timestamp_tolerance_seconds": 1
+  },
+  "chronological_partitions": {
+    "training_chunks": "1..35",
+    "model_selection_chunks": "36..44",
+    "development_diagnostic_chunks": "45..53",
+    "boundary_embargo_seconds_each_side": 120,
+    "boundary_time_definition": "last timestamp of chunk 35 and last timestamp of chunk 44 after verified ordered capture scan; no row-level split",
+    "shared_group_rule": "Drop native flows, unordered endpoint/protocol/port connection groups and source annotation groups appearing on both sides of a boundary from both sides",
+    "first_phase04a_pilot": "development training material only",
+    "independent_network_validation": false
+  },
+  "engine": {
+    "flow_idle_timeout_seconds": 60,
+    "max_active_flows": 100000,
+    "feature_queue_capacity": 65536,
+    "output_sink": "local file",
+    "primary_feature_schema": "flow_features.v1",
+    "primary_projection": "F1-no-IAT (19 finite float32 inputs)",
+    "comparator_projection": "F0-no-IAT (8 finite float32 inputs)",
+    "v2_role": "representative parity and timing-feature ablation audit",
+    "no_paced_time_claim": true
+  },
+  "stage_c_gate": {
+    "minimum_free_bytes_before_start": 107374182400,
+    "minimum_available_ram_bytes_before_start": 8589934592,
+    "source_size_matches_recovery_manifest": true,
+    "all_packet_records_complete": true,
+    "datalink_and_precision_compatible": true,
+    "parser_rejections_explained_and_accounted": true,
+    "fragment_exclusion_and_flow_quarantine": true,
+    "no_unexplained_flow_or_sink_loss": true,
+    "continuous_engine_state_across_chunks": true
+  },
+  "failure_policy": "Stop the affected stage, preserve evidence and BLOCKED status; never call a per-file restart a continuous parent stream",
+  "no_original_dataset_modification": true,
+  "no_february_pcap_access": true,
+  "no_production_model_or_worker_change": true
+}
