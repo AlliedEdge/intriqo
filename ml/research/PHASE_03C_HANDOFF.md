@@ -1,0 +1,38 @@
+# Phase 3C handoff — frozen Friday evaluation and GPU readiness
+
+**Decision:** Friday is **CONSUMED** as a one-time held-out CICIDS2017 day test. Native Intriqo corpus admission remains **BLOCKED**; all fitted models are **RESEARCH_BENCHMARK_ONLY**. There was no benchmark retraining, threshold repair, CSECICIDS2018 observation access, UNSW extraction, deployment, driver change, commit or push.
+
+## Evaluation record
+
+The [pre-access evaluation manifest](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/frozen_evaluation_manifest_v1.json), SHA-256 `a76d46c000e57342f0d17726990e781d9b69c4a500e5ef897b1ded1678658dd6`, froze exact fitted artifact hashes, ordered B0/B1 features, preprocessing, development thresholds, exclusions, metrics and comparisons before Friday access. The local 285,188,226-byte Friday CSV byte-matched its ZIP member; this is local parity, not independent source authentication. After excluding 4,067 attempted rows, 543,490 eligible rows remained (288,544 benign; 254,946 attack). A label-blind audit found zero overlap with Monday–Thursday and no within-Friday duplicate fingerprint groups. The [evaluation summary](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/evaluation-v1/evaluation_summary.json) and [consumption receipt](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/evaluation-v1/friday_consumed.json) contain the result and per-model prediction paths.
+
+**Protocol deviation:** the existing exact attack-label allowlist omitted Friday-only Botnet, Portscan and DDoS labels. After reading Friday label names and counts, but before any model scores, a [taxonomy amendment](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/label_taxonomy_amendment_v1.json) added those non-attempted labels and excluded `Botnet - Attempted`, preserving the established binary rule. The original freeze was retained and a [deviation receipt](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/evaluation_protocol_deviation_v1.json) links both contracts. **Exact pre-observation taxonomy freezing failed.** This qualification must travel with every result; no model, feature, probability calibration or threshold changed.
+
+At the Thursday-frozen threshold **0.008225029334425926**, primary RF200 B0 found **254,214/254,946 attacks (99.713% recall)** with **2,449/288,544 false positives (0.849% FPR; 84.9 per 10,000 benign)**. It met the 1% Friday FPR budget. The older RF80 B0 found 254,023 attacks with 2,115 false positives (0.733% FPR), and had higher Friday tie-aware AP (0.9973 versus 0.9955). RF200 is therefore not uniformly better. XGB300 B1's frozen 1% point had 99.045% recall and 0.637% FPR. Its separately frozen strict 0.1% point had **0.132% Friday FPR** and **failed** that budget. Logistic had 1.058% FPR and failed its 1% budget. Botnet is a serious aggregate-metric blind spot: RF200 detected **42/736**, RF80 **44/736**, and XGB300 B1 **0/736**. [Detailed metrics, subtype counts and timing](SEALED_BENCHMARK_EVALUATION.md) use the independently verified tie-aware AP. One held-out day in the same CIC setting does not establish independent-network generalisation; Friday must never be reused as an untouched tuning test.
+
+## Cross-dataset gate and GPU result
+
+The [CSECICIDS2018 protocol](CROSS_DATASET_EVALUATION_PROTOCOL.md) inventories all 43 B1 predictors (including the 18 B0 predictors). Matching 91-column headers and corrected-tool lineage are insufficient to prove identical definitions, units, direction, extraction build, numeric representation or missing-value semantics. Exact extractor provenance, label taxonomy and independent parent mapping remain unresolved, so 2018 scoring is **NOT YET QUALIFIED**. No 2018 observation values were opened in Phase 3C.
+
+The [GPU runtime report](GPU_RUNTIME_REPORT.md) records RTX 4050 driver **595.112.07**, CUDA-enabled fitted XGBoost configuration, isolated official `torch 2.14.1+cu130` Python 3.13 environment, and 200 ms device/process telemetry. The synthetic 50-step CUDA LSTM smoke passed forward, backward and weight-update checks; it is solely an engineering test. Optional `cuml-cu13 26.12.0` also ran in a separate environment. On 40,000 synthetic training rows with 80 depth-10 trees, GPU fit took **4.54 s** versus CPU scikit-learn's **7.91 s**; GPU peak process RSS was **1,285 MiB** versus **358 MiB**, sampled GPU process memory peaked at **258 MiB**, and GPU prediction including transfer was slower. Different forest algorithms and runtimes prevent parity or model-quality claims. The frozen CPU RF remains the benchmark baseline.
+
+## Focused native next step
+
+Run a **qualification experiment**, not another CIC model optimisation. Keep UNSW-NB15 as an external reserve until the following plan is frozen and approved under the existing admission policy:
+
+1. Obtain the authoritative attack ground truth, timestamp/clock and time-zone basis, and packet-to-flow segmentation rules. Audit a small, preselected continuous PCAP interval against GT before assigning positive or benign labels. Unmatched flows cannot automatically be called benign; establish independently observed benign truth and a conflict/unknown category.
+2. Map the two UNSW simulation dates and 80 PCAP chunks to capture parents. Reassemble continuous chunk boundaries without resetting flow state, detect duplicate packets and cross-chunk flows, then reserve distinct acquisition parents for development and evaluation. Two dates and 80 chunks do **not** provide 80 independent samples; if both classes lack independent parents, admission stays blocked.
+3. Compare native `F0-no-IAT` (8) and `F1-no-IAT` (19) projections with the prospective UNSW feature contract. Phase 2C found 14 v2 IAT-invalid flow losses recovered by v1, concentrated in attacked TCP service subgroups above the 0.1% loss screen. Do not interpolate IAT or claim v1 recovery solves supervision; repeat category-specific loss, schema and provenance audits.
+4. Build bounded streaming extraction with durable packet/flow receipts, memory/time measurements, restart handling and source hashes. Prototype the smallest tested paced or live replay interface and verify causal feature availability and age-bounded windows against timestamps. Existing unpaced PCAP receipts do not establish temporal LSTM validity.
+
+The [Phase 2C evidence](PHASE_02C_HANDOFF.md) remains the basis. Native admission remains **BLOCKED** until independent parent groups, defensible negative and positive truth, loss gates and temporal availability pass. Future substantive training should target this native compatibility problem.
+
+## Reproduction and artifact locations
+
+Generated receipts, prepared Friday data, per-model predictions, telemetry and environment package locks live under [phase_03c](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c). The [artifact index](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03c/artifact_index_v1.json) supplies SHA-256 paths. From `ml/`, run targeted tests with:
+
+```bash
+PYTHONPATH=src /run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_03a/env/bin/python -m pytest -q tests/unit/test_cic_phase03c_evaluate.py tests/unit/test_benchmark_operating.py tests/unit/test_cic_phase03b_analysis.py tests/unit/test_cic_benchmark.py
+```
+
+The [GPU report](GPU_RUNTIME_REPORT.md) has synthetic smoke reproduction commands. A fresh Friday scoring run is intentionally not prescribed: Friday is consumed, and its recorded predictions and checksums should be audited instead.
