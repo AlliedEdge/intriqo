@@ -1,0 +1,39 @@
+{
+  "schema_version": "intriqo.research.unsw.phase04a.pilot.v1",
+  "status": "PROSPECTIVE_FROZEN_BEFORE_JANUARY_PILOT_FLOW_ACCESS",
+  "development_parent": "UNSW-NB15 simulation 2015-01-22 (provisional)",
+  "reserved_evaluation_parent": "UNSW-NB15 simulation 2015-02-17 (provisional; no Phase 4A observation or label-distribution access)",
+  "previous_bounded_structural_inspection": "research/manifests/capture_inspection.json: first 10000 packets of chunk 1 on each date were inspected in Phase 2A; February is not claimed never accessed",
+  "capture_root": "/run/media/rayan/Workspace/08_Datasets/UNSW-NB15/pcap files/pcaps 22-1-2015",
+  "pilot_chunk": "1.pcap",
+  "pilot_selection_basis": "First numerical chunk of initial development acquisition, chosen before January flow or label inspection",
+  "adjacent_continuity_probe": "2.pcap only if boundary evidence is necessary; no automatic entire-date extraction",
+  "chunk_parent_policy": "All January chunks are one provisional acquisition parent; file boundaries do not reset sessions unless observed evidence justifies it",
+  "annotation_sources": [
+    "CSV Files/NUSW-NB15_GT.csv",
+    "CSV Files/UNSW-NB15_LIST_EVENTS.csv",
+    "CSV Files/UNSW-NB15_1.csv",
+    "CSV Files/UNSW-NB15_2.csv",
+    "CSV Files/UNSW-NB15_3.csv",
+    "CSV Files/UNSW-NB15_4.csv"
+  ],
+  "model_predictors": ["F0-no-IAT", "F1-no-IAT", "F0", "F1"],
+  "label_policy": {
+    "source_csv": "explicit Label and attack_cat only; annotation evidence, never predictors",
+    "ground_truth": "attack GT as positive cross-check, never implicit benign truth",
+    "unmatched": "UNKNOWN",
+    "conflict": "AMBIGUOUS",
+    "source_interval_precision_seconds": 1,
+    "endpoint_tolerance_seconds": 1,
+    "tolerance_basis": "Feature descriptor identifies Stime/Ltime as timestamps; integer epoch-second representation is verified in source-specific schema before coverage audit. Tolerance is one timestamp quantum, not tuned to match rates.",
+    "exact": "Unique bidirectional 5-tuple source record with both native first and last packet timestamps within one second of source Stime and Ltime and consistent label",
+    "qualified": "Unique bidirectional 5-tuple, whole native interval contained in source interval with at most one-second quantization allowance, consistent label and independent attack-GT nonconflict; partial native overlap is insufficient",
+    "partial": "Tuple matches but native/source intervals overlap without full coverage",
+    "accepted_binary": "EXACT, QUALIFIED_POSITIVE or QUALIFIED_BENIGN only after provenance, GT-conflict and grouping audits"
+  },
+  "split_policy": "Within January, chronological block boundaries with one-minute time purge and connected tuple/session groups; validation is within-acquisition only. February remains sealed.",
+  "training_smoke_gate": "Trustworthy positive and benign labels plus leakage-controlled chronological development split; otherwise no fit",
+  "native_admission_state_before_run": "BLOCKED",
+  "no_original_dataset_modification": true,
+  "no_network_packet_transmission": true
+}

@@ -17,7 +17,7 @@ import time
 from typing import Any
 
 from intriqo_ml.flow_features_v2 import parse_flow_feature_record_v2
-from intriqo_ml.flow_features import FlowFeatureError
+from intriqo_ml.flow_features import FlowFeatureError, parse_flow_feature_record
 
 from .capture_conversion import convert_capture, verify_selected_sources
 from .dataset_qualification import inspect_capture, read_json, stream_digest, write_json
@@ -33,11 +33,16 @@ def _utc_ns() -> str:
 class ReceiptCollector:
     """Tail complete JSONL records while the engine writes its local file."""
 
-    def __init__(self, source: Path, output: Path, *, run_id: str, capture: dict[str, Any]) -> None:
+    def __init__(self, source: Path, output: Path, *, run_id: str, capture: dict[str, Any],
+                 max_identities: int = 100_000, schema: str = "v2") -> None:
         self.source = source
         self.output = output
         self.run_id = run_id
         self.capture = capture
+        self.max_identities = max_identities
+        if schema not in ("v1", "v2"):
+            raise ValueError("unsupported receipt schema")
+        self.schema = schema
         self.done = threading.Event()
         self.ready = threading.Event()
         self.counts: Counter[str] = Counter()
@@ -87,7 +92,8 @@ class ReceiptCollector:
                             parsed = None
                             parse_error = None
                             try:
-                                parsed = parse_flow_feature_record_v2(raw)
+                                parsed = (parse_flow_feature_record(raw) if self.schema == "v1"
+                                          else parse_flow_feature_record_v2(raw))
                             except FlowFeatureError as exc:
                                 parse_error = exc
                                 if not self.done.is_set():
@@ -124,7 +130,7 @@ class ReceiptCollector:
                                     receipt["validation_outcome"] = "DUPLICATE"
                                     self.counts["duplicate"] += 1
                                 else:
-                                    if len(seen) >= 100_000:
+                                    if len(seen) >= self.max_identities:
                                         raise RuntimeError("receipt identity bound exceeded")
                                     seen.add(identity)
                                     receipt["validation_outcome"] = "VALID"
@@ -200,20 +206,26 @@ def _audit_receipts(stream: Path, receipts: Path) -> dict[str, Any]:
 
 
 def replay_capture(*, capture: dict[str, Any], pcap: Path, engine: Path,
-                   output_dir: Path, run_id: str, timeout: int = 300) -> dict[str, Any]:
+                   output_dir: Path, run_id: str, timeout: int = 300,
+                   feature_queue_capacity: int = 4096,
+                   max_receipt_identities: int = 100_000,
+                   schema: str = "v2") -> dict[str, Any]:
     if output_dir.exists():
         raise FileExistsError(output_dir)
     output_dir.mkdir(parents=True)
-    stream = output_dir / "native_features_v2.jsonl"
+    if schema not in ("v1", "v2"):
+        raise ValueError("unsupported feature schema")
+    stream = output_dir / f"native_features_{schema}.jsonl"
     receipts = output_dir / "observation_receipts.jsonl"
     stdout = output_dir / "engine_stdout.txt"
     stderr = output_dir / "engine_stderr.txt"
     events = output_dir / "events.jsonl"
     command = [str(engine.resolve()), "--pcap", str(pcap.resolve()),
-        "--feature-schema", "flow_features.v2", "--feature-output", str(stream.resolve()),
-        "--feature-queue-capacity", "4096", "--sink", "file", "--output", str(events.resolve()),
+        "--feature-schema", f"flow_features.{schema}", "--feature-output", str(stream.resolve()),
+        "--feature-queue-capacity", str(feature_queue_capacity), "--sink", "file", "--output", str(events.resolve()),
         "--flow-idle-timeout", "60", "--max-active-flows", "100000", "--log-level", "error"]
-    collector = ReceiptCollector(stream, receipts, run_id=run_id, capture=capture)
+    collector = ReceiptCollector(stream, receipts, run_id=run_id, capture=capture,
+        max_identities=max_receipt_identities, schema=schema)
     collector.start()
     with stdout.open("w", encoding="utf-8") as out, stderr.open("w", encoding="utf-8") as err:
         process = subprocess.Popen(command, stdout=out, stderr=err, text=True)
@@ -244,9 +256,13 @@ def replay_capture(*, capture: dict[str, Any], pcap: Path, engine: Path,
         "exit_code": exit_code, "counters": counters, "receipt_counts": dict(collector.counts),
         "receipt_parity": receipt_parity,
         "native_records_path": str(stream), "receipts_path": str(receipts),
-        "replay_pacing": "unpaced_offline", "iat_policy": "capture_order_nondecreasing_population.v1",
+        "replay_pacing": "unpaced_offline",
+        "iat_policy": "capture_order_nondecreasing_population.v1" if schema == "v2" else None,
+        "feature_schema": f"flow_features.{schema}",
         "configuration": {"idle_timeout_seconds": 60, "max_active_flows": 100000,
-                          "feature_queue_capacity": 4096, "event_sink": "local_file"}}
+                          "feature_queue_capacity": feature_queue_capacity,
+                          "max_receipt_identities": max_receipt_identities,
+                          "event_sink": "local_file"}}
     write_json(output_dir / "replay_report.json", result)
     LOG.info("replayed %s: %s, %d receipts", capture["capture_id"], status,
              sum(collector.counts[x] for x in ("valid", "invalid", "duplicate")))
