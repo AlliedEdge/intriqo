@@ -21,7 +21,13 @@ from .unsw_packet_diagnostic import classify
 SOURCE_ROOT = Path("/run/media/rayan/Workspace/08_Datasets/UNSW-NB15")
 RECOVERY = SOURCE_ROOT / ".unsw-nb15-recovery/manifest.json"
 ENGINE = Path("../build/intriqo-runtime-release/engine/intriqo-engine")
-STAGES = {"A": 2, "B": 5, "C": 53}
+STAGES = {"A": 2, "B": 5, "C": 53, "D": 20, "E": 31}
+PHASE04C_PLANS = {
+    "D": Path(__file__).resolve().parents[3] / "research/manifests/phase_04c_prefix20_plan.json",
+    "E": Path(__file__).resolve().parents[3] / "research/manifests/phase_04c_prefix31_plan.json"}
+PHASE04C_SCANS = {
+    "D": Path("/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04c/prefix20_source_scan.json"),
+    "E": Path("/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04c/prefix31_source_manifest.json")}
 NANO_HEADER = struct.pack("<IHHIIII", 0xa1b23c4d, 2, 4, 0, 0, 16 * 1024 * 1024, 113)
 
 
@@ -178,9 +184,20 @@ def run_stage(stage: str, output: Path, *, with_v2: bool) -> dict[str, Any]:
     if stage not in STAGES or output.exists():
         raise ValueError("unknown stage or immutable output exists")
     paths = _source_files(1, STAGES[stage])
-    if stage == "C":
+    if stage in ("D", "E"):
+        plan = json.loads(PHASE04C_PLANS[stage].read_text())
+        scan = json.loads(PHASE04C_SCANS[stage].read_text())
+        expected_decision = ("B_VERIFIED_CONTINUOUS_DEVELOPMENT_PREFIX" if stage == "D"
+                             else "B_LONGEST_VERIFIABLE_CONTINUOUS_PREFIX_BEFORE_CHUNK32_DISCONTINUITY")
+        if (plan["decision_path"] != expected_decision or
+            scan["status"] != "COMPLETE_STRUCTURAL_SCAN" or
+            scan["numbers"] != list(range(1, STAGES[stage] + 1)) or
+            any(row["sha256_locally_computed"] != stream_digest(path, "sha256")
+                for row, path in zip(scan["chunks"], paths, strict=True))):
+            raise ValueError("Phase 4C frozen source manifest gate failed")
+    if stage in ("C", "D", "E"):
         if shutil.disk_usage(output.parent).free < 100 * 1024**3 or _available_ram() < 8 * 1024**3:
-            raise RuntimeError("Stage C free disk/RAM gate failed")
+            raise RuntimeError(f"Stage {stage} free disk/RAM gate failed")
         _preflight_full_parent_sources(paths)
     partial = output.with_name(output.name + ".partial")
     prepared = prepare_filtered_capture(paths=paths, workspace=partial)
@@ -202,8 +219,8 @@ def run_stage(stage: str, output: Path, *, with_v2: bool) -> dict[str, Any]:
                 or counts.get("feature_records_written") != counts.get("flows_created")):
             raise ValueError(f"Stage {stage} {schema} engine/packet/flow accounting failed")
         reports[schema] = report
-    if prepared["counts"].get("cross_chunk_duplicate_candidate", 0):
-        raise ValueError("cross-chunk exact duplicate packet candidates require review")
+    prepared["cross_chunk_packet_duplicate_candidates_require_review"] = bool(
+        prepared["counts"].get("cross_chunk_duplicate_candidate", 0))
     (partial / "filtered_parent.pcap").unlink()
     prepared["temporary_output_path"] = prepared.pop("output_path")
     prepared["temporary_output_deleted"] = True

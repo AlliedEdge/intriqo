@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left
 from collections import Counter, defaultdict
 import hashlib
 from itertools import zip_longest
@@ -30,17 +31,27 @@ def _features_schema(names: tuple[str, ...], contract: str) -> pa.Schema:
             b"predictor_columns": b"feature columns only"})
 
 
-def _quarantine(path: Path) -> list[tuple[int, tuple[str, str], float]]:
-    affected = []
+def _quarantine(path: Path) -> tuple[dict[tuple[int, tuple[str, str]], list[float]], list[float]]:
+    affected = defaultdict(list)
+    unidentifiable = []
     with path.open() as source:
         for raw in source:
             row = json.loads(raw)
             info = row["packet_info"]
             if all(k in info for k in ("protocol_number", "src_ip", "dst_ip")):
-                affected.append((info["protocol_number"],
-                    tuple(sorted((info["src_ip"], info["dst_ip"]))),
-                    float(row["timestamp_epoch"])))
-    return affected
+                affected[(info["protocol_number"],
+                    tuple(sorted((info["src_ip"], info["dst_ip"]))))].append(
+                    float(row["timestamp_epoch"]))
+            else:
+                unidentifiable.append(float(row["timestamp_epoch"]))
+    for times in affected.values(): times.sort()
+    unidentifiable.sort()
+    return affected, unidentifiable
+
+
+def _near_exclusion(times: list[float], first_s: float, last_s: float) -> bool:
+    index = bisect_left(times, first_s - 60)
+    return index < len(times) and times[index] <= last_s + 60
 
 
 def build(stage_root: Path, index_root: Path, output: Path) -> dict:
@@ -48,6 +59,8 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
     if output.exists() or output.with_name(output.name + ".partial").exists():
         raise FileExistsError(output)
     stage = read_json(stage_root / "stage_report.json")
+    source_chunks = stage["source_chunks"]
+    summarize_label_outcomes = source_chunks <= 5
     if stage["status"] != "COMPLETE_CONTINUOUS_JANUARY_PARENT_STAGE":
         raise ValueError("unqualified stage")
     for schema in ("v1", "v2"):
@@ -87,7 +100,7 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
     if index_report["status"] != "JANUARY_DATE_FILTERED_ANNOTATION_INDEX":
         raise ValueError("index not date filtered")
     index = JanuaryIndex(index_root / "january_annotations.sqlite")
-    quarantine = _quarantine(stage_root / "packet_exclusions.jsonl")
+    quarantine, global_quarantine = _quarantine(stage_root / "packet_exclusions.jsonl")
     first_capture = float(stage["preparation"]["chunks"][0]["first_timestamp_epoch"])
     last_capture = float(stage["preparation"]["chunks"][-1]["last_timestamp_epoch"])
     statuses = Counter(); eligible = Counter(); families = Counter(); exclusions = Counter()
@@ -134,7 +147,8 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
                     sinks[name].add({"observation_id": oid,
                         **dict(zip(fields, values, strict=True))})
                 a = index.align(m)
-                statuses[a["status"]] += 1
+                if summarize_label_outcomes:
+                    statuses[a["status"]] += 1
                 why = []
                 if a["binary_target"] is None:
                     why.append(a["status"])
@@ -145,14 +159,15 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
                     why.append("SHUTDOWN_FLUSH_CENSORING")
                 proto = {"TCP": 6, "UDP": 17, "ICMP": 1}.get(m.network.protocol)
                 ips = tuple(sorted((m.network.src_ip, m.network.dst_ip)))
-                if any(proto == p and ips == pair and first_s <= t + 60 and last_s >= t - 60
-                       for p, pair, t in quarantine):
+                if _near_exclusion(quarantine.get((proto, ips), []), first_s, last_s):
                     why.append("EXCLUDED_PACKET_PAIR_TIME_QUARANTINE")
+                if _near_exclusion(global_quarantine, first_s, last_s):
+                    why.append("UNIDENTIFIABLE_PACKET_TIME_QUARANTINE")
                 allowed = not why
-                if allowed:
+                if allowed and summarize_label_outcomes:
                     eligible[str(a["binary_target"])] += 1
                     if a["attack_family"]: families[a["attack_family"]] += 1
-                else:
+                elif not allowed and summarize_label_outcomes:
                     exclusions.update(why)
                 sinks["labels.parquet"].add({"observation_id": oid,
                     "binary_target": a["binary_target"] if allowed else None,
@@ -178,7 +193,7 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
                     "orientation": a["orientation"], "reason": a["reason"]})
                 if why:
                     sinks["exclusions.parquet"].add({"observation_id": oid, "reasons": why})
-                if len(samples[a["status"]]) < 3:
+                if summarize_label_outcomes and len(samples[a["status"]]) < 3:
                     samples[a["status"]].append({"observation_id": oid,
                         "source_rows": a["source_rows"], "gt_rows": a["gt_rows"],
                         "reason": a["reason"], "exclusions": why})
@@ -190,16 +205,21 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
         raise
     for sink in sinks.values(): sink.close()
     index.close()
-    report = {"status": "FIVE_CHUNK_TRAINING_CANDIDATE_ONLY",
+    report = {"status": ("FIVE_CHUNK_TRAINING_CANDIDATE_ONLY" if source_chunks == 5
+                         else "PREFIX_NATIVE_TABLES_PENDING_PARTITION_ISOLATION"),
         "native_observations": count, "v1_v2_record_parity": "EXACT",
         "receipt_parity": "EXACT", "feature_dimensions": {"F0-no-IAT": 8,
             "F1-no-IAT": 19, "F0-v2": len(F0), "F1-v2": len(F1)},
         "alignment_status_counts": dict(statuses), "eligible_binary_counts": dict(eligible),
         "eligible_family_counts": dict(families), "exclusion_counts": dict(exclusions),
-        "sample_audit": samples, "quarantine_packet_count": len(quarantine),
-        "partition_counts": {"training_candidate": sum(eligible.values()),
+        "sample_audit": samples,
+        "label_outcome_summaries_suppressed_until_diagnostic_lock": not summarize_label_outcomes,
+        "quarantine_packet_count": sum(map(len, quarantine.values())) + len(global_quarantine),
+        "unidentifiable_quarantine_packet_count": len(global_quarantine),
+        "partition_counts": {"training_candidate": sum(eligible.values()) if summarize_label_outcomes else None,
             "model_selection": 0, "development_diagnostic": 0},
-        "full_partition_gate": "BLOCKED_STAGE_C_SOURCE_DUPLICATE",
+        "full_partition_gate": ("BLOCKED_STAGE_C_SOURCE_DUPLICATE" if source_chunks == 5
+                                else "PENDING_CHRONOLOGICAL_GROUP_ISOLATION"),
         "index_sha256": index_report["db_sha256"],
         "v1_sha256": stream_digest(paths[0], "sha256"),
         "v2_sha256": stream_digest(paths[1], "sha256"),
@@ -212,10 +232,11 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
     write_json(partial / "dataset_report.json", report)
     write_json(partial / "partition_manifest.json", {"source":
         "research/manifests/phase_04b_january_plan.json",
-        "processed_chunks": [1, 2, 3, 4, 5],
+        "processed_chunks": list(range(1, source_chunks + 1)),
         "status": "TRAINING_CANDIDATE_ONLY",
         "model_selection_rows": 0, "development_diagnostic_rows": 0,
-        "reason": "Stage C blocked before continuous extraction"})
+        "reason": ("Stage C blocked before continuous extraction" if source_chunks == 5
+                   else "Phase 4C prefix awaits chronological group isolation")})
     partial.replace(output)
     return report
 
