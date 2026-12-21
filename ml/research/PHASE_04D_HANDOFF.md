@@ -1,0 +1,9 @@
+# Phase 4D handoff
+
+Phase 4D completed actual four-model training, benign-only threshold selection, artifact freezing and the one-time diagnostic experiment. The [protocol](NATIVE_TRAINING_PROTOCOL_V3.md), [training report](NATIVE_TRAINING_REPORT.md) and [diagnostic report](NATIVE_DIAGNOSTIC_REPORT.md) contain the method and results. Generated artifacts reside under [phase_04d](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04d/).
+
+The chronological diagnostic contained **113,119 benign and zero attack** observations. Hence attack detection is unmeasured; no attack recall, ROC-AUC, AP, F1 or MCC is reported as a value. The 0.1% benign FPR budget transferred only for CUDA XGBoost; no model met its 0.5% or 1% cap in this period. Frozen thresholds were not changed. The diagnostic is marked **consumed for future model selection**.
+
+All models reloaded with exact float32 fixture-score parity. The [freeze manifest](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04d/frozen_models.json) binds model hashes and thresholds before diagnostic access. GPU telemetry confirms CUDA fits. Targeted tests: **21 passed** (`test_unsw_phase04d.py`, `test_benchmark_operating.py`, `test_unsw_phase04c.py`); [verification receipt](/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04d/verification.json) checks the immutable gate and artifact hashes. The original Phase 4C blocked gate and its SHA256 are preserved; no extraction, partition change, February scoring, production model replacement, commit or push occurred.
+
+**Decision:** formal native corpus admission **BLOCKED**. These are **RESEARCH_ONLY** within-acquisition results. Further attack evaluation would require a prospectively qualified attack-bearing population, not reuse of this consumed diagnostic for model selection.
