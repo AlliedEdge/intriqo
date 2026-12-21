@@ -1,0 +1,50 @@
+{
+  "schema_version": "intriqo.research.unsw.native_training_protocol.v3",
+  "status": "FROZEN_BEFORE_PHASE04D_MODEL_FITS_AND_DIAGNOSTIC_ACCESS",
+  "historical_phase04c_decision": "BLOCKED_SELECTION_LACKS_ATTACK_CLASS; preserved and not reinterpreted",
+  "phase04c_gate_sha256": "cd01a4b4a35ae7c87e42bc0336fa16dd482a1b219fa2f7cf633191888f4a0d6f",
+  "matrix_root": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04c/prefix31-f1-matrices-v1",
+  "matrix_manifest_sha256": "df617c654c089df59e68139df53cca5c089bea06afddb521731af976d85f64ec",
+  "partition_sha256": {
+    "training": "38cbc24f7484df271733cff93dbd00948398ecb114c77da7d54eeda4f468ded0",
+    "model_selection": "1f657e04cbbb03ded1e7fe7292f03b2c0d2a9904963c5e4f17353286c8f1bf2e",
+    "development_diagnostic": "4b108b06e4c2a837833f9f027bec1d1fb8fb603b75b1419b5f814b2c039eb07a"
+  },
+  "training_rows": 381009,
+  "training_class_counts": {"0": 371318, "1": 9691},
+  "benign_selection_rows": 74058,
+  "diagnostic_rows_sealed": 113119,
+  "feature_contract": "flow_features.v1/F1-no-IAT",
+  "feature_dtype": "float32",
+  "ordered_features": ["duration_seconds", "packet_count", "packets_per_second", "minor_direction_packet_fraction", "mean_ipv4_packet_bytes", "ipv4_direction_byte_imbalance", "syn_packet_fraction", "fin_packet_fraction", "byte_count", "bytes_per_second", "min_direction_mean_ipv4_bytes", "max_direction_mean_ipv4_bytes", "rst_packet_fraction", "initial_syn_packet_fraction", "syn_ack_packet_fraction", "ack_only_packet_fraction", "tcp_handshake_started", "tcp_syn_ack_seen", "tcp_handshake_completed"],
+  "binary_label_contract": "0 explicit original CSV benign; 1 original CSV attack with same-family whole-flow GT corroboration; Phase 4A unique bidirectional tuple/time rule; unmatched never benign",
+  "score_contract": {
+    "method": "predict_proba positive class column, cast to float32 before selection, storage, threshold comparison and evaluation",
+    "dtype": "float32",
+    "range": "[0,1]",
+    "attack_rule": "score >= threshold",
+    "threshold_dtype": "float32",
+    "selection_population": "existing model_selection partition, benign only",
+    "budgets": [{"fpr": 0.001, "maximum_false_positives": 74}, {"fpr": 0.005, "maximum_false_positives": 370}, {"fpr": 0.01, "maximum_false_positives": 740}],
+    "threshold_rule": "At each budget, group identical float32 scores; choose the lowest finite representable float32 threshold that admits at most the allowed false-positive count. Use nextafter(excluded boundary score,+infinity), including a finite no-positive sentinel above the maximum when necessary; verify by actual float32 >= comparison.",
+    "interpretation": "empirical benign false-positive constraint only; no selection recall, F1, MCC, AP, attack probability calibration or model ranking by detection"
+  },
+  "primary_reference_model": "rf_cpu",
+  "predeclared_comparators": ["lr_cpu", "xgb_cuda", "cuml_cuda"],
+  "random_seed": 41,
+  "models": {
+    "lr_cpu": {"library": "scikit-learn", "estimator": "StandardScaler(train-only) + LogisticRegression", "C": 1.0, "class_weight": "balanced", "solver": "lbfgs", "max_iter": 500, "random_state": 41, "serialization": "joblib"},
+    "rf_cpu": {"library": "scikit-learn", "estimator": "RandomForestClassifier", "n_estimators": 200, "max_depth": 16, "min_samples_leaf": 5, "max_features": "sqrt", "class_weight": "balanced_subsample", "n_jobs": 4, "random_state": 41, "serialization": "joblib"},
+    "xgb_cuda": {"library": "XGBoost", "estimator": "XGBClassifier", "n_estimators": 200, "max_depth": 5, "learning_rate": 0.08, "subsample": 0.8, "colsample_bytree": 0.9, "min_child_weight": 5, "reg_lambda": 5.0, "reg_alpha": 0.5, "scale_pos_weight": 38.31575688783407, "tree_method": "hist", "device": "cuda", "eval_metric": "logloss", "early_stopping": false, "n_jobs": 4, "random_state": 41, "serialization": "XGBoost UBJSON"},
+    "cuml_cuda": {"library": "cuML", "estimator": "RandomForestClassifier", "n_estimators": 200, "max_depth": 16, "max_features": 1.0, "n_bins": 64, "output_type": "numpy", "random_state": 41, "serialization": "trusted local pickle", "algorithm_difference": "GPU histogram forest is not algorithmically identical to scikit-learn RF"}
+  },
+  "artifact_fixture": "first 128 training observations in immutable training matrix; compare float32 scores after saved-model reload",
+  "diagnostic_gate": "all four fitted model artifacts and three thresholds per model frozen with hashes before opening diagnostic matrix",
+  "diagnostic_metrics": ["class_and_family_support", "roc_auc", "independent_tie_aware_average_precision", "accuracy", "balanced_accuracy", "precision", "recall", "binary_f1", "macro_f1", "mcc", "confusion_matrix", "fpr", "fnr", "per_family_attack_recall", "brier", "false_alerts_per_10000_benign", "inference_latency", "inference_throughput"],
+  "diagnostic_comparison": "report all four predeclared models at all three frozen thresholds; RF is primary reference; no post-diagnostic winner selection; compare transfer of benign FPR budgets and detection only as within-acquisition diagnostic",
+  "no_threshold_repair_after_diagnostic": true,
+  "formal_corpus_admission": "BLOCKED",
+  "model_role": "RESEARCH_ONLY",
+  "no_february_access": true,
+  "prior_february_access_deviation": "/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_04a/february_access_deviation_v1.json"
+}
