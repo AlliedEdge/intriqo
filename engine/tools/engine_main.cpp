@@ -82,6 +82,7 @@ Capture (exactly one mode):
   --capture-immediate                  Disable capture batching (default buffered)
   --synthetic-packets COUNT           Positive packet count (default 10)
   --synthetic-unique-ports COUNT       Destination ports 1..COUNT (1..65535; default 10)
+  --synthetic-start-now                Use the capture-start clock for generated packets
 
 Detection:
   --portscan-window SECONDS           Finite positive window (default 10)
@@ -247,6 +248,9 @@ Options parse_options(int argc, char** argv) {
             options.synthetic_option_set = true;
         } else if (flag == "--synthetic-unique-ports") {
             options.synthetic.unique_ports = positive_integer(value(), flag, 65535);
+            options.synthetic_option_set = true;
+        } else if (flag == "--synthetic-start-now") {
+            options.synthetic.start_now = true;
             options.synthetic_option_set = true;
         } else if (flag == "--portscan-window" || flag == "--portscan-window-seconds") {
             options.detector.window_seconds = positive_seconds(value(), flag);
@@ -557,7 +561,8 @@ void startup(const Options& options, const std::vector<std::string>& names) {
                   << " filter=" << (options.live.bpf_filter.empty() ? "disabled" : "enabled");
     if (options.mode == Mode::synthetic)
         std::cout << " synthetic_packets=" << options.synthetic.packet_count
-                  << " synthetic_unique_ports=" << options.synthetic.unique_ports;
+                  << " synthetic_unique_ports=" << options.synthetic.unique_ports
+                  << " synthetic_clock=" << (options.synthetic.start_now ? "capture_start" : "fixed");
     std::cout << '\n' << std::flush;
 }
 

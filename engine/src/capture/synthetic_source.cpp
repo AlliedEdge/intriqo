@@ -76,7 +76,7 @@ CaptureStatistics SyntheticCaptureSource::statistics() const noexcept { return s
 void SyntheticCaptureSource::start() {
     const auto callback = state_->begin();
     if (!callback) return;
-    auto timestamp = TimePoint{std::chrono::seconds(1'700'000'000)};
+    auto timestamp = config_.start_now ? Clock::now() : TimePoint{std::chrono::seconds(1'700'000'000)};
     state_->set_statistics_available(true);
     state_->ready();
     for (std::size_t i = 0; i < config_.packet_count && !state_->stopped.load(); ++i) {

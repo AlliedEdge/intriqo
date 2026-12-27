@@ -92,6 +92,7 @@ private:
 struct SyntheticCaptureConfig {
     std::size_t packet_count{10};
     std::size_t unique_ports{10}; ///< Distinct destination ports, in [1, 65535]
+    bool start_now{false}; ///< Use the capture-start clock for time-sensitive demonstrations.
 };
 
 /// Finite, deterministic Ethernet/IPv4/TCP SYN input for processing and benchmarks.
