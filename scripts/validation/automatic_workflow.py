@@ -38,14 +38,15 @@ def main():
     parser.add_argument("--restart", action="store_true")
     parser.add_argument("--production", action="store_true")
     parser.add_argument("--demo-model-root", type=Path, help="local frozen research tree")
+    parser.add_argument("--sandbox-execution", action="store_true", help="exercise a redacted sandbox report")
     parser.add_argument("--dashboard-port", type=int)
     parser.add_argument("--playwright-module", type=Path, help="existing local playwright-core package")
     parser.add_argument("--chrome", type=Path, default=Path("/usr/bin/google-chrome"))
     args = parser.parse_args()
     if bool(args.dashboard_port) != bool(args.playwright_module):
         parser.error("--dashboard-port and --playwright-module are required together")
-    if args.dashboard_port and not args.demo_model_root:
-        parser.error("the dashboard acceptance check requires --demo-model-root")
+    if args.dashboard_port and not (args.demo_model_root or args.sandbox_execution):
+        parser.error("--dashboard-port requires --demo-model-root or --sandbox-execution")
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
     suffix = uuid.uuid4().hex[:12]
@@ -81,6 +82,7 @@ def main():
         EVENT_INGESTION_ACTORS='["acceptance-engine"]',
         TRUSTED_EVENT_INGESTION_ACTORS='["acceptance-engine"]',
         POLICY_EVALUATE_ON_SUBMISSION="true",
+        SANDBOX_EXECUTION_ENABLED=str(args.sandbox_execution).lower(),
     )
     if args.demo_model_root:
         base["EVENT_INGESTION_ACTORS"] = '["acceptance-engine","acceptance-shadow"]'
@@ -196,7 +198,7 @@ def main():
                         is_active=True,
                     )
                 )
-                if args.demo_model_root:
+                if args.demo_model_root or args.sandbox_execution:
                     db.add(User(
                         id=reviewer_id, username="acceptance-reviewer",
                         email="reviewer@example.invalid", hashed_password="disabled-test-login",
@@ -304,6 +306,7 @@ def main():
                 "--synthetic",
                 "--synthetic-packets",
                 "20",
+                *(["--synthetic-start-now"] if args.sandbox_execution else []),
                 "--sink",
                 "http",
                 "--control-plane-url",
@@ -384,13 +387,17 @@ def main():
             {"decision_id": d["decision_id"], "result": d["result"]["decision"]}
             for d in decisions
         ]
-        if args.demo_model_root:
+        if args.demo_model_root or args.sandbox_execution:
             from fyp_checks import check_demo
 
+            shadow_token = None
+            if args.demo_model_root:
+                shadow_token = create_access_token(
+                    "acceptance-shadow", "AGENT", {"user_id": service_ids["acceptance-shadow"]}
+                )
             result["demo"] = check_demo(
                 args, out, base, url, client, run, launch, stop,
-                create_access_token("acceptance-shadow", "AGENT",
-                                    {"user_id": service_ids["acceptance-shadow"]}),
+                shadow_token,
                 create_access_token("acceptance-reviewer", "ADMIN", {"user_id": reviewer_id}),
                 final["finding_id"],
             )
@@ -407,6 +414,9 @@ def main():
             get("/findings")["total"] == 4
             and get("/agent-tasks")["total"] == count == 4
         )
+        if args.sandbox_execution:
+            execution_id = result["demo"]["sandbox"]["execution_id"]
+            assert get(f"/sandbox/executions/{execution_id}")["status"] == "SUCCEEDED"
         if args.production:
             unknown = create_access_token(
                 "unknown", "AGENT", {"user_id": str(uuid.uuid4())}
@@ -475,14 +485,14 @@ def main():
                 host="127.0.0.1", port=port, user=args.postgres_user, dbname=database
             ) as conn:
                 with conn.cursor() as c:
-                    c.execute("UPDATE alembic_version SET version_num='0010'")
+                    c.execute("UPDATE alembic_version SET version_num='0011'")
             time.sleep(2.2)
             assert client.get("/ready").status_code == 503
             with psycopg2.connect(
                 host="127.0.0.1", port=port, user=args.postgres_user, dbname=database
             ) as conn:
                 with conn.cursor() as c:
-                    c.execute("UPDATE alembic_version SET version_num='0011'")
+                    c.execute("UPDATE alembic_version SET version_num='0012'")
             time.sleep(2.2)
             assert client.get("/ready").status_code == 200
             result["production_security"]["incorrect_migration_not_ready"] = True
@@ -508,7 +518,7 @@ def main():
             restricted_runtime_role=role,
             manual_specialist_task_calls=0,
             llm="disabled",
-            security_execution="NO_EXECUTOR",
+            security_execution="SANDBOX_REDACTED_REPORT" if args.sandbox_execution else "DISABLED",
             final_restart_preserves_history=True,
         )
     finally:
