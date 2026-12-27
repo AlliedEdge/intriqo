@@ -12,7 +12,8 @@ from typing import Any
 from .dataset_qualification import _packets, _timestamp_text
 
 
-def classify(data: bytes, captured: int, original: int, link: int) -> tuple[str, dict[str, Any]]:
+def classify(data: bytes, captured: int, original: int, link: int, *,
+             details: bool = True) -> tuple[str, dict[str, Any]]:
     """Classify one PCAP record without changing its bytes or timestamp."""
     if original > captured:
         return "truncated", {}
@@ -46,13 +47,15 @@ def classify(data: bytes, captured: int, original: int, link: int) -> tuple[str,
         return "malformed:ip_ihl", {}
     proto = data[ip + 9]
     flags = int.from_bytes(data[ip + 6:ip + 8], "big")
-    info = {"src_ip": ".".join(map(str, data[ip + 12:ip + 16])),
-        "dst_ip": ".".join(map(str, data[ip + 16:ip + 20])),
-        "protocol_number": proto, "ip_identification": int.from_bytes(data[ip + 4:ip + 6], "big"),
-        "fragment_offset_units": flags & 0x1fff, "more_fragments": bool(flags & 0x2000)}
+    info = {}
+    if details:
+        info = {"src_ip": ".".join(map(str, data[ip + 12:ip + 16])),
+            "dst_ip": ".".join(map(str, data[ip + 16:ip + 20])),
+            "protocol_number": proto, "ip_identification": int.from_bytes(data[ip + 4:ip + 6], "big"),
+            "fragment_offset_units": flags & 0x1fff, "more_fragments": bool(flags & 0x2000)}
     total = int.from_bytes(data[ip + 2:ip + 4], "big")
     if total < ihl or len(data) < ip + total:
-        return "malformed:ip_total_length", info
+        return ("malformed:ip_total_length", info) if details else classify(data, captured, original, link)
     l4 = ip + ihl
     payload = total - ihl
     if proto == 6:
@@ -62,8 +65,9 @@ def classify(data: bytes, captured: int, original: int, link: int) -> tuple[str,
             header_length = (data[l4 + 12] >> 4) * 4
             parser = ("malformed:tcp_header_length" if header_length < 20 or header_length > payload
                       else "valid")
-            info["src_port"] = int.from_bytes(data[l4:l4 + 2], "big")
-            info["dst_port"] = int.from_bytes(data[l4 + 2:l4 + 4], "big")
+            if details:
+                info["src_port"] = int.from_bytes(data[l4:l4 + 2], "big")
+                info["dst_port"] = int.from_bytes(data[l4 + 2:l4 + 4], "big")
     elif proto == 17:
         if payload < 8:
             parser = "malformed:udp_short"
@@ -71,12 +75,15 @@ def classify(data: bytes, captured: int, original: int, link: int) -> tuple[str,
             udp_length = int.from_bytes(data[l4 + 4:l4 + 6], "big")
             parser = ("malformed:udp_length" if udp_length < 8 or udp_length > payload
                       else "valid")
-            info["src_port"] = int.from_bytes(data[l4:l4 + 2], "big")
-            info["dst_port"] = int.from_bytes(data[l4 + 2:l4 + 4], "big")
+            if details:
+                info["src_port"] = int.from_bytes(data[l4:l4 + 2], "big")
+                info["dst_port"] = int.from_bytes(data[l4 + 2:l4 + 4], "big")
     elif proto == 1:
         parser = "malformed:icmp_short" if payload < 4 else "valid"
     else:
         parser = "valid"
+    if not details and (parser != "valid" or flags & 0x3fff):
+        return classify(data, captured, original, link)
     if flags & 0x3fff:
         info["parser_would_accept_fragment"] = parser == "valid"
         info["parser_result_without_fragment_screen"] = parser

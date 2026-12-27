@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, deque
+from fractions import Fraction
 import hashlib
 import json
 import os
@@ -70,7 +71,45 @@ def _preflight_full_parent_sources(paths: list[Path]) -> None:
         prior_start = first
 
 
-def prepare_filtered_capture(*, paths: list[Path], workspace: Path) -> dict[str, Any]:
+def _packets_ns(path: Path):
+    """Use integer clocks for classic PCAP, with the same structural checks."""
+    scales = {b"\xd4\xc3\xb2\xa1": ("<", 1000), b"\xa1\xb2\xc3\xd4": (">", 1000),
+              b"\x4d\x3c\xb2\xa1": ("<", 1), b"\xa1\xb2\x3c\x4d": (">", 1)}
+    with path.open("rb", buffering=4 * 1024 * 1024) as stream:
+        fmt = scales.get(stream.read(4))
+        if fmt is not None:
+            endian, scale = fmt
+            header = stream.read(20)
+            if len(header) != 20:
+                raise ValueError("truncated classic PCAP header")
+            major, minor, _, _, snaplen, link = struct.unpack(endian + "HHIIII", header)
+            if (major, minor) != (2, 4) or not snaplen:
+                raise ValueError("unsupported classic PCAP header")
+            unpack = struct.Struct(endian + "IIII").unpack
+            cap = min(snaplen, 16 * 1024 * 1024)
+            ticks = 1_000_000_000 // scale
+            while packet_header := stream.read(16):
+                if len(packet_header) != 16:
+                    raise ValueError("truncated classic PCAP record header")
+                seconds, fraction, captured, original = unpack(packet_header)
+                if fraction >= ticks or captured > original or captured > cap:
+                    raise ValueError("invalid classic PCAP timestamp or lengths")
+                data = stream.read(captured)
+                if len(data) != captured:
+                    raise ValueError("truncated classic PCAP record body")
+                yield seconds * 1_000_000_000 + fraction * scale, captured, original, link, data
+            return
+    for ts, captured, original, link, data, _, _ in _packets(path):
+        if ts is None or (ts * 1_000_000_000).denominator != 1:
+            raise ValueError("missing or non-nanosecond-exact packet timestamp")
+        if len(data) != captured or original < captured:
+            raise ValueError("invalid packet lengths")
+        yield int(ts * 1_000_000_000), captured, original, link, data
+
+
+def prepare_filtered_capture(*, paths: list[Path], workspace: Path,
+                             disjoint_source_ranges: dict[str, tuple[int, int]] | None = None,
+                             expected_hashes: dict[str, str] | None = None) -> dict[str, Any]:
     """Create a temporary nanosecond PCAP, omitting only logged invalid traffic."""
     if workspace.exists():
         raise FileExistsError(workspace)
@@ -96,16 +135,21 @@ def prepare_filtered_capture(*, paths: list[Path], workspace: Path) -> dict[str,
             if expected is None or path.stat().st_size != expected["size"]:
                 raise ValueError(f"recovery size mismatch: {relative}")
             source_sha = stream_digest(path, "sha256")
+            if expected_hashes is not None and source_sha != expected_hashes[relative]:
+                raise ValueError(f"source hash changed after qualification: {relative}")
             counts: Counter[str] = Counter()
             first_ts = None
             last_ts = None
             links = set()
             source_index = 0
-            for ts, captured, original, link, data, resolution, _ in _packets(path):
+            for timestamp_ns, captured, original, link, data in _packets_ns(path):
                 source_index += 1
                 source_packets += 1
-                if ts is None or (ts * 1_000_000_000).denominator != 1:
-                    raise ValueError(f"missing/non-nanosecond-exact timestamp: {relative}:{source_index}")
+                ts = timestamp_ns
+                if disjoint_source_ranges is not None:
+                    lower, upper = disjoint_source_ranges[relative]
+                    if not lower <= ts <= upper:
+                        raise ValueError(f"packet outside qualified time range: {relative}:{source_index}")
                 if link != 113:
                     raise ValueError(f"incompatible datalink {link}: {relative}:{source_index}")
                 links.add(link)
@@ -117,31 +161,31 @@ def prepare_filtered_capture(*, paths: list[Path], workspace: Path) -> dict[str,
                 if previous_ts is not None and ts < previous_ts:
                     counts["timestamp_reversal"] += 1
                 previous_ts = ts
-                category, info = classify(data, captured, original, link)
+                category, info = classify(data, captured, original, link, details=False)
                 counts[category] += 1
                 all_counts[category] += 1
-                timestamp_ns = int(ts * 1_000_000_000)
-                packet_id = hashlib.blake2b(struct.pack("<QII", timestamp_ns, captured, original) + data,
+                if disjoint_source_ranges is None:
+                    packet_id = hashlib.blake2b(struct.pack("<QII", timestamp_ns, captured, original) + data,
                                             digest_size=16).digest()
-                prior = seen.get(packet_id)
-                if prior is not None:
-                    counts["duplicate_packet_candidate"] += 1
-                    all_counts["duplicate_packet_candidate"] += 1
-                    if prior[0] != chunk_number:
-                        counts["cross_chunk_duplicate_candidate"] += 1
-                        all_counts["cross_chunk_duplicate_candidate"] += 1
-                    if len(duplicate_samples) < 30:
-                        duplicate_samples.append({"chunk": chunk_number, "packet_index": source_index,
-                            "prior_chunk": prior[0], "packet_hash_blake2b16": packet_id.hex()})
-                recent.append((packet_id, source_packets))
-                seen[packet_id] = (chunk_number, source_packets)
-                if len(recent) > 100_000:
-                    old_id, old_ordinal = recent.popleft()
-                    if seen.get(old_id, (None, None))[1] == old_ordinal:
-                        seen.pop(old_id, None)
+                    prior = seen.get(packet_id)
+                    if prior is not None:
+                        counts["duplicate_packet_candidate"] += 1
+                        all_counts["duplicate_packet_candidate"] += 1
+                        if prior[0] != chunk_number:
+                            counts["cross_chunk_duplicate_candidate"] += 1
+                            all_counts["cross_chunk_duplicate_candidate"] += 1
+                        if len(duplicate_samples) < 30:
+                            duplicate_samples.append({"chunk": chunk_number, "packet_index": source_index,
+                                "prior_chunk": prior[0], "packet_hash_blake2b16": packet_id.hex()})
+                    recent.append((packet_id, source_packets))
+                    seen[packet_id] = (chunk_number, source_packets)
+                    if len(recent) > 100_000:
+                        old_id, old_ordinal = recent.popleft()
+                        if seen.get(old_id, (None, None))[1] == old_ordinal:
+                            seen.pop(old_id, None)
                 if category not in ("valid", "unsupported"):
                     _jsonl(exclusions, {"chunk": chunk_number, "packet_index": source_index,
-                        "source_path": str(path), "timestamp_epoch": _timestamp_text(ts),
+                        "source_path": str(path), "timestamp_epoch": _timestamp_text(Fraction(ts, 10**9)),
                         "category": category, "raw_packet_sha256": hashlib.sha256(data).hexdigest(),
                         "packet_info": info})
                     continue
@@ -154,8 +198,8 @@ def prepare_filtered_capture(*, paths: list[Path], workspace: Path) -> dict[str,
             chunks.append({"number": chunk_number, "path": str(path),
                 "bytes": path.stat().st_size, "source_sha256": source_sha,
                 "packet_count": source_index, "counts": dict(counts),
-                "first_timestamp_epoch": _timestamp_text(first_ts),
-                "last_timestamp_epoch": _timestamp_text(last_ts),
+                "first_timestamp_epoch": _timestamp_text(Fraction(first_ts, 10**9)),
+                "last_timestamp_epoch": _timestamp_text(Fraction(last_ts, 10**9)),
                 "datalinks": sorted(links)})
             write_json(workspace / "preparation_progress.json", {"chunks_complete": chunks,
                 "source_packets": source_packets, "output_packets": emitted})
@@ -170,6 +214,8 @@ def prepare_filtered_capture(*, paths: list[Path], workspace: Path) -> dict[str,
         "output_timestamp_precision": "nanosecond (all source timestamps exactly represented)",
         "output_datalink": 113, "admitted_packet_payload_bytes_modified": False,
         "admitted_packet_times_or_order_modified": False,
+        "duplicate_audit": ("strictly disjoint verified source timestamp ranges"
+                            if disjoint_source_ranges is not None else "100000-record signature window"),
         "wall_seconds": time.perf_counter() - started,
         "peak_process_rss_kib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
     if emitted + sum(all_counts[k] for k in all_counts

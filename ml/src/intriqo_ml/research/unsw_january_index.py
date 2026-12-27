@@ -59,11 +59,24 @@ def _flush(connection: sqlite3.Connection, batch: list[tuple]) -> None:
         batch.clear()
 
 
-def build_index(root: Path, output: Path) -> dict:
+def build_index(root: Path, output: Path, *, capture_interval: tuple[int, int] | None = None) -> dict:
+    """Build the original January index, or index all CSVs for a qualified capture."""
+    february = capture_interval is not None
+    if february and capture_interval[0] > capture_interval[1]:
+        raise ValueError("reversed capture interval")
+    prefix = "february" if february else "january"
+    filenames = tuple(f"UNSW-NB15_{n}.csv" for n in range(1, 5 if february else 3))
+
+    def in_scope(start, end):
+        if capture_interval is None:
+            return JAN_START <= start < JAN_END
+        first, last = capture_interval
+        return start * NS <= last + NS and end * NS >= first - NS
+
     if output.exists():
         raise FileExistsError(output)
     output.mkdir(parents=True)
-    db = output / "january_annotations.sqlite"
+    db = output / f"{prefix}_annotations.sqlite"
     connection = sqlite3.connect(db)
     connection.execute("PRAGMA cache_size=-65536")
     connection.execute("PRAGMA temp_store=FILE")
@@ -76,7 +89,7 @@ def build_index(root: Path, output: Path) -> dict:
     batch = []
     try:
         csv_root = root / "CSV Files"
-        for name in ("UNSW-NB15_1.csv", "UNSW-NB15_2.csv"):
+        for name in filenames:
             path = csv_root / name
             sources.append({"path": str(path), "bytes": path.stat().st_size,
                 "sha256": stream_digest(path, "sha256")})
@@ -85,26 +98,28 @@ def build_index(root: Path, output: Path) -> dict:
                     if len(row) < 30:
                         raise ValueError("source row lacks date fields")
                     start, end = int(row[28]), int(row[29])
-                    if not JAN_START <= start < JAN_END:
-                        counts["non_january_source_rows_filtered_date_first"] += 1
+                    if not in_scope(start, end):
+                        counts[f"non_{prefix}_source_rows_filtered_date_first"] += 1
                         continue
-                    counts["january_source_rows"] += 1
+                    counts[f"{prefix}_source_rows"] += 1
                     if len(row) != 49 or end < start:
-                        counts["january_source_invalid_shape_or_time"] += 1
+                        counts[f"{prefix}_source_invalid_shape_or_time"] += 1
                         continue
                     sport, dport = _port(row[1]), _port(row[3])
                     if sport is None or dport is None:
-                        counts["january_source_invalid_port"] += 1
+                        counts[f"{prefix}_source_invalid_port"] += 1
                         continue
                     label, family = row[48], row[47].strip()
                     if label not in ("0", "1") or (label == "0" and family) or (label == "1" and not family):
-                        counts["january_source_invalid_label_family"] += 1
+                        counts[f"{prefix}_source_invalid_label_family"] += 1
                         continue
                     key = tuple_key(row[0], sport, row[2], dport, row[4])
                     batch.append((f"{name}:{line}", "source", _key_text(key), start * NS,
                         end * NS, int(label), family or None, row[0].strip(), sport,
                         row[2].strip(), dport, row[4].strip().upper()))
                     counts[f"indexed_source_label_{label}"] += 1
+                    if february:
+                        counts[f"source_input:{name}:{label}:{family or 'benign'}"] += 1
                     if len(batch) >= 10_000:
                         _flush(connection, batch)
             _flush(connection, batch)
@@ -120,22 +135,24 @@ def build_index(root: Path, output: Path) -> dict:
                 if len(row) < 2:
                     raise ValueError("GT row lacks date fields")
                 start, end = int(row[0]), int(row[1])
-                if not JAN_START <= start < JAN_END:
-                    counts["non_january_gt_rows_filtered_date_first"] += 1
+                if not in_scope(start, end):
+                    counts[f"non_{prefix}_gt_rows_filtered_date_first"] += 1
                     continue
-                counts["january_gt_rows"] += 1
+                counts[f"{prefix}_gt_rows"] += 1
                 if len(row) < 9 or end < start:
-                    counts["january_gt_invalid_shape_or_time"] += 1
+                    counts[f"{prefix}_gt_invalid_shape_or_time"] += 1
                     continue
                 sport, dport = _port(row[6]), _port(row[8])
                 if sport is None or dport is None:
-                    counts["january_gt_invalid_port"] += 1
+                    counts[f"{prefix}_gt_invalid_port"] += 1
                     continue
                 key = tuple_key(row[5], sport, row[7], dport, row[4])
                 batch.append((f"NUSW-NB15_GT.csv:{line}", "gt", _key_text(key),
                     start * NS, end * NS, 1, row[2].strip(), row[5].strip(), sport,
                     row[7].strip(), dport, row[4].strip().upper()))
                 counts["indexed_gt"] += 1
+                if february:
+                    counts[f"gt_family:{row[2].strip()}"] += 1
                 if len(batch) >= 10_000:
                     _flush(connection, batch)
         _flush(connection, batch)
@@ -155,6 +172,13 @@ def build_index(root: Path, output: Path) -> dict:
         "february_observation_fields_interpreted": False,
         "mixed_date_file_stream_access": True,
         "mixed_date_filter_rule": "Only start/end timestamps parsed before any other field; non-January rows skipped without logging labels or features"}
+    if february:
+        result.update(status="FEBRUARY_INTERVAL_FILTERED_ANNOTATION_INDEX",
+                      capture_interval_ns=capture_interval,
+                      february_observation_fields_interpreted=True,
+                      mixed_date_filter_rule="Exact interval intersection with frozen one-second allowance")
+        result.pop("date_start_inclusive")
+        result.pop("date_end_exclusive")
     (output / "index_report.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     return result
 

@@ -55,9 +55,9 @@ class ReceiptCollector:
         if not self.ready.wait(5):
             raise RuntimeError("receipt collector did not start")
 
-    def finish(self) -> None:
+    def finish(self, timeout: float = 10) -> None:
         self.done.set()
-        self.thread.join(10)
+        self.thread.join(timeout)
         if self.thread.is_alive():
             raise RuntimeError("receipt collector did not stop")
         if self.error:
@@ -209,7 +209,7 @@ def replay_capture(*, capture: dict[str, Any], pcap: Path, engine: Path,
                    output_dir: Path, run_id: str, timeout: int = 300,
                    feature_queue_capacity: int = 4096,
                    max_receipt_identities: int = 100_000,
-                   schema: str = "v2") -> dict[str, Any]:
+                   schema: str = "v2", receipt_drain_timeout: float = 10) -> dict[str, Any]:
     if output_dir.exists():
         raise FileExistsError(output_dir)
     output_dir.mkdir(parents=True)
@@ -236,7 +236,7 @@ def replay_capture(*, capture: dict[str, Any], pcap: Path, engine: Path,
             process.terminate()
             exit_code = process.wait(timeout=10)
             LOG.error("engine timeout for %s", capture["capture_id"])
-    collector.finish()
+    collector.finish(receipt_drain_timeout)
     receipt_parity = _audit_receipts(stream, receipts)
     counters = _shutdown_counters(stdout.read_text(encoding="utf-8"))
     required_zero = ("feature_setup_failures", "feature_generation_failures",
@@ -260,6 +260,7 @@ def replay_capture(*, capture: dict[str, Any], pcap: Path, engine: Path,
         "iat_policy": "capture_order_nondecreasing_population.v1" if schema == "v2" else None,
         "feature_schema": f"flow_features.{schema}",
         "configuration": {"idle_timeout_seconds": 60, "max_active_flows": 100000,
+                          "receipt_drain_timeout_seconds": receipt_drain_timeout,
                           "feature_queue_capacity": feature_queue_capacity,
                           "max_receipt_identities": max_receipt_identities,
                           "event_sink": "local_file"}}

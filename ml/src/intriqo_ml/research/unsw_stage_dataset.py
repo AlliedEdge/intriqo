@@ -9,6 +9,7 @@ import hashlib
 from itertools import zip_longest
 import json
 from pathlib import Path
+import resource
 import time
 
 import pyarrow as pa
@@ -54,14 +55,16 @@ def _near_exclusion(times: list[float], first_s: float, last_s: float) -> bool:
     return index < len(times) and times[index] <= last_s + 60
 
 
-def build(stage_root: Path, index_root: Path, output: Path) -> dict:
+def build(stage_root: Path, index_root: Path, output: Path, *, february: bool = False) -> dict:
     """Every replay record is joined with its receipt and written in bounded batches."""
     if output.exists() or output.with_name(output.name + ".partial").exists():
         raise FileExistsError(output)
     stage = read_json(stage_root / "stage_report.json")
     source_chunks = stage["source_chunks"]
-    summarize_label_outcomes = source_chunks <= 5
-    if stage["status"] != "COMPLETE_CONTINUOUS_JANUARY_PARENT_STAGE":
+    summarize_label_outcomes = february or source_chunks <= 5
+    stage_status = ("COMPLETE_CONTINUOUS_FEBRUARY_PARENT_STAGE" if february
+                    else "COMPLETE_CONTINUOUS_JANUARY_PARENT_STAGE")
+    if stage["status"] != stage_status:
         raise ValueError("unqualified stage")
     for schema in ("v1", "v2"):
         report = stage["replays"][schema]
@@ -97,13 +100,19 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
     }
     sinks = {name: _ParquetSink(partial / name, schema) for name, schema in names.items()}
     index_report = read_json(index_root / "index_report.json")
-    if index_report["status"] != "JANUARY_DATE_FILTERED_ANNOTATION_INDEX":
+    expected_index = ("FEBRUARY_INTERVAL_FILTERED_ANNOTATION_INDEX" if february
+                      else "JANUARY_DATE_FILTERED_ANNOTATION_INDEX")
+    if index_report["status"] != expected_index:
         raise ValueError("index not date filtered")
-    index = JanuaryIndex(index_root / "january_annotations.sqlite")
+    db_path = index_root / ("february_annotations.sqlite" if february else "january_annotations.sqlite")
+    if february and stream_digest(db_path, "sha256") != index_report["db_sha256"]:
+        raise ValueError("February annotation index fingerprint changed")
+    index = JanuaryIndex(db_path)
     quarantine, global_quarantine = _quarantine(stage_root / "packet_exclusions.jsonl")
     first_capture = float(stage["preparation"]["chunks"][0]["first_timestamp_epoch"])
     last_capture = float(stage["preparation"]["chunks"][-1]["last_timestamp_epoch"])
     statuses = Counter(); eligible = Counter(); families = Counter(); exclusions = Counter()
+    excluded_support = Counter()
     samples = defaultdict(list)
     seen = set()
     count = 0
@@ -152,6 +161,8 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
                 why = []
                 if a["binary_target"] is None:
                     why.append(a["status"])
+                elif february and a["status"] != "EXACT":
+                    why.append("CONTEXT_REQUIRES_EXACT_ALIGNMENT")
                 first_s, last_s = a["first_ns"] / 1e9, a["last_ns"] / 1e9
                 if first_s < first_capture + 60 or last_s > last_capture - 60:
                     why.append("STAGE_EDGE_CENSORING")
@@ -169,14 +180,18 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
                     if a["attack_family"]: families[a["attack_family"]] += 1
                 elif not allowed and summarize_label_outcomes:
                     exclusions.update(why)
+                    if february:
+                        label = a["binary_target"] if a["binary_target"] is not None else "unassigned"
+                        for reason in why:
+                            excluded_support[f"{reason}:{label}:{a['attack_family'] or 'no_family'}"] += 1
                 sinks["labels.parquet"].add({"observation_id": oid,
                     "binary_target": a["binary_target"] if allowed else None,
                     "attack_family": a["attack_family"] if allowed else None,
                     "alignment_status": a["status"], "eligible": allowed,
-                    "partition": "training_candidate" if allowed else None})
+                    "partition": ("february_evaluation" if february else "training_candidate") if allowed else None})
                 net = m.network
                 sinks["provenance.parquet"].add({"observation_id": oid,
-                    "parent": "unsw-20150122", "flow_id": m.flow_id,
+                    "parent": stage["parent"] if february else "unsw-20150122", "flow_id": m.flow_id,
                     "engine_instance_id": m.engine_instance_id,
                     "engine_sha256": stage["replays"]["v1"]["engine_sha256"],
                     "feature_schema": "flow_features.v1",
@@ -229,14 +244,25 @@ def build(stage_root: Path, index_root: Path, output: Path) -> dict:
             "bytes": (partial / name).stat().st_size,
             "sha256": stream_digest(partial / name, "sha256")}
             for name in names}}
+    if february:
+        report.update(status="FEBRUARY_NATIVE_TABLES_VERIFIED",
+                      partition_counts={"february_evaluation": sum(eligible.values())},
+                      full_partition_gate="PENDING_HELD_OUT_INDEPENDENCE_AND_SEQUENCE_AUDIT",
+                      excluded_support_by_reason_class_family=dict(excluded_support),
+                      peak_process_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
     write_json(partial / "dataset_report.json", report)
-    write_json(partial / "partition_manifest.json", {"source":
+    partition_manifest = {"source":
         "research/manifests/phase_04b_january_plan.json",
         "processed_chunks": list(range(1, source_chunks + 1)),
         "status": "TRAINING_CANDIDATE_ONLY",
         "model_selection_rows": 0, "development_diagnostic_rows": 0,
         "reason": ("Stage C blocked before continuous extraction" if source_chunks == 5
-                   else "Phase 4C prefix awaits chronological group isolation")})
+                   else "Phase 4C prefix awaits chronological group isolation")}
+    if february:
+        partition_manifest = {"source": "research/NATIVE_HELDOUT_EVALUATION_PROTOCOL.md",
+                              "processed_chunks": list(range(1, source_chunks + 1)),
+                              "status": "FEBRUARY_HELD_OUT_AUDIT_PENDING"}
+    write_json(partial / "partition_manifest.json", partition_manifest)
     partial.replace(output)
     return report
 
@@ -246,8 +272,9 @@ def main() -> None:
     parser.add_argument("--stage-root", type=Path, required=True)
     parser.add_argument("--index-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--february", action="store_true")
     args = parser.parse_args()
-    result = build(args.stage_root, args.index_root, args.output)
+    result = build(args.stage_root, args.index_root, args.output, february=args.february)
     print(json.dumps({k: result[k] for k in ("native_observations",
         "alignment_status_counts", "eligible_binary_counts", "partition_counts")}, sort_keys=True))
 
