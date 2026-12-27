@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Isolated Phase 8.1 acceptance: real C++/HTTP/PG/four worker processes.
+"""Isolated acceptance with real C++, HTTP, PostgreSQL and four workers.
 
 Requires an explicitly disposable loopback PostgreSQL cluster with a test owner.
 Creates a unique database/login, migrates only that database, and removes both
-on exit. Never invokes specialist task creation or any enforcement API.
-Run using the Control Plane virtualenv. No model/provider is enabled.
+on exit. The optional FYP check adds the supervised research model and browser.
+Run using the Control Plane virtualenv. LLM reasoning and enforcement stay off.
 """
 
 from __future__ import annotations
@@ -37,7 +37,15 @@ def main():
     parser.add_argument("--output-dir", required=True, type=Path)
     parser.add_argument("--restart", action="store_true")
     parser.add_argument("--production", action="store_true")
+    parser.add_argument("--demo-model-root", type=Path, help="local frozen research tree")
+    parser.add_argument("--dashboard-port", type=int)
+    parser.add_argument("--playwright-module", type=Path, help="existing local playwright-core package")
+    parser.add_argument("--chrome", type=Path, default=Path("/usr/bin/google-chrome"))
     args = parser.parse_args()
+    if bool(args.dashboard_port) != bool(args.playwright_module):
+        parser.error("--dashboard-port and --playwright-module are required together")
+    if args.dashboard_port and not args.demo_model_root:
+        parser.error("the dashboard acceptance check requires --demo-model-root")
     out = args.output_dir.resolve()
     out.mkdir(parents=True, exist_ok=False)
     suffix = uuid.uuid4().hex[:12]
@@ -74,6 +82,11 @@ def main():
         TRUSTED_EVENT_INGESTION_ACTORS='["acceptance-engine"]',
         POLICY_EVALUATE_ON_SUBMISSION="true",
     )
+    if args.demo_model_root:
+        base["EVENT_INGESTION_ACTORS"] = '["acceptance-engine","acceptance-shadow"]'
+        base["ML_CLASSIFICATION_ACTORS"] = '["acceptance-shadow"]'
+    else:
+        base["ML_CLASSIFICATION_ACTORS"] = "[]"
     os.environ.update(base)
     sys.path.insert(0, str(ROOT / "control-plane/src"))
     from intriqo.auth.tokens import create_access_token
@@ -165,8 +178,10 @@ def main():
                 )
                 created_role = True
         adminid = str(uuid.uuid4())
+        reviewer_id = str(uuid.uuid4())
+        ingesters = json.loads(base["EVENT_INGESTION_ACTORS"])
         service_ids = {
-            subject: str(uuid.uuid4()) for subject in subjects + ["acceptance-engine"]
+            subject: str(uuid.uuid4()) for subject in subjects + ingesters
         }
 
         async def seed():
@@ -181,6 +196,12 @@ def main():
                         is_active=True,
                     )
                 )
+                if args.demo_model_root:
+                    db.add(User(
+                        id=reviewer_id, username="acceptance-reviewer",
+                        email="reviewer@example.invalid", hashed_password="disabled-test-login",
+                        role="ADMIN", is_active=True,
+                    ))
                 for subject, identity_id in service_ids.items():
                     db.add(
                         User(
@@ -363,6 +384,16 @@ def main():
             {"decision_id": d["decision_id"], "result": d["result"]["decision"]}
             for d in decisions
         ]
+        if args.demo_model_root:
+            from fyp_checks import check_demo
+
+            result["demo"] = check_demo(
+                args, out, base, url, client, run, launch, stop,
+                create_access_token("acceptance-shadow", "AGENT",
+                                    {"user_id": service_ids["acceptance-shadow"]}),
+                create_access_token("acceptance-reviewer", "ADMIN", {"user_id": reviewer_id}),
+                final["finding_id"],
+            )
         result["audit_count"] = get("/audit")["total"]
         result["workflow_audit"] = get("/audit?resource_id=" + workflow["workflow_id"])[
             "items"
