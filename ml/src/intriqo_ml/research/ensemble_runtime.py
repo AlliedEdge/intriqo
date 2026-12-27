@@ -11,15 +11,28 @@ from .unsw_native_fit_v3 import load_model, scores
 
 
 class Constituents:
-    def __init__(self, root, artifacts, device):
+    def __init__(self, root, artifacts, device, *, primary=None):
         self.root = Path(root)
         self.device = device
         from .native_ensemble import verify
 
-        for f, h in artifacts.items():
-            verify(self.root / f, h)
-        self.rf = load_model("rf_cpu", self.root / "phase_04d/rf_cpu/model.joblib")
-        self.xgb = load_model("xgb_cuda", self.root / "phase_04d/xgb_cuda/model.ubj")
+        if primary is None:
+            for f, h in artifacts.items():
+                verify(self.root / f, h)
+            rf = self.root / "phase_04d/rf_cpu/model.joblib"
+            xgb = self.root / "phase_04d/xgb_cuda/model.ubj"
+            interpreter = self.root / "phase_03c/torch-cu130-env-v1/bin/python"
+            extra = []
+        else:
+            # Phase 7A uses verified snapshots and a separately trusted interpreter.
+            from ..shadow_bundle import load_bundle
+
+            directory, interpreter = primary
+            artifacts, rf, xgb = load_bundle(directory, self.root)
+            extra = [artifacts["phase_05b/lstm_l16/" + name]
+                     for name in ("final.pt", "normalisation.npz")]
+        self.rf = load_model("rf_cpu", rf)
+        self.xgb = load_model("xgb_cuda", xgb)
         self.xgb.set_params(device=device, n_jobs=4)
         if self.rf.n_features_in_ != 19 or self.xgb.n_features_in_ != 19:
             raise ValueError("incompatible feature width")
@@ -27,12 +40,13 @@ class Constituents:
             raise ValueError("unexpected class order")
         self.worker = subprocess.Popen(
             [
-                str(self.root / "phase_03c/torch-cu130-env-v1/bin/python"),
+                str(interpreter),
                 "-m",
                 "intriqo_ml.research.ensemble_lstm_worker",
                 str(self.root / "phase_05b"),
                 device,
                 artifacts["phase_05b/protocol.json"],
+                *extra,
             ],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,

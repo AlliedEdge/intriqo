@@ -1,5 +1,6 @@
 """Local LSTM inference worker for the pre-existing PyTorch environment."""
 
+import io
 import json
 import sys
 from pathlib import Path
@@ -12,16 +13,23 @@ from .native_ensemble import F1_NO_IAT
 
 
 def main():
-    root, device, protocol_hash = sys.argv[1:]
+    root, device, protocol_hash, *digests = sys.argv[1:]
     torch.set_num_threads(4)
     torch.use_deterministic_algorithms(True)
     torch.backends.cudnn.benchmark = False
     models = {}
-    for length in (1, 16):
+    for length in ((16,) if digests else (1, 16)):
         folder = Path(root) / f"lstm_l{length}"
-        checkpoint = torch.load(
-            folder / "final.pt", map_location=device, weights_only=True
-        )
+        weights = folder / "final.pt"
+        normalisation = folder / "normalisation.npz"
+        if digests:
+            from ..shadow_bundle import verified_bytes
+
+            if device != "cuda" or not torch.cuda.is_available():
+                raise RuntimeError("CUDA required")
+            weights = io.BytesIO(verified_bytes(folder, weights.name, digests[0]))
+            normalisation = io.BytesIO(verified_bytes(folder, normalisation.name, digests[1]))
+        checkpoint = torch.load(weights, map_location=device, weights_only=True)
         if (
             checkpoint["feature_order"] != list(F1_NO_IAT)
             or checkpoint["length"] != length
@@ -29,7 +37,7 @@ def main():
             or checkpoint["protocol_sha256"] != protocol_hash
         ):
             raise ValueError("incompatible LSTM checkpoint")
-        state = np.load(folder / "normalisation.npz")
+        state = np.load(normalisation)
         mean, std = state["mean"], state["std"]
         if (
             mean.shape != (19,)

@@ -335,7 +335,13 @@ class DecisionLedger:
             result.detector_name,
             result.model_sha256,
         )
-        event_id = deterministic_event_id(result)
+        return self.reserve_identity(identity, deterministic_event_id(result), result.is_anomaly)
+
+    def reserve_identity(
+        self, identity: tuple[str, str, str, str], event_id: str, is_anomaly: bool | None
+    ) -> str:
+        """Reserve an identity. Shadow reservations precede scoring and have no verdict."""
+
         self._connection.execute("BEGIN IMMEDIATE")
         try:
             existing = self._connection.execute(
@@ -352,7 +358,7 @@ class DecisionLedger:
                 return ReserveStatus.CAPACITY
             self._connection.execute(
                 "INSERT INTO ml_decisions VALUES (?, ?, ?, ?, ?, ?, datetime('now'))",
-                (*identity, event_id, int(result.is_anomaly)),
+                (*identity, event_id, int(is_anomaly) if is_anomaly is not None else -1),
             )
             self._connection.execute("COMMIT")
             return ReserveStatus.RESERVED
@@ -690,13 +696,15 @@ def _is_within(path: Path, directory: Path) -> bool:
 
 def _assert_write_locations(
     input_path: Path,
-    output_path: Path,
+    output_path: Path | None,
     ledger_path: Path,
     stats_path: Path | None,
     status_path: Path | None,
     artifact_paths: Sequence[Path],
 ) -> None:
-    write_paths = [output_path, ledger_path]
+    write_paths = [ledger_path]
+    if output_path:
+        write_paths.append(output_path)
     if stats_path is not None:
         write_paths.append(stats_path)
     if status_path is not None:
@@ -711,7 +719,9 @@ def _assert_write_locations(
     # SQLite may create these files after the initial ledger check.  Reserve
     # their names as well so they cannot alias an input, output, stats, or
     # immutable artifact path.
-    protected_paths = [input_path, output_path, ledger_path, *artifact_paths]
+    protected_paths = [input_path, ledger_path, *artifact_paths]
+    if output_path:
+        protected_paths.append(output_path)
     if stats_path is not None:
         protected_paths.append(stats_path)
     if status_path is not None:
@@ -750,7 +760,7 @@ def _write_status(path: Path | None, state: str, detector_state: str, reason: st
     payload: dict[str, str] = {"state": state, "detector_state": detector_state}
     if reason:
         payload["reason"] = reason
-    with temporary.open("w", encoding="utf-8") as stream:
+    with temporary.open("x", encoding="utf-8") as stream:
         json.dump(payload, stream, sort_keys=True, separators=(",", ":"))
         stream.write("\n")
     os.replace(temporary, path)
@@ -769,18 +779,34 @@ def _positive_float_arg(value: str) -> float:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Optional bounded ML worker for flow_features.v2 JSONL")
     parser.add_argument("input", metavar="INPUT", help="operator-managed local JSONL staging file")
-    parser.add_argument("--output", required=True, help="new anomaly JSONL output (must not exist)")
+    parser.add_argument("--output", required=False, help="new anomaly or shadow JSONL output (must not exist)")
     parser.add_argument("--ledger", required=True, help="durable SQLite decision ledger")
     parser.add_argument("--stats", help="new payload-free JSON stats file (must not exist)")
     parser.add_argument("--status-file", help="replaceable payload-free runtime status JSON file")
     parser.add_argument("--follow", action="store_true", help="wait for complete newline-terminated records")
     parser.add_argument("--queue-capacity", type=int, default=DEFAULT_QUEUE_CAPACITY)
     parser.add_argument("--shutdown-timeout", type=_positive_float_arg, default=DEFAULT_SHUTDOWN_TIMEOUT)
+    parser.add_argument("--experimental-batch", type=int, default=1, help="experimental CUDA group size (1..512)")
+    parser.add_argument("--batch-wait-ms", type=_positive_float_arg, default=5.0, help="batch collection deadline in ms (max 100)")
+    parser.add_argument("--shadow-rest", action="store_true", help="deliver advisory events via authenticated REST")
+    parser.add_argument("--shadow-ensemble", action="store_true", help="local research observations only")
+    parser.add_argument("--bundle", type=Path, help="verified Phase 5C directory")
+    parser.add_argument("--artifact-root", type=Path, help="local frozen artifact tree")
+    parser.add_argument("--torch-python", type=Path, help="trusted CUDA PyTorch interpreter")
+    parser.add_argument("--backend-timeout", type=_positive_float_arg, default=45.0)
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(list(argv) if argv is not None else None)
+    if args.shadow_rest and not args.shadow_ensemble:
+        return 2
+    if not args.output and not args.shadow_rest:
+        return 2
+    if args.shadow_ensemble:
+        from .shadow_worker import run_shadow
+
+        return run_shadow(args)
     status_path = Path(args.status_file).expanduser() if args.status_file else None
     try:
         config = MLConfig.from_env()
