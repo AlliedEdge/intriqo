@@ -396,3 +396,26 @@ def test_batch_deadline_and_tail_flush(session):
     assert results[0]["length"] == 1 and results[1]["length"] == 2
     assert results[0]["batch_size"] == 2
     assert session.stats["shutdown_pending"] == 0
+
+
+def test_diagnostic_failure_does_not_stop_rest(session):
+    from unittest.mock import Mock
+
+    from intriqo_ml.ml_transport import DeliveryStatus
+
+    session.delivery = Mock()
+    session.delivery.send.return_value = DeliveryStatus.DELIVERED
+    diagnostic = Mock()
+    diagnostic.write.side_effect = OSError("disk unavailable")
+    args = SimpleNamespace(queue_capacity=4, follow=False, shutdown_timeout=2)
+    shadow.pipeline(
+        args,
+        io.BytesIO(wire(1) + wire(2) + wire(1)),
+        diagnostic,
+        session,
+        threading.Event(),
+    )
+    assert diagnostic.write.call_count == session.stats["diagnostic_failures"] == 1
+    assert session.stats["delivery_delivered"] == session.delivery.send.call_count == 2
+    assert session.stats["delivery_skipped_duplicate"] == 1
+    assert not session.stats["unwritten"]

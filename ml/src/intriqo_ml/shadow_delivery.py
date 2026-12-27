@@ -58,7 +58,10 @@ class AdvisoryDelivery:
         state = "READY" if worker.ready else "UNAVAILABLE"
         drops = worker.stats["output_overflow"] + worker.stats["input_overflow"]
         if state == "READY" and (
-            self.last_failure or drops or counters["delivery_failed"]
+            self.last_failure
+            or drops
+            or counters["delivery_failed"]
+            or counters["diagnostic_failures"]
         ):
             state = "DEGRADED"
         if finished and state == "READY":

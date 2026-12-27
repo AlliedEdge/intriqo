@@ -276,6 +276,7 @@ def pipeline(args, source, output, shadow, stop):
 
     def write():
         publisher = getattr(shadow, "delivery", None)
+        diagnostic = output
         while not drained.is_set() or not outgoing.empty():
             try:
                 if publisher:
@@ -284,11 +285,20 @@ def pipeline(args, source, output, shadow, stop):
             except queue.Empty:
                 continue
             try:
-                if output is not None:
-                    output.write(json.dumps(result, allow_nan=False) + "\n")
-                    output.flush()
-                    writes["diagnostic_rows"] += 1
-                if publisher and result["reason"] != "duplicate":
+                if diagnostic is not None:
+                    try:
+                        diagnostic.write(json.dumps(result, allow_nan=False) + "\n")
+                        diagnostic.flush()
+                    except OSError:
+                        if publisher is None:
+                            raise
+                        writes["diagnostic_failures"] += 1
+                        diagnostic = None
+                    else:
+                        writes["diagnostic_rows"] += 1
+                if publisher and result["reason"] == "duplicate":
+                    writes["delivery_skipped_duplicate"] += 1
+                elif publisher:
                     begin = time.monotonic_ns()
                     outcome = publisher.send(result)
                     writes["delivery_" + outcome.value] += 1
@@ -454,6 +464,7 @@ def run_shadow(args):
             or stats["status_failed"]
             or stats["read_failure"]
             or stats["write_failure"]
+            or stats["diagnostic_failures"]
             or stats["shutdown_timeout"]
             or stats["shutdown"]
             or stats["input_partial"]
