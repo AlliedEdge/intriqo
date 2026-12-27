@@ -1,3 +1,4 @@
+import { ClassificationHistory, ReceiptDetails, WorkerStatus } from './ClassificationHistory'
 import { SpecialistWorkflow } from './SpecialistWorkflow'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
@@ -609,6 +610,11 @@ interface EventFilters {
 const emptyEventFilters: EventFilters = { severity: '', event_type: '', source_address: '', destination_address: '', from_time: '', to_time: '' }
 
 export function EventsPage() {
+  const [params] = useSearchParams()
+  return params.get('view') === 'shadow' ? <ClassificationHistory /> : <DetectorEvents />
+}
+
+function DetectorEvents() {
   const [draft, setDraft] = useState<EventFilters>(emptyEventFilters)
   const [filters, setFilters] = useState<EventFilters>(emptyEventFilters)
   const [page, setPage] = useState(1)
@@ -636,7 +642,7 @@ export function EventsPage() {
     setPage(1)
   }
 
-  return <div className="page-stack"><PageHeader eyebrow="DETECTION" title="Events" description="Explore SecurityEvents emitted by the C++ IDS and persisted by the control plane." actions={<Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh}>Refresh</Button>} />
+  return <div className="page-stack"><PageHeader eyebrow="DETECTION" title="Events" description="Explore SecurityEvents emitted by the C++ IDS and persisted by the control plane." actions={<><Link className="inline-link" to="/events?view=shadow">ML classifications</Link><Button variant="secondary" size="sm" icon="refresh" onClick={query.refresh}>Refresh</Button></>} />
     <Card className="filter-card"><form className="filter-form" onSubmit={applyFilters}><div className="filter-field"><label htmlFor="event-severity">Severity</label><select id="event-severity" value={draft.severity} onChange={(event) => setDraft((current) => ({ ...current, severity: event.target.value }))}><option value="">All severities</option>{['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'].map((severity) => <option value={severity} key={severity}>{severity}</option>)}</select></div><div className="filter-field"><label htmlFor="event-type">Event type</label><input id="event-type" value={draft.event_type} onChange={(event) => setDraft((current) => ({ ...current, event_type: event.target.value }))} placeholder="PORT_SCAN" /></div><div className="filter-field"><label htmlFor="event-source">Source IP</label><input id="event-source" value={draft.source_address} onChange={(event) => setDraft((current) => ({ ...current, source_address: event.target.value }))} placeholder="10.0.0.10" /></div><div className="filter-field"><label htmlFor="event-destination">Destination IP</label><input id="event-destination" value={draft.destination_address} onChange={(event) => setDraft((current) => ({ ...current, destination_address: event.target.value }))} placeholder="10.0.0.20" /></div><div className="filter-field"><label htmlFor="event-from">From</label><input id="event-from" type="datetime-local" value={draft.from_time} onChange={(event) => setDraft((current) => ({ ...current, from_time: event.target.value }))} /></div><div className="filter-field"><label htmlFor="event-to">To</label><input id="event-to" type="datetime-local" value={draft.to_time} onChange={(event) => setDraft((current) => ({ ...current, to_time: event.target.value }))} /></div><div className="filter-actions"><Button type="submit" icon="filter">Apply filters</Button><Button type="button" variant="ghost" onClick={resetFilters}>Reset</Button></div></form></Card>
      {query.loading && !query.data ? <Card className="panel"><LoadingRows columns={6} /></Card> : query.error && !query.data ? <ErrorState message={safeError(query.error)} onRetry={query.refresh} /> : query.data && query.data.items.length === 0 ? <Card className="panel"><EmptyState icon="network" title="No security events found" description="Adjust the filters or run the Intriqo IDS demo to generate a SecurityEvent." /></Card> : query.data ? <Card className="panel"><SectionHeading title="Security event explorer" description={`${query.data.total.toLocaleString()} persisted events`} /><TableFrame><table className="data-table"><thead><tr><th>Severity</th><th>Provenance</th><th>Source</th><th>Destination</th><th>Detected</th><th>Relationships</th></tr></thead><tbody>{query.data.items.map((event) => { const relationships = eventRelationshipIds(event); return <tr key={event.event_id}><td><SeverityBadge severity={event.severity} /></td><td><Link className="table-link" to={`/events/${event.event_id}`} title={event.event_type}><EventProvenance event={event} /><small className="table-subtext">{shortId(event.event_id, 14)}</small></Link></td><td className="mono">{event.source_address}</td><td className="mono">{event.destination_address}</td><td title={formatDate(event.timestamp, true)}>{formatDate(event.timestamp)}</td><td><span className="table-counts">{relationships.incidentIds.length} incident · {relationships.taskIds.length} task · {relationships.findingIds.length} finding</span></td></tr> })}</tbody></table></TableFrame><Pagination page={query.data.page} hasNext={query.data.has_next} total={query.data.total} pageSize={query.data.page_size} onPageChange={setPage} /></Card> : null}
   </div>
@@ -686,6 +692,11 @@ export function EventDetailPage() {
   if (query.error && !query.data) return <div className="page-stack"><BackLink to="/events" label="Events" /><ErrorState message={safeError(query.error)} onRetry={query.refresh} /></div>
   if (!query.data) return null
   const { event, relatedIncidents, relatedTasks, relatedFindings } = query.data
+  if (event.event_type === 'ML_CLASSIFICATION') return <div className="page-stack">
+    <BackLink to="/events?view=shadow" label="ML classifications" />
+    <PageHeader eyebrow="SHADOW MODE" title="Research observation" description="Read-only evidence · no response actions" />
+    <ReceiptDetails event={event} />
+  </div>
   const linkedIncident = relatedIncidents.length === 1 ? relatedIncidents[0] : undefined
   const canMutate = canMutateWorkflow(user?.role)
   const shouldPromoteMl = event.event_type === 'ML_ANOMALY' && event.linked_incident_ids?.length === 0 && relatedIncidents.length === 0
@@ -1171,12 +1182,12 @@ export function SystemHealthPage() {
           </dl>
         </Card>
         <Card className="panel">
-          <SectionHeading title="Optional components" description="ML and LLM are disabled by default. Status is based on configuration, not live process detection." />
+          <SectionHeading title="Optional components" description="ML status uses the latest authenticated worker heartbeat. Observations are advisory." />
           <dl className="key-value-grid">
             <KeyValue label="Capture engine" value={<Badge tone="neutral">UNKNOWN — not observable from API</Badge>} />
-            <KeyValue label="ML worker" value={<HealthBadge level="DISABLED" />} />
+            <KeyValue label="ML worker" value={<WorkerStatus />} />
             <KeyValue label="LLM reasoning" value={<HealthBadge level="DISABLED" />} />
-            <KeyValue label="Worker availability" value={<Badge tone="neutral">UNKNOWN — no heartbeat</Badge>} />
+            <KeyValue label="Shadow history" value={<Link className="inline-link" to="/events?view=shadow">ML classifications</Link>} />
           </dl>
           <p className="detail-copy muted" style={{ marginTop: '0.75rem' }}>
             Capture engine availability, worker liveness, disk headroom and service supervision

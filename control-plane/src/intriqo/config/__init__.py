@@ -130,6 +130,7 @@ class Settings(BaseSettings):
     correlation_agent_actors: list[str] = []
     threat_intel_agent_actors: list[str] = []
     investigation_agent_actors: list[str] = ["investigation-agent-local"]
+    ml_classification_actors: list[str] = []
     event_ingestion_actors: list[str] = ["ids-engine-local"]
 
     # ── Deterministic investigation dispatch ─────────────────────────────────
@@ -246,6 +247,10 @@ class Settings(BaseSettings):
             not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", a) or a.endswith("-local") for a in actors
         ):
             invalid.append("service_enrollment")
+        if not set(self.ml_classification_actors) <= (
+            set(self.event_ingestion_actors) - set(self.trusted_event_ingestion_actors)
+        ):
+            invalid.append("ml_classification_actors")
         if not set(self.trusted_event_ingestion_actors) <= set(self.event_ingestion_actors):
             invalid.append("trusted_event_ingestion_actors")
         if self.auto_specialist_workflow and (

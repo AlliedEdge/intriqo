@@ -28,7 +28,16 @@ export const authApi = {
   me: () => request<CurrentUser>('/auth/me'),
 }
 
+export interface AdvisoryStatus {
+  state: 'UNKNOWN' | 'READY' | 'DEGRADED' | 'UNAVAILABLE' | 'STALE' | 'STOPPED'
+  actor?: string
+  last_seen: string | null
+  delivery_failures?: number
+  drops?: number
+}
+
 export const eventsApi = {
+  mlStatus: (signal?: AbortSignal) => request<AdvisoryStatus>('/events/ml-status', { signal }),
   list: (params: EventListParams = {}, signal?: AbortSignal) => request<Paginated<SecurityEvent>>(`/events${queryString(params)}`, { signal }),
   get: (id: string, signal?: AbortSignal) => request<SecurityEvent>(`/events/${encodeURIComponent(id)}`, { signal }),
 }

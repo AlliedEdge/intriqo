@@ -63,6 +63,9 @@ class EventRepository:
         """Return (items, total_count) with optional filters."""
         query = select(SecurityEvent)
 
+        if not event_type:
+            # Advisory receipts have their own explicit history, outside IDS counts.
+            query = query.where(SecurityEvent.event_type != "ML_CLASSIFICATION")
         if severity:
             query = query.where(SecurityEvent.severity == severity)
         if event_type:
@@ -77,13 +80,15 @@ class EventRepository:
             query = query.where(SecurityEvent.timestamp <= to_time)
 
         # Total count (without pagination)
-        count_result = await self._db.execute(
-            select(func.count()).select_from(query.subquery())
-        )
+        count_result = await self._db.execute(select(func.count()).select_from(query.subquery()))
         total = count_result.scalar() or 0
 
         # Paginated results, newest first
         offset = (page - 1) * page_size
-        query = query.order_by(SecurityEvent.timestamp.desc()).offset(offset).limit(page_size)
+        query = (
+            query.order_by(SecurityEvent.timestamp.desc(), SecurityEvent.event_id.desc())
+            .offset(offset)
+            .limit(page_size)
+        )
         result = await self._db.execute(query)
         return list(result.scalars().all()), total

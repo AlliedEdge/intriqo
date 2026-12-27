@@ -1,24 +1,29 @@
 """SecurityEvent API routes.
 
-POST /api/v1/events          — ingest one SecurityEvent from the IDS engine
+POST /api/v1/events          — ingest an IDS event or enrolled advisory receipt
 GET  /api/v1/events          — list events with optional filters
 GET  /api/v1/events/{id}     — retrieve one event
 """
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from intriqo.auth import agent_scope
-from intriqo.auth.dependencies import AgentUser
+from intriqo.auth.dependencies import AgentOnlyUser, AgentUser, AnalystUser
+from intriqo.config import get_settings
+from intriqo.db.models.audit_log import AuditLog
 from intriqo.db.session import get_db
 from intriqo.repositories.events import EventRepository
+from intriqo.schemas.classification import WorkerHealth
 from intriqo.schemas.common import PaginatedResponse
 from intriqo.schemas.events import SecurityEventCreate, SecurityEventResponse
+from intriqo.services import audit_service
 from intriqo.services.event_service import DuplicateEventError, ingest_event
 
 router = APIRouter(prefix="/events")
@@ -63,9 +68,16 @@ async def create_event(
     user: AgentUser,
     db: AsyncSession = Depends(get_db),
 ) -> SecurityEventResponse:
-    """Ingest a SecurityEvent emitted by the C++ IDS engine."""
+    """Ingest a SecurityEvent from an existing detector or advisory producer."""
     if user.role == "AGENT":
         agent_scope.require_ingester(user.username)
+    advisory = payload.event_type.strip().upper() == "ML_CLASSIFICATION"
+    settings = get_settings()
+    enrolled = user.role == "AGENT" and user.username in settings.ml_classification_actors
+    if advisory != enrolled or (
+        enrolled and user.username in settings.trusted_event_ingestion_actors
+    ):
+        agent_scope.deny(user.username, "classification_ingestion")
     try:
         event = await ingest_event(db, payload, actor=user.username, actor_role=user.role)
     except DuplicateEventError as e:
@@ -74,7 +86,11 @@ async def create_event(
             detail={"error": {"code": "DUPLICATE_EVENT", "message": str(e)}},
         )
     stored = await EventRepository(db).get_by_id(event.event_id)
-    return _to_response(stored or event)
+    response = _to_response(stored or event)
+    if advisory:
+        # Report a receipt only after the event and its audit entry commit.
+        await db.commit()
+    return response
 
 
 @router.get("", response_model=PaginatedResponse[SecurityEventResponse])
@@ -111,6 +127,52 @@ async def list_events(
         page_size=page_size,
         has_next=(page * page_size) < total,
     )
+
+
+@router.post("/ml-status")
+async def publish_status(
+    payload: WorkerHealth, user: AgentOnlyUser, db: AsyncSession = Depends(get_db)
+):
+    agent_scope.require_ingester(user.username)
+    settings = get_settings()
+    if (
+        user.username not in settings.ml_classification_actors
+        or user.username in settings.trusted_event_ingestion_actors
+    ):
+        agent_scope.deny(user.username, "classification_status")
+    await audit_service.record_required(
+        db,
+        actor=user.username,
+        action="ML_WORKER_STATUS",
+        resource_type="ml_worker",
+        resource_id=payload.run_id,
+        extra=payload.model_dump(),
+    )
+    await db.commit()
+    return {"accepted": True}
+
+
+@router.get("/ml-status")
+async def read_status(user: AnalystUser, db: AsyncSession = Depends(get_db)):
+    enrolled = set(get_settings().ml_classification_actors) & set(
+        get_settings().event_ingestion_actors
+    )
+    query = (
+        select(AuditLog)
+        .where(AuditLog.action == "ML_WORKER_STATUS", AuditLog.actor.in_(enrolled))
+        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
+        .limit(1)
+    )
+    entry = await db.scalar(query)
+    if not entry:
+        return {"state": "UNKNOWN", "last_seen": None}
+    fresh = datetime.now(timezone.utc) - entry.created_at < timedelta(seconds=60)
+    return {
+        **entry.extra,
+        "last_seen": entry.created_at,
+        "actor": entry.actor,
+        "state": entry.extra["state"] if fresh else "STALE",
+    }
 
 
 @router.get("/{event_id}", response_model=SecurityEventResponse)

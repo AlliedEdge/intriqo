@@ -89,7 +89,9 @@ async def ingest_event(
     except IntegrityError as exc:
         raise DuplicateEventError(payload.event_id) from exc
 
-    incident = await correlate_event(db, event, actor=actor)
+    incident = None
+    if payload.event_type != "ML_CLASSIFICATION":
+        incident = await correlate_event(db, event, actor=actor)
     if incident is not None:
         settings = get_settings()
         event_type = event.event_type.strip().upper()

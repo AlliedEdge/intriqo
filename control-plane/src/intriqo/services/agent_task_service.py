@@ -7,14 +7,15 @@ import secrets
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from intriqo.auth.agent_scope import worker_task_types, require_worker
+from intriqo.auth.agent_scope import require_worker, worker_task_types
 from intriqo.config import get_settings
 from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.finding import Finding
+from intriqo.db.models.security_event import SecurityEvent
 from intriqo.repositories.agent_tasks import AgentTaskRepository
 from intriqo.repositories.events import EventRepository
 from intriqo.repositories.findings import FindingRepository
@@ -341,6 +342,12 @@ async def create_task(
 
     if "workflow" in payload.context or (payload.idempotency_key or "").startswith("workflow:") or (idempotency_key or "").startswith("workflow:"):
         raise InvalidTaskTypeError("Workflow state is server-owned")
+    if payload.event_id:
+        event_type = await db.scalar(
+            select(SecurityEvent.event_type).where(SecurityEvent.event_id == payload.event_id)
+        )
+        if event_type == "ML_CLASSIFICATION":
+            raise InvalidTaskTypeError("Research classifications cannot be used for tasks")
     repo = AgentTaskRepository(db)
     if payload.task_type == "INVESTIGATION" and payload.event_id:
         # Automatic and analyst-created investigation tasks share one logical

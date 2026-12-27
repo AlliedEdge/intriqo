@@ -29,6 +29,10 @@ class IncidentNotFoundError(Exception):
         self.incident_id = incident_id
 
 
+class AdvisoryEventLinkError(ValueError):
+    """Research classifications are read-only observations."""
+
+
 class InvalidIncidentStatusTransitionError(ValueError):
     """Raised when an incident update skips a lifecycle state."""
 
@@ -64,6 +68,12 @@ async def create_incident(
     repo = IncidentRepository(db)
 
     event_ids = list(dict.fromkeys(payload.event_ids))
+    if event_ids and await db.scalar(
+        select(SecurityEvent.event_id).where(
+            SecurityEvent.event_id.in_(event_ids), SecurityEvent.event_type == "ML_CLASSIFICATION"
+        ).limit(1)
+    ):
+        raise AdvisoryEventLinkError("Research classifications cannot be linked to incidents")
     # An analyst retrying the create call for an already-correlated event must
     # not fork the same security situation into a second incident.  Preserve
     # the existing 201 response contract while returning the durable record.

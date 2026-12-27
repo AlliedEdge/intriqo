@@ -1,6 +1,7 @@
 """Pydantic schemas for SecurityEvent API endpoints.
 
-The inbound schema mirrors contracts/events/security_event_v1.json exactly.
+The inbound envelope follows contracts/events/security_event_v1.json.
+ML classification details receive additional validation.
 The outbound schema adds ingestion metadata.
 """
 
@@ -11,15 +12,15 @@ from typing import Any
 import json
 from intriqo.config import get_settings
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 VALID_SEVERITIES = {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
 
 
 class SecurityEventCreate(BaseModel):
-    """Inbound payload from the C++ IDS engine — mirrors security_event_v1.json."""
+    """Inbound detector and advisory event envelope."""
 
-    event_id: str = Field(..., min_length=1, description="Engine-issued UUID")
+    event_id: str = Field(..., min_length=1, description="Producer-issued event identity")
     event_type: str = Field(..., min_length=1, description="Detector event type literal")
     severity: str = Field(..., description="LOW | MEDIUM | HIGH | CRITICAL")
     timestamp: datetime = Field(..., description="ISO 8601 UTC detection time")
@@ -31,7 +32,11 @@ class SecurityEventCreate(BaseModel):
     @field_validator("details")
     @classmethod
     def bounded_details(cls, value):
-        if len(json.dumps(value, ensure_ascii=False, allow_nan=False).encode()) > get_settings().event_details_max_bytes:
+        try:
+            size = len(json.dumps(value, ensure_ascii=False, allow_nan=False).encode())
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError("Invalid event details") from None
+        if size > get_settings().event_details_max_bytes:
             raise ValueError("Event details exceed configured byte limit")
         return value
 
@@ -50,6 +55,14 @@ class SecurityEventCreate(BaseModel):
         return v
 
     model_config = {"extra": "forbid"}
+
+    @model_validator(mode="after")
+    def typed_advisory(self):
+        if self.event_type.strip().upper() == "ML_CLASSIFICATION":
+            from .classification import validate_classification
+
+            validate_classification(self)
+        return self
 
 
 class SecurityEventResponse(BaseModel):

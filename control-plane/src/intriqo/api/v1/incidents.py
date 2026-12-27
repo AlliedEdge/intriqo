@@ -16,6 +16,7 @@ from intriqo.repositories.incidents import IncidentRepository
 from intriqo.schemas.common import PaginatedResponse
 from intriqo.schemas.incidents import IncidentCreate, IncidentResponse, IncidentUpdate
 from intriqo.services.incident_service import (
+    AdvisoryEventLinkError,
     IncidentNotFoundError,
     InvalidIncidentStatusTransitionError,
     create_incident,
@@ -99,7 +100,10 @@ async def create(
     user: AnalystUser,
     db: AsyncSession = Depends(get_db),
 ) -> IncidentResponse:
-    incident = await create_incident(db, payload, actor=user.username)
+    try:
+        incident = await create_incident(db, payload, actor=user.username)
+    except AdvisoryEventLinkError as error:
+        raise HTTPException(422, str(error)) from error
     await _hydrate_event_links(db, incident)
     return _to_response(incident)
 
