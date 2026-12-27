@@ -22,6 +22,7 @@ Action = Literal[
     "ESCALATE_SEVERITY",
     "WATCHLIST_INDICATOR",
     "ADDITIONAL_LOGGING",
+    "EXPORT_INCIDENT_SUMMARY",
 ]
 Decision = Literal["ALLOW", "DENY", "HUMAN_APPROVAL"]
 
@@ -32,7 +33,7 @@ class Strict(BaseModel):
 
 class Rule(Strict):
     rule_id: Id
-    actions: list[Action] = Field(min_length=1, max_length=14)
+    actions: list[Action] = Field(min_length=1, max_length=15)
     effect: Decision
     max_operational_risk: Literal["LOW", "MODERATE", "HIGH"] = "LOW"
     max_security_risk: Literal["LOW", "MODERATE", "HIGH"] = "LOW"
@@ -85,6 +86,7 @@ class ActivationRequest(Strict):
 
 
 class ReviewRequest(Strict):
+    decision_hash: Hash | None = None
     action_request_hash: Hash
     policy_hash: Hash
     context_hash: Hash

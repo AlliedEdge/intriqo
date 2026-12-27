@@ -35,6 +35,7 @@ def validate_result(result, context):
         report["created_at"],
         report["reasoning_mode"],
         report["context_gaps"],
+        catalogue_version=report["catalogue_version"],
     ):
         raise ValueError("Response differs from deterministic restrictions")
     if not reports[0]["evidence_ref"].startswith(REPORT_PREFIX):

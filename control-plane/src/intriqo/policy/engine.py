@@ -8,12 +8,13 @@ from pathlib import Path
 
 from intriqo.policy.contracts import Evaluation, Policy, RuleResult
 from intriqo.schemas.evidence import canonical, validate_schema
+from intriqo.schemas.response_rules import SANDBOX_ACTION
 
 ACTION_SCHEMA = json.loads(
     (Path(__file__).parents[1] / "schemas/action_request_v2.json").read_text()
 )
 # Capabilities are code-owned, not declared by an agent or a policy document.
-EXECUTION_CAPABILITIES = frozenset()
+EXECUTION_CAPABILITIES = frozenset({SANDBOX_ACTION})
 KNOWN_ACTIONS = frozenset(ACTION_SCHEMA["properties"]["action_type"]["enum"])
 
 
@@ -134,7 +135,7 @@ def evaluate(action, policy, facts, evaluated_at):
                     issues.append("EVIDENCE_STALE")
             except (ValueError, TypeError):
                 issues.append("EVIDENCE_TIME_UNKNOWN")
-            if kind not in {"REVIEW_INCIDENT", "NOTIFY_ANALYST"} and (
+            if kind not in {"REVIEW_INCIDENT", "NOTIFY_ANALYST", SANDBOX_ACTION} and (
                 not facts.operational_context_known or facts.critical_asset is not False
             ):
                 issues.append("ASSET_CONTEXT_RESTRICTED")

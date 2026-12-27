@@ -96,6 +96,7 @@ async def validate_response(db, task, payload, *, evaluation_time=None):
         report["created_at"],
         report["reasoning_mode"],
         report["context_gaps"],
+        catalogue_version=report["catalogue_version"],
     )
     if report != expected:
         raise ValueError("Response differs from deterministic assessment and catalogue")

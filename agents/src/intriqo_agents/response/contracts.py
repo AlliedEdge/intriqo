@@ -22,6 +22,7 @@ ActionType = Literal[
     "ESCALATE_SEVERITY",
     "WATCHLIST_INDICATOR",
     "ADDITIONAL_LOGGING",
+    "EXPORT_INCIDENT_SUMMARY",
 ]
 Risk = Literal["LOW", "MODERATE", "HIGH", "UNKNOWN"]
 
@@ -121,7 +122,7 @@ class Report(StrictModel):
     schema_version: Literal["response_report.v1"] = "response_report.v1"
     task_id: Identifier
     incident_id: Identifier
-    catalogue_version: Literal["response_catalogue.v1"] = "response_catalogue.v1"
+    catalogue_version: Literal["response_catalogue.v1", "response_catalogue.v2"] = "response_catalogue.v1"
     assessment: Assessment
     actions: list[ActionRequest] = Field(max_length=6)
     catalogue: list[dict] = Field(max_length=16)

@@ -261,7 +261,8 @@
               "REVIEW_CREDENTIALS",
               "ESCALATE_SEVERITY",
               "WATCHLIST_INDICATOR",
-              "ADDITIONAL_LOGGING"
+              "ADDITIONAL_LOGGING",
+              "EXPORT_INCIDENT_SUMMARY"
             ],
             "title": "Action Type",
             "type": "string"

@@ -45,7 +45,8 @@
             "REVIEW_CREDENTIALS",
             "ESCALATE_SEVERITY",
             "WATCHLIST_INDICATOR",
-            "ADDITIONAL_LOGGING"
+            "ADDITIONAL_LOGGING",
+            "EXPORT_INCIDENT_SUMMARY"
           ],
           "title": "Action Type",
           "type": "string"
@@ -433,8 +434,11 @@
       "type": "string"
     },
     "catalogue_version": {
-      "const": "response_catalogue.v1",
       "default": "response_catalogue.v1",
+      "enum": [
+        "response_catalogue.v1",
+        "response_catalogue.v2"
+      ],
       "title": "Catalogue Version",
       "type": "string"
     },

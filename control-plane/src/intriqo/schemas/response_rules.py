@@ -9,7 +9,9 @@ from datetime import datetime, timedelta
 
 PREFIX = "ev:v1:tool:response-finding:"
 REPORT_PREFIX = "ev:v1:tool:response:"
-VERSION = "response_catalogue.v1"
+LEGACY_VERSION = "response_catalogue.v1"
+VERSION = "response_catalogue.v2"
+SANDBOX_ACTION = "EXPORT_INCIDENT_SUMMARY"
 
 
 def digest(value):
@@ -144,7 +146,19 @@ _SPECS = (
 )
 
 
-def catalogue():
+def catalogue(version=VERSION):
+    if version not in {LEGACY_VERSION, VERSION}:
+        raise ValueError("Unknown response catalogue")
+    specs = _SPECS
+    if version == VERSION:
+        specs += ((
+            SANDBOX_ACTION,
+            "LOW",
+            "PARTIAL",
+            "Preserve a redacted summary of the current incident evidence.",
+            "Creates one summary in the control-plane demonstration sandbox.",
+            "The sandbox summary is retained with its execution receipt.",
+        ),)
     return [
         dict(
             action_type=a,
@@ -156,6 +170,7 @@ def catalogue():
                 "INCREASE_MONITORING",
                 "NOTIFY_ANALYST",
                 "BLOCK_IP",
+                SANDBOX_ACTION,
             }
             else "UNSUPPORTED",
             execution_support="UNSUPPORTED",
@@ -165,12 +180,13 @@ def catalogue():
             impact=i,
             rollback=back,
         )
-        for a, r, v, b, i, back in _SPECS
+        for a, r, v, b, i, back in specs
     ]
 
 
 def build_report(
-    task_id, incident, event_records, projections, created_at, reasoning_mode, context_gaps=()
+    task_id, incident, event_records, projections, created_at, reasoning_mode, context_gaps=(),
+    *, catalogue_version=VERSION,
 ):
     """Inputs are CP snapshots and database-verified projections, never LLM output."""
     time(created_at)
@@ -339,6 +355,11 @@ def build_report(
             ]
         if severity in {"HIGH", "CRITICAL"} or conflicts:
             selection += [("NOTIFY_ANALYST", "RECOMMENDATION")]
+        if catalogue_version == VERSION and any(
+            r["attributes"].get("event_type") in {"PORT_SCAN", "UDP_SCAN", "SYN_FLOOD"}
+            for r in event_records
+        ):
+            selection.append((SANDBOX_ACTION, "REQUIRES_APPROVAL"))
         # A rejected containment alternative makes the missing safeguards explicit.
         if suspicious and targets:
             selection += [("BLOCK_IP", "NOT_RECOMMENDED")]
@@ -350,13 +371,15 @@ def build_report(
     )
     basis = f"{len(event_records)} analyzed events ({observation_summary}); severity {severity}; assessment {classification}."
     reasons = {
+        SANDBOX_ACTION: "Record a minimal redacted summary for the incident review.",
         "REVIEW_INCIDENT": "Resolve missing intent, ownership and operational context before intervention.",
         "PRESERVE_EVIDENCE": "Retain supporting observations for corroboration and contradiction review, subject to retention and collection approval.",
         "INCREASE_MONITORING": f"Observe recurrence; intelligence quality {intelligence_quality}, correlation support {correlation_support}. Confirm monitoring cost and privacy scope first.",
         "NOTIFY_ANALYST": "Request timely human triage because severity is high/critical or upstream contradictions remain unresolved.",
         "BLOCK_IP": "Containment is not recommended: malicious intent, source ownership, shared use and service dependencies are unverified.",
     }
-    specs = {s["action_type"]: s for s in catalogue()}
+    action_catalogue = catalogue(catalogue_version)
+    specs = {s["action_type"]: s for s in action_catalogue}
     actions = []
     for kind, recommendation in selection:
         spec = specs[kind]
@@ -386,7 +409,7 @@ def build_report(
                 assessment_ref=assessment["assessment_id"],
                 expected_security_benefit=spec["benefit"],
                 operational_impact=spec["impact"],
-                security_risk="HIGH" if kind == "BLOCK_IP" else "UNKNOWN",
+                security_risk={"BLOCK_IP": "HIGH", SANDBOX_ACTION: "LOW"}.get(kind, "UNKNOWN"),
                 operational_risk=spec["operational_risk"],
                 reversibility=spec["reversibility"],
                 rollback_instructions=spec["rollback"],
@@ -411,10 +434,10 @@ def build_report(
         schema_version="response_report.v1",
         task_id=task_id,
         incident_id=incident_id,
-        catalogue_version=VERSION,
+        catalogue_version=catalogue_version,
         assessment=assessment,
         actions=actions,
-        catalogue=catalogue(),
+        catalogue=action_catalogue,
         strategy="No new action: respect the persisted incident disposition."
         if not actions
         else "Prioritize analyst review, then bounded evidence preservation and monitoring. These leave possible threats uncontained; urgent analyst review is needed for high severity. Containment lacks verified intent and operational prerequisites.",
