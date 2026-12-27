@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from intriqo.auth.agent_scope import worker_task_types
@@ -17,9 +17,12 @@ from intriqo.db.models.agent_task import AgentTask
 from intriqo.db.models.audit_log import AuditLog
 from intriqo.db.models.finding import Finding
 from intriqo.db.models.incident import Incident, IncidentEvent
-from intriqo.db.models.policy import PolicyApproval, PolicyDecisionRow, PolicyState, PolicyVersion
+from intriqo.db.models.policy import (
+    PolicyApproval, PolicyDecisionRow, PolicyState, PolicyVersion, SandboxExecution,
+)
+from intriqo.db.models.security_event import SecurityEvent
 from intriqo.db.models.user import User
-from intriqo.policy.contracts import DecisionRecord, Policy
+from intriqo.policy.contracts import DecisionRecord, EvaluationRequest, Policy
 from intriqo.policy.engine import (
     EXECUTION_CAPABILITIES,
     Facts,
@@ -30,6 +33,7 @@ from intriqo.policy.engine import (
     validate_action,
 )
 from intriqo.schemas.findings import FindingCreate
+from intriqo.schemas.response_rules import SANDBOX_ACTION
 from intriqo.services import audit_service
 from intriqo.services.finding_integrity import validate_finding_scope
 
@@ -233,6 +237,33 @@ async def source(db, user, request, *, allow_changed_hash=False):
     return finding, task, report, action
 
 
+async def sandbox_source(db, event_id, membership):
+    from intriqo.config import get_settings
+    from intriqo.services.correlation_service import DETERMINISTIC_EVENT_TYPES
+
+    settings = get_settings()
+    if not settings.sandbox_execution_enabled or event_id not in membership:
+        return None
+    return (
+        await db.execute(
+            select(SecurityEvent.event_type, AuditLog.id.label("audit_id"))
+            .join(AuditLog, AuditLog.resource_id == SecurityEvent.event_id)
+            .where(
+                SecurityEvent.event_id == event_id,
+                SecurityEvent.event_type.in_(DETERMINISTIC_EVENT_TYPES),
+                SecurityEvent.raw_payload["details"]["detection_source"].astext == "DETERMINISTIC",
+                AuditLog.resource_type == "security_event",
+                AuditLog.action == audit_service.ACTION_EVENT_INGESTED,
+                AuditLog.extra["actor_role"].astext == "AGENT",
+                AuditLog.extra["trusted_deterministic"].astext == "true",
+                AuditLog.actor.in_(settings.trusted_event_ingestion_actors),
+            )
+            .order_by(AuditLog.created_at, AuditLog.id)
+            .limit(1)
+        )
+    ).mappings().one_or_none()
+
+
 async def facts_for(db, finding, task, report, action, now, state):
     # Freeze incident status/severity before recomputing the source report.
     incident = await db.scalar(
@@ -336,6 +367,9 @@ async def facts_for(db, finding, task, report, action, now, state):
             except (ValueError, TypeError):
                 failures.append("EVIDENCE_TIME_UNKNOWN")
     assessment = report.get("assessment", {})
+    origin = None
+    if action["action_type"] == SANDBOX_ACTION:
+        origin = await sandbox_source(db, task.event_id, membership)
     facts = Facts(
         identity_valid=valid_identity,
         source_valid=source_valid,
@@ -350,7 +384,7 @@ async def facts_for(db, finding, task, report, action, now, state):
         and assessment.get("intelligence_quality") == "CURRENT_REVIEWED_ADVERSE",
         contradictions=bool(assessment.get("contradictions")),
         policy_active=state.active_version is not None,
-        capabilities=EXECUTION_CAPABILITIES,
+        capabilities=EXECUTION_CAPABILITIES if origin else frozenset(),
         validation_failures=tuple(sorted(set(failures))),
     )
     snapshot = {
@@ -372,6 +406,8 @@ async def facts_for(db, finding, task, report, action, now, state):
             "validation_failures": list(facts.validation_failures),
         },
     }
+    if action["action_type"] == SANDBOX_ACTION:
+        snapshot["sandbox_origin"] = dict(origin) if origin else None
     return facts, snapshot
 
 
@@ -577,55 +613,35 @@ async def decision(db, user, decision_id):
     row = await db.get(PolicyDecisionRow, decision_id)
     if row is None:
         error(404)
-    from intriqo.policy.contracts import EvaluationRequest
-
-    r = row.record
-    request = EvaluationRequest(
-        **{
-            k: r[k]
-            for k in (
-                "finding_id",
-                "action_request_id",
-                "task_id",
-                "incident_id",
-                "action_request_hash",
-            )
-        }
-    )
-    await source(db, user, request)
+    await source(db, user, evaluation_request(row.record))
     return row
+
+
+def evaluation_request(record):
+    return EvaluationRequest(**{key: record[key] for key in EvaluationRequest.model_fields})
 
 
 async def request_review(db, user, decision_id):
     row = await decision(db, user, decision_id)
-    from intriqo.policy.contracts import EvaluationRequest
-
-    request = EvaluationRequest(
-        **{
-            k: row.record[k]
-            for k in (
-                "finding_id",
-                "action_request_id",
-                "task_id",
-                "incident_id",
-                "action_request_hash",
-            )
-        }
-    )
+    request = evaluation_request(row.record)
     now = clock()
     finding, task, report, action, state, definition, version, facts, snapshot = await load(
         db, user, request, now
     )
-    # A human may review a valid but blocked proposal. This never removes DENY rules.
+    now = clock()
+    # Historical review-only proposals may be acknowledged even on DENY.
     if (
         definition is None
         or not all(
             (facts.source_valid, facts.identity_valid, facts.target_valid, facts.incident_open)
         )
         or not instant(definition.valid_from) <= now < instant(definition.valid_until)
+        or instant(row.record["valid_until"]) <= now
     ):
         error(409)
     result = evaluate(action, definition, facts, now)
+    if action["action_type"] == SANDBOX_ACTION and result.decision != "HUMAN_APPROVAL":
+        error(409)
     phash = policy_hash(definition)
     chash = digest(snapshot)
     if (
@@ -651,9 +667,10 @@ async def request_review(db, user, decision_id):
     if existing:
         await approval_state(db, existing, action, state, phash, chash, now, finding.submitted_by)
         await db.flush()
-        return approval_view(existing)
+        return await review_view(db, existing, finding, user)
     approval = PolicyApproval(
         approval_id=str(uuid.uuid4()),
+        decision_id=decision_id,
         finding_id=finding.finding_id,
         proposal_id=request.action_request_id,
         request_hash=request.action_request_hash,
@@ -686,23 +703,77 @@ async def request_review(db, user, decision_id):
             "execution_permitted": False,
         },
     )
-    return approval_view(approval)
+    return await review_view(db, approval, finding, user)
 
 
-def approval_view(row):
+def approval_view(row, finding, decision, user, *, display_status=None):
+    status = display_status or row.status
+    author = user.username in {finding.submitted_by, row.requested_by}
     return {
         "approval_id": row.approval_id,
         "finding_id": row.finding_id,
+        "incident_id": finding.incident_id,
+        "decision_id": row.decision_id,
+        "decision_hash": digest(decision.record) if decision else None,
+        "sandbox_summary": bool(decision and decision.context_snapshot.get("sandbox_origin")),
         "action_request_id": row.proposal_id,
         "action_request_hash": row.request_hash,
         "policy_hash": row.policy_hash,
         "context_hash": row.context_hash,
         "generation": row.policy_generation,
         "required_role": row.required_role,
-        "status": row.status,
+        "status": status,
+        "requested_by": row.requested_by,
+        "created_at": row.created_at.isoformat(),
         "expires_at": row.expires_at.isoformat(),
         "reviewer_reference": row.reviewer_id,
+        "reviewed_at": row.reviewed_at.isoformat() if row.reviewed_at else None,
+        "can_review": status == "PENDING" and not author and (
+            user.role == "ADMIN" or (user.role == "ANALYST" and row.required_role == "ANALYST")
+        ),
         "execution_permitted": False,
+    }
+
+
+async def review_view(db, row, finding, user):
+    decision = await db.get(PolicyDecisionRow, row.decision_id) if row.decision_id else None
+    return approval_view(row, finding, decision, user)
+
+
+async def approval_queue(db, user, status, page, page_size):
+    await human(db, user)
+    state = await db.get(PolicyState, "response-security")
+    generation = state.generation if state else 0
+    now = clock()
+    live = PolicyApproval.status.in_(("PENDING", "APPROVED"))
+    effective_status = case(
+        (live & (PolicyApproval.expires_at <= now), "EXPIRED"),
+        (live & (PolicyApproval.policy_generation != generation), "INVALIDATED"),
+        else_=PolicyApproval.status,
+    )
+    choices = [effective_status == status] if status else []
+    if user.role != "ADMIN":
+        choices.append(PolicyApproval.required_role == "ANALYST")
+    total = await db.scalar(select(func.count()).select_from(PolicyApproval).where(*choices))
+    rows = await db.execute(
+        select(PolicyApproval, Finding, PolicyDecisionRow, effective_status, SandboxExecution.execution_id)
+        .join(Finding, Finding.finding_id == PolicyApproval.finding_id)
+        .outerjoin(PolicyDecisionRow, PolicyDecisionRow.decision_id == PolicyApproval.decision_id)
+        .outerjoin(SandboxExecution, SandboxExecution.approval_id == PolicyApproval.approval_id)
+        .where(*choices)
+        .order_by(PolicyApproval.created_at.desc(), PolicyApproval.approval_id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return {
+        "items": [
+            {
+                **approval_view(row, finding, decision, user, display_status=effective),
+                "execution_id": execution if user.role == "ADMIN" else None,
+            }
+            for row, finding, decision, effective, execution in rows
+        ],
+        "total": total, "page": page, "page_size": page_size, "has_next": page * page_size < total,
     }
 
 
@@ -713,8 +784,6 @@ async def review(db, user, approval_id, request=None):
     finding = await db.get(Finding, row.finding_id)
     if finding is None:
         error(404)
-    from intriqo.policy.contracts import EvaluationRequest
-
     req = EvaluationRequest(
         finding_id=row.finding_id,
         action_request_id=row.proposal_id,
@@ -734,9 +803,11 @@ async def review(db, user, approval_id, request=None):
     )
     phash = version.content_hash if version else "0" * 64
     chash = digest(snapshot)
+    now = clock()
     await approval_state(db, row, action, state, phash, chash, now, finding.submitted_by)
+    view = await review_view(db, row, finding, user)
     if request is None:
-        return approval_view(row)
+        return view
     await human(db, user, row.required_role)
     if (
         user.username in {finding.submitted_by, row.requested_by}
@@ -747,10 +818,14 @@ async def review(db, user, approval_id, request=None):
         request.action_request_hash != row.request_hash
         or request.policy_hash != row.policy_hash
         or request.context_hash != row.context_hash
+        or (
+            (request.decision_hash is not None or action["action_type"] == SANDBOX_ACTION)
+            and request.decision_hash != view["decision_hash"]
+        )
     ):
         error(409)
     if row.status != "PENDING":
-        return {**approval_view(row), "review_recorded": False}
+        return {**view, "review_recorded": False}
     if (
         not all((facts.identity_valid, facts.source_valid, facts.target_valid, facts.incident_open))
         or definition is None
@@ -763,7 +838,7 @@ async def review(db, user, approval_id, request=None):
             row.approval_id,
             {"reason": "CONTEXT_INVALID"},
         )
-        return {**approval_view(row), "review_recorded": False}
+        return {**(await review_view(db, row, finding, user)), "review_recorded": False}
     row.status = "APPROVED" if request.choice == "APPROVE" else "REJECTED"
     row.reviewer_id = user.user_id
     row.reviewer_name = user.username
@@ -777,11 +852,12 @@ async def review(db, user, approval_id, request=None):
             "request_hash": row.request_hash,
             "policy_hash": row.policy_hash,
             "context_hash": row.context_hash,
+            "decision_id": row.decision_id,
             "execution_permitted": False,
         },
     )
     await db.flush()
-    return {**approval_view(row), "review_recorded": True}
+    return {**(await review_view(db, row, finding, user)), "review_recorded": True}
 
 
 async def finding_policy_history(db, user, finding_id, *, page=1, page_size=25):

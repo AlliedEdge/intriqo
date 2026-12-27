@@ -89,18 +89,18 @@ async def ingest_event(
     except IntegrityError as exc:
         raise DuplicateEventError(payload.event_id) from exc
 
+    settings = get_settings()
+    event_type = event.event_type.strip().upper()
+    trusted_deterministic = (
+        event_type in DETERMINISTIC_EVENT_TYPES
+        and actor_role == "AGENT"
+        and actor in settings.trusted_event_ingestion_actors
+    )
     incident = None
     if payload.event_type != "ML_CLASSIFICATION":
         incident = await correlate_event(db, event, actor=actor)
     if incident is not None:
-        settings = get_settings()
-        event_type = event.event_type.strip().upper()
-        if (
-            settings.auto_create_investigation_tasks
-            and event_type in DETERMINISTIC_EVENT_TYPES
-            and actor_role == "AGENT"
-            and actor in settings.trusted_event_ingestion_actors
-        ):
+        if settings.auto_create_investigation_tasks and trusted_deterministic:
             investigation = await create_task(
                 db,
                 AgentTaskCreate(
@@ -133,6 +133,8 @@ async def ingest_event(
         resource_id=event.event_id,
         extra={
             "event_type": event.event_type,
+            "actor_role": actor_role,
+            "trusted_deterministic": trusted_deterministic,
             "severity": event.severity,
             "incident_id": incident.incident_id if incident is not None else None,
         },

@@ -79,6 +79,7 @@ _ENGINE_KWARGS = {
 #   from a prior test that registered a user in a different session.
 
 _PROTECTED_TABLES = [
+    "sandbox_executions",
     # Has policy_review_no_delete (BEFORE DELETE FOR EACH STATEMENT) and
     # policy_review_guard (BEFORE INSERT/UPDATE/DELETE FOR EACH ROW ALWAYS).
     "policy_approvals",
@@ -91,6 +92,7 @@ _PROTECTED_TABLES = [
 ]
 
 _DELETE_TABLES = [
+    "sandbox_executions",
     "policy_approvals",
     "policy_decisions",
     "security_policy_state",

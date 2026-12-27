@@ -25,6 +25,10 @@ DO $$ BEGIN
     IF to_regclass('public.agent_workflows') IS NOT NULL THEN
         GRANT SELECT, INSERT, UPDATE ON agent_workflows, agent_workflow_stages TO intriqo_runtime;
     END IF;
+    IF to_regclass('public.sandbox_executions') IS NOT NULL THEN
+        GRANT SELECT, INSERT ON sandbox_executions TO intriqo_runtime;
+        REVOKE UPDATE, DELETE, TRUNCATE ON sandbox_executions FROM intriqo_runtime;
+    END IF;
 END $$;
 
 -- Read only migration version for readiness checks.

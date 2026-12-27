@@ -1,4 +1,6 @@
-"""Minimal authenticated policy surface. No action execution routes."""
+"""Authenticated policy and human review surface."""
+
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -64,24 +66,24 @@ async def get_decision(decision_id: str, user: AgentUser, db: AsyncSession = Dep
 @router.post("/decisions/{decision_id}/validate", status_code=201)
 async def validate(decision_id: str, user: AgentUser, db: AsyncSession = Depends(get_db)):
     row = await service.decision(db, user, decision_id)
-    request = EvaluationRequest(
-        **{
-            k: row.record[k]
-            for k in (
-                "finding_id",
-                "action_request_id",
-                "task_id",
-                "incident_id",
-                "action_request_hash",
-            )
-        }
-    )
+    request = service.evaluation_request(row.record)
     return await persist(db, service.evaluate_request(db, user, request))
 
 
 @router.post("/decisions/{decision_id}/approval", status_code=201)
 async def approval(decision_id: str, user: AgentUser, db: AsyncSession = Depends(get_db)):
     return await persist(db, service.request_review(db, user, decision_id))
+
+
+@router.get("/approvals")
+async def approval_queue(
+    user: AnalystUser,
+    db: AsyncSession = Depends(get_db),
+    state: Literal["PENDING", "APPROVED", "REJECTED", "EXPIRED", "INVALIDATED", "ALL"] = "PENDING",
+    page: int = Query(1, ge=1, le=10000),
+    page_size: int = Query(25, ge=1, le=100),
+):
+    return await service.approval_queue(db, user, None if state == "ALL" else state, page, page_size)
 
 
 @router.get("/approvals/{approval_id}")

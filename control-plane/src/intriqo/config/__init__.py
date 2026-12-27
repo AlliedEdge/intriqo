@@ -126,6 +126,7 @@ class Settings(BaseSettings):
     agent_service_url: str = "http://localhost:8001"
     agent_task_lease_seconds: int = 300
     policy_evaluate_on_submission: bool = True
+    sandbox_execution_enabled: bool = False
     response_agent_actors: list[str] = []
     correlation_agent_actors: list[str] = []
     threat_intel_agent_actors: list[str] = []

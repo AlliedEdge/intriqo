@@ -161,7 +161,7 @@ async def check_readiness():
                     await conn.execute(text("SELECT 1"))
                     checks["database"] = "ok"
                     revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-                    checks["migrations"] = "ok" if revision == "0011" else "error"
+                    checks["migrations"] = "ok" if revision == "0012" else "error"
                     if get_settings().app_env == "production":
                         role = (
                             await conn.execute(
@@ -186,6 +186,7 @@ async def check_readiness():
                             "policy_decisions",
                             "security_policy_state",
                             "policy_approvals",
+                            "sandbox_executions",
                         ):
                             owned = await conn.scalar(
                                 text(
@@ -206,6 +207,7 @@ async def check_readiness():
                                 "audit_logs",
                                 "security_policy_versions",
                                 "policy_decisions",
+                                "sandbox_executions",
                             }:
                                 update = await conn.scalar(
                                     text(
@@ -214,7 +216,10 @@ async def check_readiness():
                                     {"table": table},
                                 )
                                 safe = safe and update is True
-                        for table in ("audit_logs", "security_policy_versions", "policy_decisions"):
+                        for table in (
+                            "audit_logs", "security_policy_versions", "policy_decisions",
+                            "sandbox_executions",
+                        ):
                             mutable = await conn.scalar(
                                 text(
                                     "SELECT has_table_privilege(current_user, :table, 'UPDATE,DELETE,TRUNCATE')"
@@ -224,10 +229,10 @@ async def check_readiness():
                             safe = safe and not mutable
                         triggers = await conn.scalar(
                             text(
-                                "SELECT count(*) FROM pg_trigger WHERE (tgenabled='A' AND tgname IN ('audit_logs_no_mutation', 'security_policy_versions_immutable', 'policy_decisions_immutable', 'policy_review_guard', 'policy_review_no_delete')) OR (tgenabled IN ('A','O') AND tgname='findings_task_scope')"
+                                "SELECT count(*) FROM pg_trigger WHERE (tgenabled='A' AND tgname IN ('audit_logs_no_mutation', 'security_policy_versions_immutable', 'policy_decisions_immutable', 'policy_review_guard', 'policy_review_no_delete', 'sandbox_executions_immutable')) OR (tgenabled IN ('A','O') AND tgname='findings_task_scope')"
                             )
                         )
-                        safe = safe and triggers == 6
+                        safe = safe and triggers == 7
                         checks["privileges"] = "ok" if safe else "error"
                     else:
                         checks["privileges"] = "ok"

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -43,6 +43,7 @@ class PolicyDecisionRow(Base):
 class PolicyApproval(Base):
     __tablename__ = "policy_approvals"
     approval_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    decision_id: Mapped[str | None] = mapped_column(ForeignKey("policy_decisions.decision_id"))
     finding_id: Mapped[str] = mapped_column(ForeignKey("findings.finding_id"), nullable=False)
     proposal_id: Mapped[str] = mapped_column(String(128), nullable=False)
     request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
@@ -58,6 +59,7 @@ class PolicyApproval(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     __table_args__ = (
+        Index("ix_policy_approvals_queue", "status", "required_role", "created_at"),
         UniqueConstraint(
             "finding_id",
             "proposal_id",
@@ -71,4 +73,26 @@ class PolicyApproval(Base):
             "status IN ('PENDING','APPROVED','REJECTED','EXPIRED','INVALIDATED')",
             name="ck_policy_review_status",
         ),
+    )
+
+
+class SandboxExecution(Base):
+    """Append-only outcome and, on success, the redacted summary itself."""
+
+    __tablename__ = "sandbox_executions"
+    execution_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    finding_id: Mapped[str] = mapped_column(ForeignKey("findings.finding_id"), nullable=False)
+    decision_id: Mapped[str] = mapped_column(
+        ForeignKey("policy_decisions.decision_id"), nullable=False
+    )
+    approval_id: Mapped[str | None] = mapped_column(
+        ForeignKey("policy_approvals.approval_id"), index=True
+    )
+    proposal_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    binding_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    record: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    __table_args__ = (
+        UniqueConstraint("finding_id", "proposal_id", name="uq_sandbox_execution_proposal"),
+        CheckConstraint("pg_column_size(record) <= 8192", name="ck_sandbox_execution_size"),
     )
