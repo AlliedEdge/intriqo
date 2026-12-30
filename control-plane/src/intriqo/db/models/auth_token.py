@@ -16,6 +16,7 @@ class AuthTokenType(str, enum.Enum):
 
     EMAIL_VERIFICATION = "EMAIL_VERIFICATION"
     PASSWORD_RESET = "PASSWORD_RESET"
+    BROWSER_SESSION = "BROWSER_SESSION"
 
 
 class AuthToken(Base):

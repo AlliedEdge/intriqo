@@ -1,0 +1,231 @@
+name: intriqo
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:mode=1777]
+  logging:
+    driver: local
+
+x-runtime: &runtime
+  <<: *service
+  user: "10001:10001"
+
+services:
+  postgres:
+    image: ${INTRIQO_POSTGRES_IMAGE:-postgres:16-alpine@sha256:721873c34ceb9f8d8fc265984940dc982404c105f19ad51be9fdc5970a6080ea}
+    restart: unless-stopped
+    network_mode: none
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging:
+      driver: local
+    command: ["postgres", "-c", "listen_addresses="]
+    environment:
+      POSTGRES_DB: intriqo
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./intriqo configure}
+      POSTGRES_INITDB_ARGS: --auth-local=scram-sha-256 --auth-host=scram-sha-256
+      INTRIQO_DB_OWNER_PASSWORD: ${INTRIQO_DB_OWNER_PASSWORD:?Run ./intriqo configure}
+      INTRIQO_DB_API_PASSWORD: ${INTRIQO_DB_API_PASSWORD:?Run ./intriqo configure}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - db-socket:/var/run/postgresql
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/01-intriqo.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "test \"$$(cat /proc/1/comm)\" = postgres && pg_isready -U postgres -d intriqo"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  migrate:
+    <<: *runtime
+    image: ${INTRIQO_APP_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/app:${INTRIQO_VERSION:-dev}}
+    restart: "no"
+    network_mode: none
+    depends_on:
+      postgres: {condition: service_healthy}
+    command: ["python", "migrate.py"]
+    environment:
+      DATABASE_SOCKET_DIR: /var/run/postgresql
+      DATABASE_URL: postgresql+asyncpg://intriqo_owner:${INTRIQO_DB_OWNER_PASSWORD}@localhost/intriqo
+    volumes:
+      - db-socket:/var/run/postgresql:ro
+
+  app:
+    <<: *runtime
+    image: ${INTRIQO_APP_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/app:${INTRIQO_VERSION:-dev}}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    environment:
+      APP_ENV: production
+      DATABASE_SOCKET_DIR: /var/run/postgresql
+      DATABASE_URL: postgresql+asyncpg://intriqo_api:${INTRIQO_DB_API_PASSWORD}@localhost/intriqo
+      RUNTIME_DATABASE_USER: intriqo_api
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Run ./intriqo configure}
+      SELF_HOSTED_ORIGIN: ${SELF_HOSTED_ORIGIN:-http://127.0.0.1:8080}
+      SETUP_TOKEN: ${SETUP_TOKEN:?Run ./intriqo configure}
+      TRUSTED_HOSTS: ${INTRIQO_TRUSTED_HOSTS:-'["127.0.0.1","localhost","app"]'}
+      CORS_ALLOW_ORIGINS: '[]'
+      FRONTEND_BASE_URL: ${SELF_HOSTED_ORIGIN:-http://127.0.0.1:8080}
+      JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${INTRIQO_SESSION_MINUTES:-30}
+      SERVICE_TOKEN_EXPIRE_MINUTES: ${INTRIQO_SERVICE_TOKEN_MINUTES:-15}
+      EVENT_INGESTION_ACTORS: '["engine-ingester","ml-ingester"]'
+      TRUSTED_EVENT_INGESTION_ACTORS: '["engine-ingester"]'
+      ML_ANOMALY_INGESTION_ACTORS: '["ml-ingester"]'
+      INVESTIGATION_AGENT_ACTORS: '["investigation-worker"]'
+      INTRIQO_RUNTIME_HEALTH: "1"
+      INTRIQO_ML_REQUIRED: ${INTRIQO_ML_REQUIRED:-false}
+      INTRIQO_INSTALL_CREDENTIALS: /credentials
+      INTRIQO_SPOOL_STATUS_FILE: /spool/status.json
+      INTRIQO_ENGINE_CREDENTIAL_FILE: /credentials/spool/token
+    ports:
+      - target: 8080
+        published: "${INTRIQO_PORT:-8080}"
+        host_ip: ${INTRIQO_BIND_HOST:-127.0.0.1}
+        protocol: tcp
+    networks: [edge, workers]
+    volumes:
+      - db-socket:/var/run/postgresql:ro
+      - spool-token:/credentials/spool
+      - investigation-token:/credentials/investigation
+      - ml-token:/credentials/ml
+      - spool:/spool:ro
+      - sensor-health:/sensor-health:ro
+      - investigation-health:/investigation-health:ro
+      - ml-health:/ml-health:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/ready', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  sensor:
+    <<: *service
+    image: ${INTRIQO_ENGINE_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/engine:${INTRIQO_VERSION:-dev}}
+    user: "0:10001"
+    cap_add: [NET_RAW]
+    network_mode: host
+    depends_on:
+      spool: {condition: service_started}
+    environment:
+      INTRIQO_INTERFACE: ${INTRIQO_INTERFACE:-lo}
+      INTRIQO_CAPTURE_FILTER: ${INTRIQO_CAPTURE_FILTER:-}
+      INTRIQO_FEATURES: ${INTRIQO_FEATURES:-false}
+    volumes:
+      - capture:/capture
+      - features:/features
+      - sensor-health:/sensor-health
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/intriqo-sensor", "probe"]
+      interval: 3s
+      timeout: 2s
+      start_period: 8s
+      retries: 2
+
+  spool:
+    <<: *runtime
+    image: ${INTRIQO_WORKER_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/worker:${INTRIQO_VERSION:-dev}}
+    depends_on:
+      app: {condition: service_healthy}
+    command: ["python", "worker.py", "spool"]
+    networks: [workers]
+    environment:
+      INTRIQO_CONTROL_PLANE_URL: http://app:8080
+      INTRIQO_CREDENTIAL_FILE: /credentials/spool/token
+      INTRIQO_SPOOL_INPUT_FILE: /capture/events.jsonl
+      INTRIQO_TRANSPORT_PROBE: "1"
+      INTRIQO_SPOOL_DB: /spool/events.sqlite
+      INTRIQO_SPOOL_STATUS_FILE: /spool/status.json
+      INTRIQO_SPOOL_INPUT_ROTATE_BYTES: ${INTRIQO_SPOOL_INPUT_ROTATE_BYTES:-16777216}
+      INTRIQO_SPOOL_MAX_EVENTS: ${INTRIQO_SPOOL_MAX_EVENTS:-50000}
+    volumes:
+      - capture:/capture
+      - spool:/spool
+      - spool-token:/credentials/spool:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,time,os; p='/spool/status.json'; raise SystemExit(not (os.stat(p).st_mtime >= os.stat('/tmp/started').st_mtime and 0 <= time.time()-os.stat(p).st_mtime < 20 and json.load(open(p))['state']=='ready'))"]
+      interval: 5s
+      start_period: 30s
+      timeout: 3s
+      retries: 2
+
+  investigation:
+    <<: *runtime
+    image: ${INTRIQO_WORKER_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/worker:${INTRIQO_VERSION:-dev}}
+    depends_on:
+      app: {condition: service_healthy}
+    command: ["python", "worker.py", "investigation"]
+    networks: [workers]
+    environment:
+      INTRIQO_CONTROL_PLANE_URL: http://app:8080
+      INTRIQO_POLL_STATUS: /investigation-health/status.json
+      INTRIQO_CREDENTIAL_FILE: /credentials/investigation/token
+    volumes:
+      - investigation-token:/credentials/investigation:ro
+      - investigation-health:/investigation-health
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,time,os; p='/investigation-health/status.json'; raise SystemExit(not (os.stat(p).st_mtime >= os.stat('/tmp/started').st_mtime and 0 <= time.time()-os.stat(p).st_mtime < 20 and json.load(open(p))['state']=='ready'))"]
+      interval: 5s
+      start_period: 30s
+      timeout: 3s
+      retries: 2
+
+  ml:
+    <<: *runtime
+    image: ${INTRIQO_ML_IMAGE:-${INTRIQO_IMAGE_REPOSITORY:-intriqo-local}/ml:${INTRIQO_VERSION:-dev}}
+    profiles: [ml]
+    depends_on:
+      sensor: {condition: service_started}
+      app: {condition: service_healthy}
+    networks: [workers]
+    environment:
+      INTRIQO_ML_HEARTBEAT: /ml-health/status.json
+      INTRIQO_ML_ENABLED: "true"
+      INTRIQO_ML_MODEL_PATH: /model/model.joblib
+      INTRIQO_ML_THRESHOLD_PATH: /model/threshold.json
+      INTRIQO_ML_FEATURE_SCHEMA_PATH: /model/feature_schema.json
+      INTRIQO_ML_FEATURE_CONTRACT_PATH: /opt/intriqo/contracts/features/flow_features_v2.json
+      INTRIQO_CONTROL_PLANE_URL: http://app:8080
+      INTRIQO_ML_CREDENTIAL_FILE: /credentials/ml/token
+    volumes:
+      - features:/features:ro
+      - ml-state:/ml-state
+      - ml-health:/ml-health
+      - ml-token:/credentials/ml:ro
+      - type: bind
+        source: ${INTRIQO_MODEL_DIR:-./model}
+        target: /model
+        read_only: true
+        bind: {create_host_path: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json,time,os; p='/ml-health/status.json'; raise SystemExit(not (os.stat(p).st_mtime >= os.stat('/tmp/started').st_mtime and 0 <= time.time()-os.stat(p).st_mtime < 20 and json.load(open(p))['state']=='ready'))"]
+      interval: 5s
+      start_period: 30s
+      timeout: 3s
+      retries: 2
+
+volumes:
+  sensor-health:
+  investigation-health:
+  ml-health:
+  database:
+  db-socket:
+  capture:
+  features:
+  spool:
+  ml-state:
+  spool-token:
+  investigation-token:
+  ml-token:
+
+networks:
+  edge:
+  workers:
+    internal: true

@@ -41,6 +41,7 @@ class SlidingWindowLimiter:
 
 _registration = SlidingWindowLimiter(limit=60, window_seconds=60)
 _login = SlidingWindowLimiter(limit=20, window_seconds=60)
+_installed_login_peer = SlidingWindowLimiter(limit=40, window_seconds=60)
 _email_requests = SlidingWindowLimiter(limit=8, window_seconds=60)
 _token_consumption = SlidingWindowLimiter(limit=20, window_seconds=60)
 

@@ -72,8 +72,9 @@ def create_app() -> FastAPI:
             "detection events, incidents, investigations, findings"
         ),
         version="0.1.0",
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url=None if settings.self_hosted_origin else "/docs",
+        redoc_url=None if settings.self_hosted_origin else "/redoc",
+        openapi_url=None if settings.self_hosted_origin else "/openapi.json",
         lifespan=lifespan,
     )
 
@@ -194,16 +195,27 @@ def create_app() -> FastAPI:
         # (credential expiry, spool) are informational and never block startup.
         ready = all(checks.get(k) == "ok" for k in
                     ("database", "migrations", "privileges", "security", "reconciliation"))
+        content = {
+            "status": "ready" if ready else "not_ready",
+            "service": "intriqo-control-plane",
+            "version": "0.1.0",
+            "checks": checks,
+            "signals": operational_signals(),
+        }
         return JSONResponse(
             status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={
-                "status": "ready" if ready else "not_ready",
-                "service": "intriqo-control-plane",
-                "version": "0.1.0",
-                "checks": checks,
-                "signals": operational_signals(),
-            },
+            content={"status": content["status"]} if settings.self_hosted_origin else content,
+            headers={"X-Intriqo-Scope": "control-plane"},
         )
+
+    if settings.self_hosted_origin:
+        @app.get("/operational", tags=["health"])
+        async def operational_check() -> JSONResponse:
+            from intriqo.api.runtime_health import monitoring
+
+            response = await readiness_check()
+            state = monitoring(response.status_code == 200)["status"]
+            return JSONResponse({"status": state}, status_code=200 if state == "ready" else 503)
 
     # ── Register v1 routers ───────────────────────────────────────────────────
     from intriqo.api.v1.router import v1_router  # noqa: PLC0415

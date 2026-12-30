@@ -20,10 +20,14 @@ def service_scopes(subject: str) -> list[str]:
     return sorted(scopes)
 
 
-def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = None) -> str:
+def create_access_token(
+    subject: str, role: str, extra: dict[str, Any] | None = None, *, browser: bool = False
+) -> str:
     settings = get_settings()
     now = int(time.time())
     service = role == "AGENT"
+    if browser and service:
+        raise ValueError("Service identities cannot create browser sessions")
     lifetime = (
         settings.service_token_expire_minutes
         if service
@@ -38,7 +42,7 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
         iss=settings.jwt_issuer,
         aud=settings.jwt_audience,
         jti=str(uuid.uuid4()),
-        purpose="service_access" if service else "human_access",
+        purpose="browser_session" if browser else "service_access" if service else "human_access",
         scope=service_scopes(subject) if service else ["human"],
         auth_version=0,
     )
@@ -49,7 +53,7 @@ def create_access_token(subject: str, role: str, extra: dict[str, Any] | None = 
     return jwt.encode(payload, settings.jwt_secret_key, algorithm="HS256")
 
 
-def _decode_access_token(token: str) -> dict[str, Any]:
+def _decode_access_token(token: str, *, browser: bool = False) -> dict[str, Any]:
     settings = get_settings()
     payload = jwt.decode(
         token,
@@ -90,7 +94,10 @@ def _decode_access_token(token: str) -> dict[str, Any]:
         or payload["iat"] > now
         or payload["nbf"] < payload["iat"]
         or not 0 < payload["exp"] - payload["iat"] <= maximum * 60
-        or payload.get("purpose") != ("service_access" if service else "human_access")
+        or (browser and service)
+        or payload.get("purpose") != (
+            "browser_session" if browser else "service_access" if service else "human_access"
+        )
         or payload.get("aud") != settings.jwt_audience
         or not isinstance(payload.get("scope"), list)
         or any(not isinstance(x, str) for x in payload["scope"])
@@ -104,8 +111,8 @@ def _decode_access_token(token: str) -> dict[str, Any]:
     return payload
 
 
-def decode_access_token(token: str) -> dict[str, Any]:
+def decode_access_token(token: str, *, browser: bool = False) -> dict[str, Any]:
     try:
-        return _decode_access_token(token)
+        return _decode_access_token(token, browser=browser)
     except (TypeError, ValueError, KeyError, OverflowError):
         raise JWTError("Malformed access claims") from None

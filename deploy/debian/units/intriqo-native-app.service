@@ -1,0 +1,23 @@
+[Unit]
+Description=Intriqo installed console
+Requires=intriqo-native-db.service
+After=intriqo-native-db.service
+PartOf=intriqo-native.target
+ConditionPathExists=/etc/intriqo-native/app.env
+
+[Service]
+User=intriqo-native-app
+Group=intriqo-native-app
+WorkingDirectory=/usr/lib/intriqo-native
+EnvironmentFile=/etc/intriqo-native/app.env
+Environment=PYTHONPATH=/usr/lib/intriqo-native/control-plane/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/var/lib/intriqo-native/venv/bin/python -m uvicorn intriqo.api.installed:app --host ${INTRIQO_BIND_HOST} --port ${INTRIQO_PORT} --no-access-log --no-proxy-headers
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+ReadWritePaths=/var/lib/intriqo-native/credentials

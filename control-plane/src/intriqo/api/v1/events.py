@@ -71,13 +71,18 @@ async def create_event(
     """Ingest a SecurityEvent from an existing detector or advisory producer."""
     if user.role == "AGENT":
         agent_scope.require_ingester(user.username)
-    advisory = payload.event_type.strip().upper() == "ML_CLASSIFICATION"
+    event_type = payload.event_type.strip().upper()
+    advisory = event_type == "ML_CLASSIFICATION"
     settings = get_settings()
     enrolled = user.role == "AGENT" and user.username in settings.ml_classification_actors
     if advisory != enrolled or (
         enrolled and user.username in settings.trusted_event_ingestion_actors
     ):
         agent_scope.deny(user.username, "classification_ingestion")
+    if user.role == "AGENT" and settings.ml_anomaly_ingestion_actors:
+        anomaly_worker = user.username in settings.ml_anomaly_ingestion_actors
+        if anomaly_worker != (event_type == "ML_ANOMALY"):
+            agent_scope.deny(user.username, "anomaly_ingestion")
     try:
         event = await ingest_event(db, payload, actor=user.username, actor_role=user.role)
     except DuplicateEventError as e:
@@ -87,9 +92,8 @@ async def create_event(
         )
     stored = await EventRepository(db).get_by_id(event.event_id)
     response = _to_response(stored or event)
-    if advisory:
-        # Report a receipt only after the event and its audit entry commit.
-        await db.commit()
+    # A receipt acknowledges the event and its transactional side effects.
+    await db.commit()
     return response
 
 

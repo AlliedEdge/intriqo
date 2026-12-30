@@ -1,0 +1,78 @@
+name: Self-hosted release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+    env:
+      INTRIQO_IMAGE_REPOSITORY: ghcr.io/alliededge/intriqo
+      INTRIQO_PORT: '18761'
+      SELF_HOSTED_ORIGIN: http://127.0.0.1:18761
+      INTRIQO_FROM_SOURCE: '1'
+      INTRIQO_CONFIG: ${{ runner.temp }}/intriqo-release.env
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Resolve version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version=${GITHUB_REF_NAME#v}
+          else
+            version="0.0.0-ci.${GITHUB_RUN_ID}"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
+          echo "INTRIQO_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build images
+        run: |
+          deploy/compose/intriqo configure
+          deploy/compose/intriqo --profile ml build
+      - name: Verify clean install, runtime, and persistence
+        run: |
+          deploy/compose/intriqo -p intriqo-release-ci up -d --no-build --wait --wait-timeout 120
+          python3 deploy/compose/smoke.py --url "$SELF_HOSTED_ORIGIN" --project intriqo-release-ci
+      - name: Verify release bundle
+        run: |
+          deploy/release.sh "$INTRIQO_VERSION" "$RUNNER_TEMP/intriqo-release"
+          cd "$RUNNER_TEMP/intriqo-release"
+          sha256sum --check SHA256SUMS
+          tar -xzf "intriqo-$INTRIQO_VERSION-compose.tar.gz"
+          "./intriqo-$INTRIQO_VERSION-compose/intriqo" config --quiet
+        env:
+          INTRIQO_FROM_SOURCE: '0'
+      - name: Publish images
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in app engine worker ml; do
+            docker push "$INTRIQO_IMAGE_REPOSITORY/$image:$INTRIQO_VERSION"
+          done
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INTRIQO_RELEASE_PIN_IMAGES: '1'
+        run: |
+          deploy/release.sh "$INTRIQO_VERSION" "$RUNNER_TEMP/intriqo-release"
+          cd "$RUNNER_TEMP/intriqo-release"
+          sha256sum --check SHA256SUMS
+          flags=()
+          if [[ "$INTRIQO_VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" "intriqo-$INTRIQO_VERSION-compose.tar.gz" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file RELEASE-NOTES.md "${flags[@]}"
+      - name: Remove disposable stack
+        if: always()
+        run: |
+          if [ -f "$INTRIQO_CONFIG" ]; then
+            deploy/compose/intriqo -p intriqo-release-ci --profile ml down --volumes
+          fi

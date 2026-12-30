@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["./*.ts", "./*.tsx", "../src/vite-env.d.ts"],
+  "compilerOptions": {
+    "baseUrl": "..",
+    "paths": {
+      "@/app/providers/AuthProvider": ["installed/AuthProvider.tsx"],
+      "@/api": ["installed/api.ts"],
+      "@/*": ["src/*"]
+    }
+  }
+}

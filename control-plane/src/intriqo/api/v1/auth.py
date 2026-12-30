@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from intriqo.auth import rate_limit
 from intriqo.auth import service as auth_service
 from intriqo.auth.dependencies import AuthUser
+from intriqo.config import get_settings
 from intriqo.db.session import get_db
 from intriqo.schemas.auth import (
     EmailRequest,
@@ -38,9 +39,12 @@ async def register(
 @router.post("/login", response_model=TokenResponse)
 async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)) -> TokenResponse:
     """Authenticate and receive a JWT access token."""
+    peer = request.client.host if request.client else None
+    if get_settings().self_hosted_origin:
+        rate_limit.enforce(rate_limit._installed_login_peer, rate_limit.client_key(peer))
     rate_limit.enforce(
         rate_limit._login,
-        rate_limit.client_key(request.client.host if request.client else None, payload.username),
+        rate_limit.client_key(peer, payload.username),
     )
     return await auth_service.login(db, payload)
 

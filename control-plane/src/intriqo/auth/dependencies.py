@@ -12,11 +12,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError
 
 from intriqo.auth.tokens import decode_access_token, service_scopes
+from intriqo.auth.browser import active_session, cookie_name, require_origin
 from intriqo.config import get_settings
 from intriqo.db.session import get_db
 from intriqo.db.models.user import User
@@ -34,24 +35,35 @@ class CurrentUser:
 
 
 async def _extract_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: AsyncSession = Depends(get_db),
 ) -> CurrentUser:
     """Validate the Bearer token and return the authenticated user."""
-    if credentials is None:
+    browser = credentials is None and bool(get_settings().self_hosted_origin)
+    token = request.cookies.get(cookie_name()) if browser else (
+        credentials.credentials if credentials else None
+    )
+    if token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"error": {"code": "MISSING_TOKEN", "message": "Authentication required"}},
             headers={"WWW-Authenticate": "Bearer"},
         )
     try:
-        payload = decode_access_token(credentials.credentials)
+        payload = decode_access_token(token, browser=browser)
     except JWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail={"error": {"code": "INVALID_TOKEN", "message": "Token is invalid or expired"}},
             headers={"WWW-Authenticate": "Bearer"},
         )
+    if browser:
+        if request.method not in {"GET", "HEAD", "OPTIONS"}:
+            require_origin(request)
+        session = await active_session(db, token)
+        if session is None or session.user_id != payload["user_id"]:
+            raise HTTPException(401, detail="Browser session has expired or ended")
     if (not isinstance(payload.get("sub"), str) or not payload["sub"].strip()
             or payload.get("role") not in {"ADMIN", "ANALYST", "AGENT"}):
         raise HTTPException(status_code=401, detail={"error": {

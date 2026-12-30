@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/runtime.Dockerfile
+      target: app
+  sensor:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/Engine.Dockerfile
+  spool:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/runtime.Dockerfile
+      target: worker
+  ml:
+    build:
+      context: ../..
+      dockerfile: deploy/compose/runtime.Dockerfile
+      target: ml

@@ -161,6 +161,13 @@ intriqo/
 
 ## Quick Start
 
+For a self-hosted installation, use the versioned Compose bundle when one is available in
+[GitHub Releases](https://github.com/AlliedEdge/intriqo/releases), or build it from source.
+The installed console opens directly to administrator setup or sign-in.
+See [Self-host Intriqo](docs/self-hosting.md) for installation, capture, upgrades, and removal.
+
+### Host-process developer workflow
+
 **Prerequisites:** CMake ≥ 3.24, Python ≥ 3.10, Node.js ≥ 20, Docker + Compose.
 The reproducible local runtime uses PostgreSQL plus the existing host-process
 Control Plane, agent poller, optional ML worker, C++ engine, and Vite dashboard.

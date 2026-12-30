@@ -1,0 +1,26 @@
+[Unit]
+Description=Intriqo %i worker
+Requires=intriqo-native-app.service
+After=intriqo-native-app.service
+PartOf=intriqo-native.target
+
+[Service]
+User=intriqo-native-jobs
+Group=intriqo-native-jobs
+WorkingDirectory=/usr/lib/intriqo-native
+EnvironmentFile=/etc/intriqo-native/worker.env
+Environment=PYTHONPATH=/usr/lib/intriqo-native/agents/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+Environment=INTRIQO_CREDENTIAL_FILE=/var/lib/intriqo-native/credentials/%i/token
+ExecStartPre=/usr/lib/intriqo-native/manage wait
+ExecStart=/var/lib/intriqo-native/venv/bin/python worker.py %i
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+InaccessiblePaths=-/etc/intriqo-native
+ReadWritePaths=/var/lib/intriqo-native/spool /var/lib/intriqo-native/capture
+UMask=0077

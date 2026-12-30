@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+case "$1" in
+  configure)
+    for account in db app jobs sensor; do
+      name="intriqo-native-$account"
+      if ! getent passwd "$name" >/dev/null; then
+        adduser --system --group --no-create-home --quiet "$name"
+      fi
+    done
+    install -d -m 0755 /var/lib/intriqo-native
+    install -d -m 0700 /etc/intriqo-native
+    install -d -m 0770 -o intriqo-native-jobs -g intriqo-native-jobs /var/lib/intriqo-native/spool
+    install -d -m 2770 -o intriqo-native-sensor -g intriqo-native-jobs /var/lib/intriqo-native/capture
+    install -d -m 0751 -o intriqo-native-app -g intriqo-native-app /var/lib/intriqo-native/credentials
+    for worker in spool investigation ml; do
+      install -d -m 2750 -o intriqo-native-app -g intriqo-native-jobs "/var/lib/intriqo-native/credentials/$worker"
+    done
+    /usr/lib/intriqo-native/manage install-runtime
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload
+      if systemctl is-enabled --quiet intriqo-native.target && [ -f /etc/intriqo-native/app.env ]; then
+        systemctl start intriqo-native-db.service
+        /usr/lib/intriqo-native/manage migrate
+        systemctl start intriqo-native.target
+      fi
+    fi
+    ;;
+esac

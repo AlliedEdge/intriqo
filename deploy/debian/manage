@@ -1,0 +1,90 @@
+#!/bin/sh
+set -eu
+install=/usr/lib/intriqo-native
+state=/var/lib/intriqo-native
+config=/etc/intriqo-native
+db=/usr/lib/postgresql/18/bin
+
+case "${1:-}" in
+    install-runtime)
+        build=$(mktemp -d "$state/.venv.XXXXXXXX")
+        trap 'rm -rf -- "$build"' EXIT
+        chmod 0755 "$build"
+        /usr/bin/python3.14 -m venv --without-pip "$build"
+        /usr/bin/python3.14 - "$install/wheels" "$build" <<'PY'
+from pathlib import Path
+import sys
+
+wheelhouse, target = map(Path, sys.argv[1:])
+pip = next(wheelhouse.glob("pip-*.whl"))
+sys.path.insert(0, str(pip))
+from pip._internal.cli.main import main
+raise SystemExit(main(["--python", str(target / "bin/python"), "install", "--no-index",
+                       "--find-links", str(wheelhouse), "-r", str(wheelhouse.parent / "requirements-runtime.txt")]))
+PY
+        # Use python -m entry points in a fixed symlink; venv scripts may include the staging path.
+        ln -sfn "${build##*/}" "$state/.venv-current"
+        prior=$(readlink "$state/venv" || true)
+        mv -Tf "$state/.venv-current" "$state/venv"
+        trap - EXIT
+        case "$prior" in .venv.*) rm -rf -- "$state/$prior" ;; esac
+        ;;
+    configure)
+        umask 077
+        if [ ! -e "$config/database.env" ]; then
+            /usr/bin/python3.14 "$install/native-configure.py"
+        fi
+        install -d -m 0700 -o intriqo-native-db -g intriqo-native-db /var/lib/intriqo-native-db
+        export INTRIQO_DB_OWNER_PASSWORD INTRIQO_DB_API_PASSWORD
+        . "$config/database.env"
+        if [ ! -f /var/lib/intriqo-native-db/PG_VERSION ]; then
+            pwfile=$(mktemp /tmp/intriqo-db-password.XXXXXXXX)
+            trap 'rm -f -- "$pwfile"' EXIT
+            printf '%s\n' "$POSTGRES_PASSWORD" >"$pwfile"
+            chown intriqo-native-db "$pwfile"
+            runuser -u intriqo-native-db -- "$db/initdb" -D /var/lib/intriqo-native-db \
+                --auth=scram-sha-256 --username=postgres --pwfile="$pwfile" >/dev/null
+        fi
+        systemctl start intriqo-native-db.service
+        export PGHOST=/run/intriqo-native-db PGPASSWORD="$POSTGRES_PASSWORD" POSTGRES_DB=intriqo POSTGRES_USER=postgres
+        if [ -z "$("$db/psql" -U postgres -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname='intriqo'")" ]; then
+            "$db/createdb" -U postgres intriqo
+        fi
+        PATH="$db:$PATH" "$install/postgres-init.sh"
+        "$install/manage" migrate
+        systemctl enable --now intriqo-native.target
+        printf '%s\n' 'Open http://127.0.0.1:8080. Run sudo intriqo-native setup-code to display the setup code.'
+        ;;
+    migrate)
+        exec env -i PATH=/usr/bin:/bin "$install/manage" migrate-clean
+        ;;
+    migrate-clean)
+        . "$config/database.env"
+        cd "$install"
+        export DATABASE_URL="postgresql+asyncpg://intriqo_owner:$INTRIQO_DB_OWNER_PASSWORD@localhost/intriqo"
+        export DATABASE_SOCKET_DIR=/run/intriqo-native-db PYTHONPATH="$install/control-plane/src"
+        export PYTHONDONTWRITEBYTECODE=1
+        exec "$state/venv/bin/python" migrate.py
+        ;;
+    setup-code)
+        sed -n 's/^SETUP_TOKEN=//p' "$config/app.env"
+        ;;
+    wait)
+        exec "$state/venv/bin/python" -c '
+import time
+from urllib.request import urlopen
+for _ in range(60):
+    try:
+        urlopen("http://127.0.0.1:" + __import__("os").environ["INTRIQO_PORT"] + "/ready", timeout=2).close()
+        break
+    except OSError:
+        time.sleep(1)
+else:
+    raise SystemExit("The control plane is unavailable")
+'
+        ;;
+    *)
+        echo "Usage: intriqo-native configure | setup-code" >&2
+        exit 2
+        ;;
+esac

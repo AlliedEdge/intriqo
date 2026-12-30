@@ -1,0 +1,78 @@
+#!/bin/sh
+set -eu
+directory=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+config=${INTRIQO_CONFIG:-"$directory/intriqo.env"}
+
+if [ "${1:-}" = configure ]; then
+    shift
+    python3 - "$config" <<'PY'
+import os
+import secrets
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+lines = []
+for name in ("POSTGRES_PASSWORD", "INTRIQO_DB_OWNER_PASSWORD", "INTRIQO_DB_API_PASSWORD",
+             "JWT_SECRET_KEY", "SETUP_TOKEN"):
+    lines.append(f"{name}={secrets.token_urlsafe(48)}")
+lines += [
+    "INTRIQO_BIND_HOST=127.0.0.1",
+    "INTRIQO_PORT=8080",
+    "SELF_HOSTED_ORIGIN=http://127.0.0.1:8080",
+    "INTRIQO_TRUSTED_HOSTS='[\"127.0.0.1\",\"localhost\",\"app\"]'",
+    "INTRIQO_INTERFACE=lo",
+]
+try:
+    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as output:
+        output.write("\n".join(lines) + "\n")
+except FileExistsError:
+    raise SystemExit(f"Configuration already exists at {path}")
+print(f"Created {path}")
+PY
+    exit
+fi
+
+if [ ! -f "$config" ]; then
+    echo "Run ./intriqo configure first." >&2
+    exit 2
+fi
+
+if [ "${1:-}" = setup-code ]; then
+    sed -n 's/^SETUP_TOKEN=//p' "$config"
+    exit
+fi
+
+bind=${INTRIQO_BIND_HOST:-$(sed -n 's/^INTRIQO_BIND_HOST=//p' "$config")}
+case "${bind:-127.0.0.1}" in
+    127.*|::1) ;;
+    *) echo "Use a loopback bind address and a TLS reverse proxy for remote access." >&2; exit 2 ;;
+esac
+
+case " $* " in
+    *" --profile ml "*|*" --profile=ml "*) export INTRIQO_ML_REQUIRED=true ;;
+esac
+case ",${COMPOSE_PROFILES:-}," in
+    *,ml,*) export INTRIQO_ML_REQUIRED=true ;;
+esac
+case " $* " in
+    *" up "*)
+        case " $* " in
+            *" --wait "*) ;;
+            *" -d "*|*" --detach "*) set -- "$@" --wait ;;
+        esac
+        case " $* " in
+            *" --wait-timeout "*|*" --wait-timeout="*) ;;
+            *" --wait "*) set -- "$@" --wait-timeout 120 ;;
+        esac
+        ;;
+esac
+
+if [ "${INTRIQO_FROM_SOURCE:-0}" = 1 ]; then
+    set -- -f "$directory/compose.source.yaml" "$@"
+fi
+set -- --env-file "$config" -f "$directory/compose.yaml" "$@"
+if [ -f "$directory/release.env" ]; then
+    set -- --env-file "$directory/release.env" "$@"
+fi
+exec docker compose "$@"

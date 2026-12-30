@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     )
     database_transport: Literal["local", "verify-full"] = "local"
     database_ca_file: str | None = None
+    database_socket_dir: str | None = None
 
     @field_validator("database_ca_file", mode="before")
     @classmethod
@@ -59,6 +60,8 @@ class Settings(BaseSettings):
             url = url.update_query_dict(query)
         elif "sslmode" not in url.query:
             url = url.update_query_dict({"sslmode": "disable"})
+        if self.database_socket_dir:
+            url = url.update_query_dict({"host": self.database_socket_dir})
         return url.render_as_string(hide_password=False)
 
     # ── JWT / Auth ───────────────────────────────────────────────────────────
@@ -68,6 +71,8 @@ class Settings(BaseSettings):
     jwt_audience: str = "intriqo-api"
     service_token_expire_minutes: int = Field(default=15, ge=1, le=60)
     public_registration: bool = False
+    self_hosted_origin: str | None = None
+    setup_token: SecretStr | None = None
     api_transport: Literal["loopback"] = "loopback"
     trusted_hosts: list[str] = ["localhost", "127.0.0.1", "[::1]"]
     trusted_proxy_ips: list[str] = []
@@ -132,6 +137,7 @@ class Settings(BaseSettings):
     threat_intel_agent_actors: list[str] = []
     investigation_agent_actors: list[str] = ["investigation-agent-local"]
     ml_classification_actors: list[str] = []
+    ml_anomaly_ingestion_actors: list[str] = []
     event_ingestion_actors: list[str] = ["ids-engine-local"]
 
     # ── Deterministic investigation dispatch ─────────────────────────────────
@@ -162,6 +168,28 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def security_contract(self):
+        if self.database_socket_dir and (
+            self.database_transport != "local"
+            or not self.database_socket_dir.startswith("/")
+            or make_url(self.database_url).host not in {"localhost", "127.0.0.1", "::1"}
+        ):
+            raise ValueError("DATABASE_SOCKET_DIR requires a local PostgreSQL URL and an absolute path")
+        if self.self_hosted_origin:
+            origin = urlsplit(self.self_hosted_origin)
+            secret = self.setup_token.get_secret_value() if self.setup_token else ""
+            if (
+                self.app_env != "production"
+                or self.cors_allow_origins
+                or self.self_hosted_origin != f"{origin.scheme}://{origin.netloc}"
+                or origin.hostname not in self.trusted_hosts
+                or origin.username is not None
+                or origin.password is not None
+                or origin.scheme not in {"http", "https"}
+                or (origin.scheme == "http" and origin.hostname not in {"localhost", "127.0.0.1"})
+                or not re.fullmatch(r"[A-Za-z0-9_-]{43,128}", secret)
+                or len(set(secret)) < 16
+            ):
+                raise ValueError("Invalid self-hosted origin or setup configuration")
         if self.app_env != "production":
             return self
         invalid = []
@@ -252,6 +280,12 @@ class Settings(BaseSettings):
             set(self.event_ingestion_actors) - set(self.trusted_event_ingestion_actors)
         ):
             invalid.append("ml_classification_actors")
+        if not set(self.ml_anomaly_ingestion_actors) <= (
+            set(self.event_ingestion_actors)
+            - set(self.trusted_event_ingestion_actors)
+            - set(self.ml_classification_actors)
+        ):
+            invalid.append("ml_anomaly_ingestion_actors")
         if not set(self.trusted_event_ingestion_actors) <= set(self.event_ingestion_actors):
             invalid.append("trusted_event_ingestion_actors")
         if self.auto_specialist_workflow and (

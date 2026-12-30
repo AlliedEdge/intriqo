@@ -1,0 +1,21 @@
+[Unit]
+Description=Intriqo packet capture
+PartOf=intriqo-native.target
+After=intriqo-native-worker@spool.service
+ConditionPathExists=/etc/intriqo-native/sensor.env
+
+[Service]
+User=intriqo-native-sensor
+Group=intriqo-native-jobs
+EnvironmentFile=/etc/intriqo-native/sensor.env
+ExecStart=/usr/lib/intriqo-native/sensor.sh
+Restart=on-failure
+RestartSec=3
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/intriqo-native/capture
+UMask=0007

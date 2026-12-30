@@ -1,0 +1,13 @@
+*
+!CMakeLists.txt
+!engine/
+!engine/CMakeLists.txt
+!engine/src/
+!engine/src/**
+!engine/tools/
+!engine/tools/**
+!engine/include/
+!engine/include/**
+!deploy/
+!deploy/compose/
+!deploy/compose/sensor.sh

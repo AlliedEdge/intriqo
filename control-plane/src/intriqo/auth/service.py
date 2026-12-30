@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import re
@@ -225,14 +226,14 @@ async def register_user(
     return UserResponse.model_validate(user)
 
 
-async def login(db: AsyncSession, payload: LoginRequest) -> TokenResponse:
+async def login(db: AsyncSession, payload: LoginRequest, *, browser: bool = False) -> TokenResponse:
     repo = UserRepository(db)
     user = await repo.get_by_username(payload.username)
 
     if (
         user is None
         or len(payload.password.encode("utf-8")) > 72
-        or not verify_password(payload.password, user.hashed_password)
+        or not await asyncio.to_thread(verify_password, payload.password, user.hashed_password)
     ):
         await audit_service.record(
             db,
@@ -273,6 +274,7 @@ async def login(db: AsyncSession, payload: LoginRequest) -> TokenResponse:
         subject=user.username,
         role=user.role,
         extra={"user_id": user.id, "auth_version": user.auth_version},
+        browser=browser,
     )
 
     await audit_service.record(
