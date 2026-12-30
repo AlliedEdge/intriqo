@@ -308,6 +308,13 @@ def operational_signals() -> dict:
                 signals["spool"] = "warning"
             else:
                 signals["spool"] = "ok"
+            if os.getenv("INTRIQO_RUNTIME_HEALTH"):
+                from intriqo.api.runtime_health import worker_state
+                if worker_state("spool", _time.time()) != "ready":
+                    signals["spool"] = "warning"
+            signals["spool_backpressure"] = spool.get("backpressure", False)
+            signals["spool_input_backlog_bytes"] = spool.get("input_backlog_bytes", 0)
+            signals["spool_rejected_inputs"] = spool.get("rejected_input", 0)
             signals["spool_pending"] = pending
             signals["spool_quarantined"] = quarantined
             signals["spool_disk_pressure"] = disk_pressure

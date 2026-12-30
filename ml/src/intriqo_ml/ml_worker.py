@@ -20,7 +20,7 @@ import stat
 import sys
 import threading
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Protocol, TextIO
@@ -81,6 +81,7 @@ def iter_bounded_jsonl(
     follow: bool = False,
     stop_event: threading.Event | None = None,
     poll_seconds: float = DEFAULT_FOLLOW_POLL_SECONDS,
+    progress: Callable[[], None] | None = None,
 ) -> Iterator[InputLine]:
     """Yield complete bounded physical lines.
 
@@ -102,6 +103,8 @@ def iter_bounded_jsonl(
     buffered = bytearray()
     oversized = False
     while True:
+        if progress:
+            progress()
         if stop.is_set():
             if buffered or oversized:
                 line_number += 1
@@ -432,6 +435,7 @@ class MLWorker:
         )
         self.stop_event = threading.Event()
         self._output_lock = threading.Lock()
+        self._last_delivery_ok = True
         self._inference_thread: threading.Thread | None = None
 
     @property
@@ -455,9 +459,12 @@ class MLWorker:
         )
 
         inference_stop = threading.Event()
+        last_inference_poll = time.monotonic()
 
         def inference_loop() -> None:
+            nonlocal last_inference_poll
             while True:
+                last_inference_poll = time.monotonic()
                 try:
                     item = work.get(timeout=0.05)
                 except queue.Empty:
@@ -476,10 +483,31 @@ class MLWorker:
         inference_thread = threading.Thread(target=inference_loop, name="ml-inference", daemon=True)
         self._inference_thread = inference_thread
         inference_thread.start()
+        heartbeat = os.environ.get("INTRIQO_ML_HEARTBEAT")
+        last_update = 0.0
+        last_probe = 0.0
+        transport_ready = False
+
+        def progress() -> None:
+            nonlocal last_update, last_probe, transport_ready
+            if heartbeat and time.monotonic() - last_update >= 2:
+                if time.monotonic() - last_probe >= 4:
+                    transport_ready = isinstance(self.transport, ControlPlaneTransport) and self.transport.ready()
+                    last_probe = time.monotonic()
+                healthy = (
+                    transport_ready and self._last_delivery_ok
+                    and inference_thread.is_alive() and not work.full()
+                    and time.monotonic() - last_inference_poll < 20
+                    and self.detector.state is DetectorState.READY
+                )
+                _write_status(Path(heartbeat), "ready" if healthy else "degraded", self.detector.state.value)
+                Path(heartbeat).chmod(0o644)
+                last_update = time.monotonic()
+
         self.stats.set("status", "running")
         try:
             for line in iter_bounded_jsonl(
-                stream, follow=follow, stop_event=self.stop_event, poll_seconds=poll_seconds
+                stream, follow=follow, stop_event=self.stop_event, poll_seconds=poll_seconds, progress=progress
             ):
                 self.stats.add("lines_read")
                 if line.error is not None:
@@ -602,12 +630,16 @@ class MLWorker:
             delivery = self.transport.send(payload)
             status = getattr(delivery, "status", None)
             if status is DeliveryStatus.DELIVERED or status == DeliveryStatus.DELIVERED:
+                self._last_delivery_ok = True
                 self.stats.add("delivered")
             elif status is DeliveryStatus.DUPLICATE or status == DeliveryStatus.DUPLICATE:
+                self._last_delivery_ok = True
                 self.stats.add("delivery_duplicates")
             else:
+                self._last_delivery_ok = False
                 self.stats.add("delivery_failures")
         except Exception:  # noqa: BLE001 - delivery failures are payload-free
+            self._last_delivery_ok = False
             self.stats.add("delivery_failures")
 
     def _update_detector_state(self) -> None:

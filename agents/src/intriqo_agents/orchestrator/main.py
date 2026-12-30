@@ -11,6 +11,7 @@ import sys
 import threading
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from intriqo_agents.contracts.security_event import SecurityEvent
@@ -103,6 +104,8 @@ def _claim_task(
     client: ControlPlaneClient,
     task_id: str,
     logger: logging.Logger,
+    *,
+    polling: bool = False,
 ) -> dict[str, Any] | None:
     """Claim a task and return its lease proof without logging the token."""
     try:
@@ -114,23 +117,39 @@ def _claim_task(
         if exc.status_code == 409:
             logger.info("Skipping task_id='%s': claim conflict: %s", task_id, exc)
         else:
+            if polling:
+                raise
             logger.error("Could not claim task_id='%s': %s", task_id, exc)
         return None
     except Exception as exc:  # noqa: BLE001 - a failed claim must never execute unclaimed work
+        if polling:
+            raise
         logger.error("Could not claim task_id='%s': %s", task_id, exc)
         return None
 
     claim_token = claim.get("claim_token")
     if not isinstance(claim_token, str) or not claim_token.strip():
+        if polling:
+            raise ValueError("Missing claim token")
         logger.error("Could not claim task_id='%s': response did not include a claim token", task_id)
         return None
     return claim
+
+
+def _poll_status(state: str) -> None:
+    destination = os.environ.get("INTRIQO_POLL_STATUS")
+    if destination:
+        path = Path(destination)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"state": state}))
+        temporary.replace(path)
 
 
 def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> int:
     """Process each recoverable persisted investigation task once."""
     logger = logging.getLogger("intriqo.agents.poller")
     processed = 0
+    poll_ok = True
     tasks = client.list_tasks(task_type="INVESTIGATION")
     supported = {"INVESTIGATION"}
     registry = getattr(orchestrator, "registry", None)
@@ -144,8 +163,8 @@ def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> in
         supported.add("RESPONSE")
         tasks += client.list_tasks(task_type="RESPONSE")
     for task in tasks:
-        cancellation = getattr(orchestrator, "cancellation", None)
-        if cancellation is not None and cancellation.is_set():
+        stop_claims = getattr(orchestrator, "stop_claims", None)
+        if stop_claims is not None and stop_claims.is_set():
             break
         if (
             task.get("task_type") not in supported
@@ -158,16 +177,26 @@ def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> in
                 "Skipping persisted investigation task without task_id"
             )
             continue
-        claim = _claim_task(client, task_id, logger)
+        try:
+            claim = _claim_task(client, task_id, logger, polling=True)
+        except Exception as exc:  # noqa: BLE001 - keep processing independent tasks
+            poll_ok = False
+            logger.error("Could not claim task_id='%s': %s", task_id, exc)
+            continue
         if claim is None:
             continue
         try:
             result = orchestrator.execute_task(task_id, claim["claim_token"])
         except Exception as exc:  # noqa: BLE001 - one malformed task must not starve the queue
+            poll_ok = False
             logger.error("Task execution failed for task_id='%s': %s", task_id, exc)
             continue
+        if result.status == "FAILED":
+            poll_ok = False
+        _poll_status("ready" if poll_ok else "failed")
         processed += 1
         logger.info("Processed task_id='%s' status='%s'", task_id, result.status)
+    _poll_status("ready" if poll_ok else "failed")
     return processed
 
 
@@ -242,12 +271,13 @@ def run_polling(
                                   configured_correlation(), ResponseAgent()])
         orchestrator = AgentOrchestrator(registry, client)
         try:
-            orchestrator.cancellation = stop
+            orchestrator.stop_claims = stop
             orchestrator.reasoning = configured_reasoning(registry)
             while not stop.is_set():
                 try:
                     poll_once(client, orchestrator)
                 except Exception as exc:  # noqa: BLE001 - keep polling after transient failures
+                    _poll_status("failed")
                     logger.error("Agent poll failed: %s", exc)
 
                 # Credential reload (Phase 8.4): applied only between poll
@@ -266,7 +296,7 @@ def run_polling(
                         try:
                             client = factory(token=new_token)
                             orchestrator = AgentOrchestrator(registry, client)
-                            orchestrator.cancellation = stop
+                            orchestrator.stop_claims = stop
                             orchestrator.reasoning = configured_reasoning(registry)
                         except Exception as exc:  # noqa: BLE001
                             logger.error("client rebuild failed: %s", exc)

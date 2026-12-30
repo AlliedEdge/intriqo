@@ -39,6 +39,8 @@ def _build_engine(database_url: str) -> AsyncEngine:
         connect_args["ssl"] = ssl.create_default_context(cafile=settings.database_ca_file)
     else:
         connect_args["ssl"] = False
+        if settings.database_socket_dir:
+            connect_args["host"] = settings.database_socket_dir
     url = url.difference_update_query(["sslmode"])
     return create_async_engine(
         url, echo=False, hide_parameters=True, pool_pre_ping=True,

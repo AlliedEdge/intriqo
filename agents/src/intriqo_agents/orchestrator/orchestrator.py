@@ -52,6 +52,9 @@ class AgentOrchestrator:
         self.reasoning = reasoning
         self.metrics = ExecutionMetrics()
         self.cancellation = threading.Event()
+        # The poller drains a live lease on shutdown. Explicit execution cancellation
+        # remains a separate lifecycle outcome.
+        self.stop_claims: threading.Event | None = None
 
     def execute_task(
         self,

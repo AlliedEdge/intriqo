@@ -5,11 +5,10 @@ ARCHITECTURE
 ------------
 The engine writes security events as JSONL to a file sink.  This service tails
 that file, persists each event to a local SQLite database before acknowledging
-it as "seen", and delivers each event to the Control Plane with bounded retry.
+it as "seen", and delivers each event to the Control Plane with bounded retry delay.
 
 Separation of concerns:
-  - The C++ engine never loses events to delivery failures; it always writes to
-    the durable spool file.
+  - Recovery begins at the complete JSONL record boundary.
   - This service owns the delivery-state machine: PENDING → DELIVERING →
     DELIVERED | QUARANTINED.
   - The Control Plane deduplicates by event_id, so safe at-least-once delivery
@@ -17,26 +16,10 @@ Separation of concerns:
 
 DURABILITY BOUNDARY
 -------------------
-Events are durable once they are written to the C++ engine output file AND
-flushed.  This service reads the file; a process crash between the engine's
-file flush and this service's SQLite INSERT loses at most the events written to
-the file after the last committed read position.  This window is bounded by
-INTRIQO_SPOOL_TAIL_INTERVAL_SECONDS (default 0.5 s).
-
-The SQLite database uses WAL mode so a crash during INSERT does not corrupt
-already-committed rows.
-
-DELIVERY STATE MACHINE
-----------------------
-
-  PENDING  ──► DELIVERING ──► DELIVERED  (normal path)
-               │
-               ├──► PENDING   (transient error: connection refused, timeout,
-               │               5xx, 408, 429 — with exponential backoff)
-               │
-               └──► QUARANTINED  (permanent: 401, 403, invalid payload,
-                                  conflicting duplicate with different hash,
-                                  max retries exceeded)
+Complete newline-terminated records on retained local storage are replayable.
+SQLite WAL FULL commits enqueue or reject records and their cursor together.
+Transient delivery errors retry indefinitely with capped exponential backoff.
+See docs/runtime-reliability.md for failure boundaries and operator recovery.
 
 DEDUPLICATION
 -------------
@@ -62,7 +45,7 @@ Environment variables (all optional):
                                Default: 536870912 (512 MiB)
   INTRIQO_SPOOL_TAIL_INTERVAL  File tail poll interval in seconds
                                Default: 0.5
-  INTRIQO_SPOOL_RETRY_MAX      Maximum delivery attempts before quarantine
+  INTRIQO_SPOOL_RETRY_MAX      Retry exponent ceiling
                                Default: 10
   INTRIQO_SPOOL_RETRY_BASE     Base backoff seconds (doubles each retry)
                                Default: 2
@@ -80,6 +63,7 @@ Environment variables (all optional):
 from __future__ import annotations
 
 import enum
+import fcntl
 import hashlib
 import json
 import logging
@@ -91,6 +75,7 @@ import sys
 import tempfile
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -129,12 +114,7 @@ class Config:
     ))
     # Maximum quarantined events before health reports degraded status.
     max_quarantine_warn: int = int(os.environ.get("INTRIQO_SPOOL_MAX_QUARANTINE_WARN", "10"))
-    # Phase 8.6A: enforceable input rotation.
-    # When the input file exceeds this size AND all bytes have been ingested
-    # (cursor is at EOF), the spool rotates it to <name>.N (no longer read)
-    # and starts a fresh file.  The engine appends to the new file.
-    # The rotated file is deleted after rotation_retention_seconds (default
-    # 24h) — all events in it are already in SQLite.
+    # Retired inputs remain readable until safely drained.
     input_rotate_bytes: int = int(os.environ.get(
         "INTRIQO_SPOOL_INPUT_ROTATE_BYTES", str(128 * 1024 * 1024)
     ))
@@ -143,7 +123,7 @@ class Config:
     rotation_retention_seconds: int = int(os.environ.get(
         "INTRIQO_SPOOL_ROTATION_RETENTION_SECONDS", str(86400)
     ))
-    # Hard cap on quarantined events.  When reached, NEW events are dropped
+    # Hard cap on quarantined events.  When reached, the cursor pauses
     # (overflow counter incremented) until the operator resolves the quarantine.
     max_quarantine_hard: int = int(os.environ.get(
         "INTRIQO_SPOOL_MAX_QUARANTINE_HARD", "1000"
@@ -174,6 +154,16 @@ class State(str, enum.Enum):
 # ---------------------------------------------------------------------------
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS input_offsets (
+    inode INTEGER PRIMARY KEY,
+    offset INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rejected_input (
+    digest TEXT PRIMARY KEY,
+    record BLOB NOT NULL,
+    reason TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS spool (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     event_id     TEXT NOT NULL UNIQUE,
@@ -214,7 +204,7 @@ def _content_hash(payload: str) -> str:
 def open_db(path: str) -> sqlite3.Connection:
     db = sqlite3.connect(path, timeout=10, isolation_level=None, check_same_thread=False)
     db.execute("PRAGMA journal_mode=WAL")
-    db.execute("PRAGMA synchronous=NORMAL")
+    db.execute("PRAGMA synchronous=FULL")
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(SCHEMA)
     return db
@@ -237,8 +227,8 @@ def _read_token_from_file(path: str) -> str:
             line = line.strip()
             if line.startswith("INTRIQO_CONTROL_PLANE_TOKEN="):
                 return line[len("INTRIQO_CONTROL_PLANE_TOKEN="):]
-    except Exception:
-        pass
+    except (OSError, UnicodeError) as exc:
+        logger.warning("credential read failed: %s", type(exc).__name__)
     return ""
 
 
@@ -293,14 +283,14 @@ def _deliver_one(
 
     code = resp.status_code
 
-    if 200 <= code < 300:
+    if code == 201:
         return DeliveryResult.DELIVERED, str(code)
 
-    if code in (408, 429, 500, 502, 503, 504):
+    if code in (408, 429) or code >= 500:
         return DeliveryResult.TRANSIENT, str(code)
 
     if code in (401, 403):
-        # Before declaring permanent, attempt to reload the credential file.
+        # Retry credential rotation immediately, otherwise use normal backoff.
         # get_token() reads from cfg.credential_file path on every call, using
         # pathlib.Path.read_text().  After atomic rename (tempfile → final path)
         # the new inode is at the same path, so read_text() always sees the
@@ -319,15 +309,15 @@ def _deliver_one(
                         content=payload.encode(),
                         headers={**_auth_headers(), "Content-Type": "application/json"},
                     )
-                    if 200 <= resp2.status_code < 300:
+                    if resp2.status_code == 201:
                         return DeliveryResult.DELIVERED, str(resp2.status_code)
                     if resp2.status_code in (401, 403):
-                        return DeliveryResult.PERMANENT, f"auth_{resp2.status_code}"
+                        return DeliveryResult.TRANSIENT, f"auth_{resp2.status_code}"
                     if resp2.status_code in (408, 429, 500, 502, 503, 504):
                         return DeliveryResult.TRANSIENT, str(resp2.status_code)
-                except Exception:
-                    pass
-        return DeliveryResult.PERMANENT, f"auth_{code}"
+                except httpx.HTTPError:
+                    logger.warning("credential retry interrupted")
+        return DeliveryResult.TRANSIENT, f"auth_{code}"
 
     if code == 409:
         # Determine if this is an idempotent duplicate or a conflicting one
@@ -349,15 +339,25 @@ def _canonical_event_hash(event: dict) -> str:
     destination_address, timestamp, description, and the full details dict.
     ingested_at and relationship fields (linked_*) are mutable and excluded.
     """
+    stamp = event.get("timestamp", "")
+    try:
+        instant = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+        if instant.tzinfo:
+            stamp = instant.astimezone(timezone.utc).isoformat()
+    except (AttributeError, OverflowError, ValueError):
+        pass
+    details = dict(event.get("details") or {})
+    if event.get("event_type") in {"PORT_SCAN", "UDP_SCAN", "SYN_FLOOD"}:
+        details.setdefault("detection_source", "DETERMINISTIC")
     canonical = {
         "event_id": event.get("event_id", ""),
         "event_type": event.get("event_type", ""),
         "severity": event.get("severity", ""),
         "source_address": event.get("source_address", ""),
         "destination_address": event.get("destination_address", ""),
-        "timestamp": event.get("timestamp", ""),
+        "timestamp": stamp,
         "description": event.get("description"),
-        "details": event.get("details") or {},
+        "details": details,
     }
     return hashlib.sha256(
         json.dumps(canonical, sort_keys=True, default=str).encode()
@@ -395,8 +395,8 @@ def _resolve_409(
                 return DeliveryResult.DUPLICATE, "idempotent_409"
             return DeliveryResult.CONFLICTING, "conflicting_duplicate"
         if resp.status_code in (401, 403):
-            # Can't read the stored event — treat as permanent auth failure
-            return DeliveryResult.PERMANENT, f"auth_{resp.status_code}_on_verify"
+            # Can't read the stored event — retry after credential renewal
+            return DeliveryResult.TRANSIENT, f"auth_{resp.status_code}_on_verify"
     except Exception:
         pass
     # Can't verify — treat as transient so the event is retried.
@@ -407,123 +407,126 @@ def _resolve_409(
 # Spool ingestion (read engine output file)
 # ---------------------------------------------------------------------------
 
-def _ingest_line(db: sqlite3.Connection, line: bytes) -> bool:
-    """Parse one JSONL line and insert into spool if not already seen."""
+def _reject(db: sqlite3.Connection, line: bytes, reason: str) -> None:
+    digest = hashlib.sha256(line).hexdigest()
+    db.execute("INSERT OR IGNORE INTO rejected_input VALUES(?,?,?,?)",
+               (digest, line, reason, time.time()))
+    logger.error("retained invalid input sha256=%s reason=%s", digest, reason)
+
+
+def _available(db: sqlite3.Connection) -> int:
+    count, quarantined = db.execute(
+        "SELECT count(*), count(*) FILTER (WHERE state='QUARANTINED') "
+        "FROM spool WHERE state != 'DELIVERED'"
+    ).fetchone()
+    return 0 if quarantined >= cfg.max_quarantine_hard else max(0, cfg.max_events - count)
+
+
+def _accept(db: sqlite3.Connection, line: bytes) -> int:
+    """Return the number of new queue entries. Rejections have their own table."""
     try:
-        payload = line.decode("utf-8", errors="replace").strip()
-        if not payload:
-            return True
+        payload = line.decode().strip()
         data = json.loads(payload)
-        event_id = str(data.get("event_id", ""))
-        if not event_id:
-            logger.warning("event without event_id — skipping")
-            return True
-        chash = _content_hash(payload)
-        now = time.time()
+    except (UnicodeError, ValueError, RecursionError, OverflowError):
+        _reject(db, line, "invalid_json")
+        return 0
+    if not isinstance(data, dict) or not isinstance(data.get("event_id"), str) or not data["event_id"].strip():
+        _reject(db, line, "invalid_event_id")
+        return 0
+    try:
+        data["event_id"].encode()
+    except UnicodeError:
+        _reject(db, line, "invalid_event_id")
+        return 0
+    event_id = data["event_id"]
+    digest = _content_hash(payload)
+    existing = db.execute("SELECT content_hash, payload FROM spool WHERE event_id=?", (event_id,)).fetchone()
+    if existing:
+        previous_digest, previous_payload = existing
+        if previous_digest != digest:
+            if json.dumps(json.loads(previous_payload), sort_keys=True) != json.dumps(data, sort_keys=True):
+                _reject(db, line, "same_id_different_payload")
+        return 0
 
-        with _db_lock, db:
-            # Check capacity before inserting
-            count = db.execute("SELECT COUNT(*) FROM spool WHERE state != 'DELIVERED'").fetchone()[0]
-            if count >= cfg.max_events:
-                db.execute(
-                    "UPDATE spool_stats SET total_overflow = total_overflow + 1 WHERE id = 1"
-                )
-                logger.warning("spool capacity exceeded (%d events) — dropping event %s",
-                               cfg.max_events, event_id[:16])
-                return False
+    now = time.time()
+    db.execute("INSERT INTO spool(event_id,content_hash,payload,created_at,updated_at) VALUES(?,?,?,?,?)",
+               (event_id, digest, payload, now, now))
+    db.execute("UPDATE spool_stats SET total_enqueued=total_enqueued+1 WHERE id=1")
+    return 1
 
-            # Phase 8.6A: hard quarantine cap — new events are dropped when
-            # too many events are already quarantined and unresolved.
-            quarantined = db.execute(
-                "SELECT COUNT(*) FROM spool WHERE state = 'QUARANTINED'"
-            ).fetchone()[0]
-            if quarantined >= cfg.max_quarantine_hard:
-                db.execute(
-                    "UPDATE spool_stats SET total_overflow = total_overflow + 1 WHERE id = 1"
-                )
-                logger.error(
-                    "quarantine cap reached (%d/%d) — dropping new event %s; "
-                    "operator must resolve quarantined events",
-                    quarantined, cfg.max_quarantine_hard, event_id[:16],
-                )
-                return False
 
-            try:
-                db.execute(
-                    """INSERT INTO spool(event_id, content_hash, payload, state,
-                       next_attempt, created_at, updated_at)
-                       VALUES (?, ?, ?, 'PENDING', ?, ?, ?)""",
-                    (event_id, chash, payload, now, now, now),
-                )
-                db.execute(
-                    "UPDATE spool_stats SET total_enqueued = total_enqueued + 1 WHERE id = 1"
-                )
-                logger.debug("enqueued event %s", event_id[:16])
-            except sqlite3.IntegrityError:
-                # Already in spool (duplicate event_id from engine restart)
-                logger.debug("event %s already in spool — skipping", event_id[:16])
+def _pause(db: sqlite3.Connection) -> bool:
+    db.execute("UPDATE spool_stats SET total_overflow=total_overflow+1 WHERE id=1")
+    logger.warning("backpressure: cursor held until spool capacity recovers")
+    return False
+
+
+def _ingest_line(db: sqlite3.Connection, line: bytes) -> bool:
+    with _db_lock, db:
+        db.execute("BEGIN IMMEDIATE")
+        if not _available(db):
+            return _pause(db)
+        _accept(db, line)
         return True
-    except json.JSONDecodeError as exc:
-        logger.warning("malformed JSONL line: %s", exc)
-        return True
-    except Exception as exc:
-        logger.error("ingest error: %s", type(exc).__name__)
-        return True
+
+
+def _offset(db: sqlite3.Connection, inode: int) -> int:
+    row = db.execute("SELECT offset FROM input_offsets WHERE inode=?", (inode,)).fetchone()
+    return row[0] if row else 0
 
 
 def tail_input_file(db: sqlite3.Connection) -> int:
-    """Read new lines from the engine output file. Returns lines ingested."""
-    input_path = cfg.input_file
-    if not pathlib.Path(input_path).exists():
-        return 0
-
-    row = db.execute("SELECT byte_pos FROM read_position WHERE id = 1").fetchone()
-    pos = row[0] if row else 0
-
-    ingested = 0
-    try:
-        with open(input_path, "rb") as f:
-            f.seek(0, 2)
-            end = f.tell()
-            if pos > end:
-                # File was rotated/truncated — reset position
-                logger.info("input file shrunk (rotation?) — resetting read position")
+    """Single reader. A rename keeps the old inode and its committed offset."""
+    active = pathlib.Path(cfg.input_file)
+    total = 0
+    for path in [*sorted(active.parent.glob(active.name + ".rot-*")), active]:
+        try:
+            source = path.open("rb")
+        except FileNotFoundError:
+            if path == active:
+                continue
+            raise
+        with source, _db_lock, db:
+            stat = os.fstat(source.fileno())
+            pos = _offset(db, stat.st_ino)
+            if stat.st_size < pos:
+                logger.error("unexpected truncation of %s, replaying from start", path)
                 pos = 0
-            if pos == end:
-                return 0
-            f.seek(pos)
-            # Read all complete lines
-            buf = b""
-            while True:
-                chunk = f.read(65536)
-                if not chunk:
+            source.seek(pos)
+            if pos == stat.st_size:
+                continue
+            db.execute("BEGIN IMMEDIATE")
+            available = _available(db)
+            for line in source:
+                if not available:
+                    _pause(db)
                     break
-                buf += chunk
-            # Process complete lines only
-            lines = buf.split(b"\n")
-            # Last element may be partial — do not advance past it
-            complete = lines[:-1]
-            remainder = lines[-1]
-            for line in complete:
-                if line:
-                    _ingest_line(db, line)
-                    ingested += 1
-            new_pos = pos + len(buf) - len(remainder)
-            with db:
-                db.execute(
-                    "UPDATE read_position SET byte_pos = ? WHERE id = 1", (new_pos,)
-                )
-    except OSError as exc:
-        logger.error("input file read error: %s", exc)
-    return ingested
+                if line.endswith(b"\n"):
+                    available -= _accept(db, line)
+                else:
+                    # A writer may still finish an append to a renamed inode.
+                    if (path == active or not _exclude_writer(source)
+                            or source.tell() != os.fstat(source.fileno()).st_size):
+                        logger.debug("waiting for newline at byte %d of %s", pos, path)
+                        break
+                    _reject(db, line, "incomplete_retired_record")
+                pos += len(line)
+                total += 1
+                if total >= 500:
+                    break
+            db.execute("INSERT OR REPLACE INTO input_offsets VALUES(?,?)", (stat.st_ino, pos))
+            if path == active:
+                db.execute("UPDATE read_position SET byte_pos=? WHERE id=1", (pos,))
+            if pos < stat.st_size or total >= 500:
+                break
+    return total
 
 
-# ---------------------------------------------------------------------------
 # Delivery loop
 # ---------------------------------------------------------------------------
 
 def _next_attempt_time(attempts: int) -> float:
-    backoff = min(cfg.retry_base * (2 ** attempts), cfg.retry_max_wait)
+    backoff = min(cfg.retry_base * (2 ** min(attempts, cfg.retry_max, 30)), cfg.retry_max_wait)
     return time.time() + backoff
 
 
@@ -534,11 +537,16 @@ def deliver_pending(db: sqlite3.Connection, client: httpx.Client) -> int:
         """SELECT id, event_id, content_hash, payload, attempts
            FROM spool
            WHERE state = 'PENDING' AND next_attempt <= ?
-           LIMIT 100""",
+           ORDER BY updated_at, id LIMIT 100""",
         (now,),
     ).fetchall()
 
+    started = time.monotonic()
+    processed = 0
     for row_id, event_id, chash, payload, attempts in rows:
+        if time.monotonic() - started > 4:
+            break
+        processed += 1
         with _db_lock:
             # Mark as DELIVERING (crash-safe — we'll recover DELIVERING on restart)
             with db:
@@ -549,9 +557,9 @@ def deliver_pending(db: sqlite3.Connection, client: httpx.Client) -> int:
 
         result, detail = _deliver_one(client, payload, event_id, chash)
 
-        with _db_lock:
-            with db:
-                now2 = time.time()
+        with _db_lock, db:
+            db.execute("BEGIN IMMEDIATE")
+            now2 = time.time()
             if result == DeliveryResult.DELIVERED:
                 db.execute(
                     "UPDATE spool SET state='DELIVERED', updated_at=? WHERE id=?",
@@ -587,46 +595,31 @@ def deliver_pending(db: sqlite3.Connection, client: httpx.Client) -> int:
 
             else:  # TRANSIENT
                 new_attempts = attempts + 1
-                if new_attempts >= cfg.retry_max:
-                    db.execute(
-                        """UPDATE spool SET state='QUARANTINED',
-                           quarantine_reason='max_retries', updated_at=? WHERE id=?""",
-                        (now2, row_id),
-                    )
-                    db.execute(
-                        "UPDATE spool_stats SET total_quarantine=total_quarantine+1 WHERE id=1"
-                    )
-                    logger.warning(
-                        "event %s quarantined after %d attempts: %s",
-                        event_id[:16], new_attempts, detail,
-                    )
-                else:
-                    next_t = _next_attempt_time(new_attempts)
-                    db.execute(
-                        """UPDATE spool SET state='PENDING', next_attempt=?,
-                           updated_at=? WHERE id=?""",
-                        (next_t, now2, row_id),
-                    )
-                    db.execute(
-                        "UPDATE spool_stats SET delivery_failures=delivery_failures+1 WHERE id=1"
-                    )
-                    logger.debug(
-                        "event %s retry %d scheduled in %.0fs: %s",
-                        event_id[:16], new_attempts, next_t - time.time(), detail,
-                    )
+                next_t = _next_attempt_time(new_attempts)
+                db.execute(
+                    "UPDATE spool SET state='PENDING', next_attempt=?, updated_at=? WHERE id=?",
+                    (next_t, now2, row_id),
+                )
+                db.execute("UPDATE spool_stats SET delivery_failures=delivery_failures+1 WHERE id=1")
+                logger.warning("retry %d scheduled in %.0fs: %s", new_attempts, next_t - now2, detail)
+                # Avoid spending hundreds of seconds retrying an unavailable service.
+                break
 
-    return len(rows)
+    return processed
 
 
 def _recover_delivering(db: sqlite3.Connection) -> None:
-    """On startup, reset DELIVERING events back to PENDING (crash recovery)."""
+    """Requeue interrupted deliveries and transient quarantines from RC6."""
     with db:
         count = db.execute(
-            "UPDATE spool SET state='PENDING', updated_at=? WHERE state='DELIVERING'",
+            """UPDATE spool SET state='PENDING', next_attempt=0, updated_at=?, quarantine_reason=NULL
+               WHERE state='DELIVERING' OR
+                     (state='QUARANTINED' AND (quarantine_reason='max_retries' OR
+                                              quarantine_reason GLOB 'permanent:auth_*'))""",
             (time.time(),),
         ).rowcount
     if count:
-        logger.info("recovered %d DELIVERING events back to PENDING on startup", count)
+        logger.info("recovered %d interrupted or transient deliveries", count)
 
 
 def _capacity_check(db: sqlite3.Connection) -> None:
@@ -657,8 +650,7 @@ def _capacity_check(db: sqlite3.Connection) -> None:
     input_size = _safe_file_size(cfg.input_file) or 0
     if input_size > cfg.input_file_warn_bytes:
         logger.warning(
-            "engine output file %s is %d bytes — "
-            "rotate or truncate after the spool has delivered all events",
+            "input backlog %s is %d bytes, check delivery and free space",
             cfg.input_file, input_size,
         )
 
@@ -675,87 +667,85 @@ def _safe_file_size(path: str) -> int | None:
         return None
 
 
-def _rotate_input_file(db: sqlite3.Connection) -> bool:
-    """Rotate the input JSONL file when it is fully ingested and large.
-
-    Phase 8.6A enforceable storage bound.  Rotation conditions:
-      - input file size >= cfg.input_rotate_bytes
-      - cursor (byte_pos) is at the current EOF (all bytes ingested)
-
-    Rotation procedure (crash-safe):
-      1. Confirm cursor is at EOF one more time under the lock.
-      2. Rename the current file to <name>.rot-<unix_ts>.
-      3. Create an empty new file at the original path (the engine's open
-         with O_APPEND will recreate it automatically, but we do it
-         explicitly so the tail does not see a gap).
-      4. Reset the cursor to 0.
-
-    If a crash occurs between 2 and 4 the cursor still points at the old
-    EOF, but the file is now the new empty file, so the cursor is reset
-    to 0 on the next cycle (pos > end triggers the existing reset logic).
-    No events are lost because rotation only occurs when all bytes were
-    already ingested into SQLite.
-
-    Returns True if rotation occurred.
-    """
-    with _db_lock:
-        input_path = pathlib.Path(cfg.input_file)
-        if not input_path.is_file():
-            return False
-        size = input_path.stat().st_size
-        if size < cfg.input_rotate_bytes:
-            return False
-        # Must be fully ingested
-        row = db.execute("SELECT byte_pos FROM read_position WHERE id = 1").fetchone()
-        pos = row[0] if row else 0
-        if pos < size:
-            return False  # not fully ingested yet
-
-        rotated = f"{cfg.input_file}.rot-{int(time.time())}"
-        try:
-            os.rename(cfg.input_file, rotated)
-            # Create fresh empty file
-            open(cfg.input_file, "w").close()
-            # Reset cursor
-            with db:
-                db.execute("UPDATE read_position SET byte_pos = 0 WHERE id = 1")
-            logger.info("input file rotated: %s -> %s (size was %d bytes)",
-                        cfg.input_file, rotated, size)
-        except OSError as exc:
-            logger.error("input rotation failed: %s", exc)
-            return False
-
-    # Clean up old rotated files (outside lock — filesystem op)
+def _ensure_active_input() -> None:
     try:
-        parent = input_path.parent
-        cutoff = time.time() - cfg.rotation_retention_seconds
-        for old in parent.glob(input_path.name + ".rot-*"):
-            try:
-                if old.stat().st_mtime < cutoff:
-                    old.unlink()
-                    logger.info("deleted expired rotation: %s", old.name)
-            except OSError:
-                pass
-    except Exception:
+        pathlib.Path(cfg.input_file).touch(mode=0o660, exist_ok=False)
+    except FileExistsError:
         pass
+
+
+def _rotate_input_file(db: sqlite3.Connection) -> bool:
+    """The engine opens with O_APPEND for each submission. Never truncate."""
+    path = pathlib.Path(cfg.input_file)
+    with _db_lock:
+        if not path.exists():
+            return False
+        stat = path.stat()
+        if stat.st_size < cfg.input_rotate_bytes or _offset(db, stat.st_ino) != stat.st_size:
+            return False
+        retired = path.with_name(f"{path.name}.rot-{time.time_ns()}")
+        os.rename(path, retired)
+        # The engine may already have recreated the pathname. Never open with O_TRUNC.
+        _ensure_active_input()
+        directory = os.open(path.parent, os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+        db.execute("UPDATE read_position SET byte_pos=0 WHERE id=1")
+        return True
+
+
+def _exclude_writer(source) -> bool:
+    # Linux refuses a read lease if any writer still has this inode open.
+    # The engine opens the active pathname for each append.
+    try:
+        fcntl.fcntl(source, fcntl.F_SETLEASE, fcntl.F_RDLCK)
+    except OSError:
+        return False
     return True
 
 
-def _prune_expired_rotations() -> None:
-    """Delete rotated input files older than rotation_retention_seconds."""
+def _prune_expired_rotations(db: sqlite3.Connection) -> None:
+    """Only remove drained segments after proving no outstanding writer exists."""
+    active = pathlib.Path(cfg.input_file)
+    cutoff = time.time() - cfg.rotation_retention_seconds
+    for path in active.parent.glob(active.name + ".rot-*"):
+        if path.stat().st_mtime >= cutoff:
+            continue
+        with path.open("rb") as retired:
+            if not _exclude_writer(retired):
+                logger.warning("retaining %s: cannot exclude active writer", path)
+                continue
+            stat = os.fstat(retired.fileno())
+            if _offset(db, stat.st_ino) != stat.st_size:
+                continue
+            db.execute("DELETE FROM input_offsets WHERE inode=?", (stat.st_ino,))
+            path.unlink()
+
+
+def _free_space() -> int | None:
     try:
-        parent = pathlib.Path(cfg.input_file).parent
-        if not parent.is_dir():
-            return
-        cutoff = time.time() - cfg.rotation_retention_seconds
-        for old in parent.glob(pathlib.Path(cfg.input_file).name + ".rot-*"):
-            try:
-                if old.stat().st_mtime < cutoff:
-                    old.unlink()
-            except OSError:
-                pass
-    except Exception:
-        pass
+        filesystems = [os.statvfs(pathlib.Path(path).parent) for path in (cfg.db_path, cfg.input_file)]
+        return min(fs.f_bavail * fs.f_frsize for fs in filesystems)
+    except OSError:
+        return None
+
+
+def _input_backlog(db: sqlite3.Connection) -> tuple[int, bool]:
+    active = pathlib.Path(cfg.input_file)
+    backlog = 0
+    stalled = False
+    now = time.time()
+    for path in [active, *active.parent.glob(active.name + ".rot-*")]:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            continue
+        unread = max(0, stat.st_size - _offset(db, stat.st_ino))
+        backlog += unread
+        stalled |= unread > 0 and now - stat.st_mtime > 30
+    return backlog, stalled
 
 
 def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
@@ -774,22 +764,26 @@ def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
         if state == "PENDING" and min_created:
             oldest_pending = min_created
 
-    # Disk free space
-    disk_free: int | None = None
-    try:
-        st = os.statvfs(cfg.db_path)
-        disk_free = st.f_bavail * st.f_frsize
-    except OSError:
-        pass
+    disk_free = _free_space()
+    input_backlog, input_stalled = _input_backlog(db)
 
     # DB file size
     db_size: int = _safe_file_size(cfg.db_path) or 0
 
+    pending = state_map.get("PENDING", 0)
+    quarantine = state_map.get("QUARANTINED", 0)
+    rejected = db.execute("SELECT count(*) FROM rejected_input").fetchone()[0]
+    retrying = db.execute("SELECT count(*) FROM spool WHERE state='PENDING' AND attempts>0").fetchone()[0]
     return {
-        "pending": state_map.get("PENDING", 0),
+        "rejected_input": rejected,
+        "input_backlog_bytes": input_backlog,
+        "input_stalled": input_stalled,
+        "retrying": retrying,
+        "backpressure": pending + quarantine >= cfg.max_events or quarantine >= cfg.max_quarantine_hard,
+        "pending": pending,
         "delivering": state_map.get("DELIVERING", 0),
         "delivered": state_map.get("DELIVERED", 0),
-        "quarantined": state_map.get("QUARANTINED", 0),
+        "quarantined": quarantine,
         "oldest_pending_age_seconds": (
             time.time() - oldest_pending if oldest_pending else None
         ),
@@ -805,7 +799,7 @@ def health_snapshot(db: sqlite3.Connection) -> dict[str, Any]:
         "input_file_size_bytes": _safe_file_size(cfg.input_file),
         "wal_file_size_bytes": _safe_file_size(cfg.db_path + "-wal"),
         "input_file_warn": (
-            (_safe_file_size(cfg.input_file) or 0) > cfg.input_file_warn_bytes
+            input_backlog > cfg.input_file_warn_bytes
         ),
         "quarantine_warn": state_map.get("QUARANTINED", 0) > cfg.max_quarantine_warn,
     }
@@ -835,6 +829,13 @@ def main() -> int:
             status_parent = pathlib.Path(status_file).parent
             status_parent.mkdir(parents=True, exist_ok=True)
             snap = health_snapshot(db_conn)
+            snap["blocked"] = disk_paused
+            snap["transport_ok"] = transport_ok
+            snap["state"] = "degraded" if (
+                not transport_ok or disk_paused or snap["backpressure"] or snap["quarantined"] or snap["retrying"]
+                or snap["rejected_input"] or snap["input_file_warn"] or snap["input_stalled"]
+                or (snap["oldest_pending_age_seconds"] or 0) > 30
+            ) else "ready"
             tmp_fd, tmp_path = tempfile.mkstemp(dir=pathlib.Path(status_file).parent or ".")
             try:
                 # Fix 4: mode 0644 so the API process (different UID) can read it.
@@ -849,9 +850,10 @@ def main() -> int:
                 except OSError:
                     pass
         except Exception:
-            pass  # Status writing is best-effort; never affects delivery
+            logger.exception("cannot publish spool health")
 
     db = open_db(cfg.db_path)
+    _ensure_active_input()
     _recover_delivering(db)
 
     stop = False
@@ -869,20 +871,20 @@ def main() -> int:
         cfg.input_file, cfg.db_path, cfg.max_events,
     )
 
-    with httpx.Client(timeout=10.0) as client:
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    with httpx.Client(timeout=5.0) as client:
+        transport_ok = True
+        next_probe = 0.0
         cycle = 0
         disk_paused = False
         while not stop:
             # Phase 8.6A: disk-pressure gate — pause ingestion (not delivery)
             # when free space is below the configured threshold.  This prevents
             # the spool from filling the disk when delivery is failing.
-            disk_free = _safe_file_size("/")  # not meaningful; use statvfs below
-            try:
-                st = os.statvfs(pathlib.Path(cfg.db_path).parent)
-                actual_free = st.f_bavail * st.f_frsize
-            except OSError:
-                actual_free = None
-            if actual_free is not None and actual_free < cfg.disk_free_min:
+            actual_free = _free_space()
+            if actual_free is None:
+                disk_paused = True
+            elif actual_free < cfg.disk_free_min:
                 if not disk_paused:
                     logger.error(
                         "disk pressure: %d bytes free < %d minimum — "
@@ -896,16 +898,38 @@ def main() -> int:
                 disk_paused = False
 
             if not disk_paused:
-                tail_input_file(db)
+                try:
+                    _ensure_active_input()
+                    tail_input_file(db)
+                except (sqlite3.Error, OSError):
+                    logger.exception("input stalled, retrying from committed cursor")
+                    disk_paused = True
+            if os.environ.get("INTRIQO_TRANSPORT_PROBE") and time.monotonic() >= next_probe:
+                try:
+                    response = client.get(cfg.base_url + "/api/v1/installed/transport",
+                                          headers=_auth_headers(), timeout=2)
+                    transport_ok = response.status_code == 204
+                except httpx.HTTPError:
+                    transport_ok = False
+                next_probe = time.monotonic() + 4
             deliver_pending(db, client)
 
-            # Phase 8.6A: input rotation check (enforceable bound)
-            _rotate_input_file(db)
+            # Rotate drained active files and keep tailing retired inodes.
+            if not disk_paused:
+                try:
+                    _rotate_input_file(db)
+                except OSError:
+                    disk_paused = True
+                    logger.exception("rotation failed, retaining both input paths")
 
             # Periodic capacity maintenance
             if cycle % 60 == 0:
                 _capacity_check(db)
-                _prune_expired_rotations()
+                try:
+                    _prune_expired_rotations(db)
+                except OSError:
+                    logger.exception("cannot prune retired input")
+                    disk_paused = True
 
             # Periodic health log (every 5 minutes) and status file write (every cycle)
             _write_status(db)

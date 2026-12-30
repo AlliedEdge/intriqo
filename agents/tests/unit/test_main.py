@@ -214,3 +214,26 @@ def test_polling_stops_on_sigterm_and_restores_handlers(monkeypatch):
 def test_negative_poll_interval_is_rejected():
     with pytest.raises(SystemExit):
         entrypoint.main(["--poll", "--poll-interval", "-1"])
+
+
+def test_shutdown_drains_current_claim_and_leaves_remaining_work_for_restart():
+    tasks = [{"task_id": uid, "task_type": "INVESTIGATION", "status": "PENDING"}
+             for uid in ("first", "later")]
+    client = _Client(tasks)
+    runner = _Orchestrator()
+    runner.stop_claims = threading.Event()
+    original = runner.execute_task
+
+    def finish(task_id, claim_token):
+        runner.stop_claims.set()
+        return original(task_id, claim_token)
+
+    runner.execute_task = finish
+    assert entrypoint.poll_once(client, runner) == 1
+    assert runner.task_ids == ["first"]
+    assert client.claimed_task_ids == ["first"]
+
+    restored = _Orchestrator()
+    tasks[0]["status"] = "COMPLETED"
+    assert entrypoint.poll_once(client, restored) == 1
+    assert restored.task_ids == ["later"]

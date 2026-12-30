@@ -14,6 +14,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlsplit
 
@@ -42,11 +43,12 @@ class TransportConfig:
     token: str = field(default="", repr=False)
     timeout_seconds: float = 5.0
     max_attempts: int = 1
+    credential_file: Path | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not isinstance(self.base_url, str) or not self.base_url.strip():
             raise ValueError("control-plane URL is required")
-        if not isinstance(self.token, str) or not self.token:
+        if not isinstance(self.token, str) or (not self.token and not self.credential_file):
             raise ValueError("control-plane token is required")
         _validate_base_url(self.base_url)
         if (
@@ -79,11 +81,13 @@ class TransportConfig:
         endpoint = env.get("INTRIQO_CONTROL_PLANE_ENDPOINT", "/api/v1/events").strip()
         if not base_url:
             raise ValueError("control-plane URL is required")
-        if not token:
+        credential = env.get("INTRIQO_ML_CREDENTIAL_FILE")
+        if not token and not credential:
             raise ValueError("control-plane token is required")
         timeout_seconds = _positive_float(env.get("INTRIQO_ML_TRANSPORT_TIMEOUT_SECONDS", "5"))
         max_attempts = _positive_int(env.get("INTRIQO_ML_TRANSPORT_MAX_ATTEMPTS", "1"))
-        return cls(base_url, endpoint, token, timeout_seconds, max_attempts)
+        return cls(base_url, endpoint, token, timeout_seconds, max_attempts,
+                   Path(credential) if credential else None)
 
     @property
     def url(self) -> str:
@@ -176,12 +180,20 @@ class ControlPlaneTransport:
     def __init__(self, config: TransportConfig, client: httpx.Client | None = None) -> None:
         self.config = config
         self._owns_client = client is None
-        self._headers = {"Authorization": f"Bearer {config.token}"}
         self._client = client or httpx.Client(
             timeout=httpx.Timeout(config.timeout_seconds),
             follow_redirects=False,
-            headers=self._headers,
         )
+
+    def _headers(self) -> dict[str, str]:
+        token = self.config.token
+        if self.config.credential_file is not None:
+            try:
+                name, _, value = self.config.credential_file.read_text().strip().partition("=")
+                token = value if name == "INTRIQO_CONTROL_PLANE_TOKEN" else ""
+            except (OSError, UnicodeError):
+                token = ""
+        return {"Authorization": f"Bearer {token}"} if token else {}
 
     def close(self) -> None:
         if self._owns_client:
@@ -192,6 +204,22 @@ class ControlPlaneTransport:
 
     def __exit__(self, *_args: object) -> None:
         self.close()
+
+    def ready(self) -> bool:
+        """Check that the installed API accepts the current ingestion identity."""
+        headers = self._headers()
+        if not headers:
+            return False
+        try:
+            response = self._client.get(
+                self.config.base_url.rstrip("/") + "/api/v1/installed/transport",
+                headers=headers,
+                timeout=min(2.0, self.config.timeout_seconds),
+                follow_redirects=False,
+            )
+        except httpx.RequestError:
+            return False
+        return response.status_code == 204
 
     def send(self, payload: Mapping[str, Any]) -> DeliveryResult:
         """POST one payload and verify the response before acknowledging it.
@@ -206,12 +234,15 @@ class ControlPlaneTransport:
         if not isinstance(event_id, str) or not event_id:
             return DeliveryResult(DeliveryStatus.FAILED, "", failure_code="invalid_event_id")
         for attempt in range(self.config.max_attempts):
+            headers = self._headers()
+            if not headers:
+                return DeliveryResult(DeliveryStatus.FAILED, event_id, failure_code="credential_unavailable")
             try:
                 with self._client.stream(
                     "POST",
                     self.config.url,
                     json=dict(payload),
-                    headers=self._headers,
+                    headers=headers,
                     timeout=self.config.timeout_seconds,
                     follow_redirects=False,
                 ) as response:
@@ -262,7 +293,7 @@ class ControlPlaneTransport:
             with self._client.stream(
                 "GET",
                 f"{self.config.url.rstrip('/')}/{quote(event_id, safe='')}",
-                headers=self._headers,
+                headers=self._headers(),
                 timeout=self.config.timeout_seconds,
                 follow_redirects=False,
             ) as verified_response:

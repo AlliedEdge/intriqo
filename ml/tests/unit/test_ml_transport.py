@@ -202,3 +202,21 @@ def test_201_must_match_all_relevant_event_fields() -> None:
     ) as transport:
         result = transport.send(payload)
     assert result.failure_code == "response_mismatch"
+
+
+def test_readiness_uses_current_credential_and_requires_204(tmp_path) -> None:
+    credential = tmp_path / "token"
+    config = TransportConfig("https://control.example", credential_file=credential)
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.path == "/api/v1/installed/transport"
+        return httpx.Response(204 if request.headers["Authorization"] == "Bearer valid" else 401)
+
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        transport = ControlPlaneTransport(config, client)
+        assert not transport.ready()
+        credential.write_text("INTRIQO_CONTROL_PLANE_TOKEN=expired")
+        assert not transport.ready()
+        credential.write_text("INTRIQO_CONTROL_PLANE_TOKEN=valid")
+        assert transport.ready()

@@ -95,9 +95,10 @@ class TestEnqueue:
     def test_malformed_json_does_not_crash(self, tmp_path):
         db = _open_test_db(tmp_path)
         result = spool._ingest_line(db, b"not valid json at all {{{")
-        assert result is True  # graceful skip
+        assert result is True
+        assert db.execute("SELECT reason FROM rejected_input").fetchone() == ("invalid_json",)
 
-    def test_event_without_event_id_skipped(self, tmp_path):
+    def test_event_without_event_id_retained(self, tmp_path):
         db = _open_test_db(tmp_path)
         payload = json.dumps({"event_type": "SCAN", "severity": "HIGH"})
         spool._ingest_line(db, payload.encode())
@@ -189,7 +190,7 @@ class TestDeliveryStateMachine:
         state = db.execute("SELECT state FROM spool WHERE event_id='evt-retry'").fetchone()[0]
         assert state == "PENDING"
 
-    def test_auth_failure_quarantines_immediately(self, tmp_path):
+    def test_auth_failure_waits_for_renewal(self, tmp_path):
         payload = _make_event("evt-auth")
         db = self._setup(tmp_path, payload, "evt-auth")
         mock_resp = MagicMock()
@@ -198,7 +199,7 @@ class TestDeliveryStateMachine:
         client.post.return_value = mock_resp
         spool.deliver_pending(db, client)
         state = db.execute("SELECT state FROM spool WHERE event_id='evt-auth'").fetchone()[0]
-        assert state == "QUARANTINED"
+        assert state == "PENDING"
 
     def test_invalid_payload_quarantines(self, tmp_path):
         payload = _make_event("evt-422")
@@ -260,7 +261,7 @@ class TestDeliveryStateMachine:
         state = db.execute("SELECT state FROM spool WHERE event_id='evt-409bad'").fetchone()[0]
         assert state == "QUARANTINED"
 
-    def test_max_retries_exceeded_quarantines(self, tmp_path):
+    def test_max_retries_caps_backoff_without_discard(self, tmp_path):
         payload = _make_event("evt-maxretry")
         db = self._setup(tmp_path, payload, "evt-maxretry")
         # Set attempts close to max
@@ -274,7 +275,7 @@ class TestDeliveryStateMachine:
         client.post.return_value = mock_resp
         spool.deliver_pending(db, client)
         state = db.execute("SELECT state FROM spool WHERE event_id='evt-maxretry'").fetchone()[0]
-        assert state == "QUARANTINED"
+        assert state == "PENDING"
 
     def test_connection_refused_schedules_retry(self, tmp_path):
         payload = _make_event("evt-connrefused")
@@ -547,8 +548,8 @@ class TestInputRotation:
             spool.cfg.input_file = original_input
             spool.cfg.input_rotate_bytes = original_rotate
 
-    def test_quarantine_hard_cap_drops_new_events(self, tmp_path):
-        """When quarantine reaches the hard cap, new events are dropped."""
+    def test_quarantine_hard_cap_pauses_input(self, tmp_path):
+        """When quarantine reaches the hard cap, the reader pauses."""
         db = self._setup_spool_db(tmp_path)
         original_hard = spool.cfg.max_quarantine_hard
         try:
@@ -563,7 +564,7 @@ class TestInputRotation:
             db.commit()
             # Try to ingest a new event
             result = spool._ingest_line(db, _make_event("cap-drop").encode())
-            # The event should be dropped (returns False)
+            # The cursor should be held (returns False)
             assert result is False
             # Overflow counter incremented
             overflow = db.execute(
@@ -589,7 +590,8 @@ class TestInputRotation:
             past = time.time() - 100000
             _os.utime(old_rot, (past, past))
             # Prune
-            spool._prune_expired_rotations()
+            spool.tail_input_file(db)
+            spool._prune_expired_rotations(db)
             # Should be deleted
             assert not old_rot.exists()
         finally:
@@ -684,7 +686,7 @@ class TestCredentialReload:
                     assert "new-token" in headers.get("Authorization", ""), (
                         f"Retry did not use the new token; headers: {headers}"
                     )
-                    resp.status_code = 200
+                    resp.status_code = 201
                 return resp
 
             client = MagicMock()
@@ -741,13 +743,13 @@ class TestCredentialReload:
             spool.deliver_pending(db, client)
 
             # File content == _current_token, so get_token() returns the same value.
-            # The comparison reloaded != previous_token is False → no retry → QUARANTINED.
+            # The comparison reloaded != previous_token is False → backoff → PENDING.
             # (If comparison were against cfg.token, they'd differ → unnecessary retry)
             state = db.execute(
                 "SELECT state FROM spool WHERE event_id='evt-cmp'"
             ).fetchone()[0]
-            assert state == "QUARANTINED", (
-                f"Expected QUARANTINED (no new token available); got {state}"
+            assert state == "PENDING", (
+                f"Expected PENDING (no new token available); got {state}"
             )
             # Only one POST call — no retry since credential didn't change
             assert post_calls[0] == 1, (
@@ -756,3 +758,170 @@ class TestCredentialReload:
         finally:
             spool.cfg.credential_file = original_cred
             spool._current_token = original_token
+
+
+@pytest.fixture
+def stream(tmp_path, monkeypatch):
+    path = tmp_path / 'events.jsonl'
+    monkeypatch.setattr(spool.cfg, 'input_file', str(path))
+    monkeypatch.setattr(spool.cfg, 'db_path', str(tmp_path / 'test.db'))
+    monkeypatch.setattr(spool.cfg, 'input_rotate_bytes', 1)
+    db = _open_test_db(tmp_path)
+    yield path, db
+    db.close()
+
+
+def test_capacity_replays_after_restart(stream, monkeypatch):
+    path, db = stream
+    monkeypatch.setattr(spool.cfg, 'max_events', 1)
+    path.write_bytes(b'{"event_id":"one"}\n{"event_id":"two"}\n')
+    first = spool.tail_input_file(db)
+    pos = db.execute('select byte_pos from read_position').fetchone()[0]
+    db.execute("update spool set state='DELIVERED'")
+    db.close()
+    with spool.open_db(spool.cfg.db_path) as reopened:
+        replay = spool.tail_input_file(reopened)
+        ids = reopened.execute('select event_id from spool order by id').fetchall()
+    assert (first, pos, replay, ids) == (1, 19, 1, [('one',), ('two',)])
+
+
+def test_append_during_rename_and_restart(stream, monkeypatch):
+    path, db = stream
+    path.write_bytes(b'{"event_id":"first"}\n')
+    spool.tail_input_file(db)
+    rename = spool.os.rename
+
+    def concurrent_append(src, dst):
+        with path.open('ab') as writer:
+            writer.write(b'{"event_id":"late"}\n')
+        rename(src, dst)
+
+    monkeypatch.setattr(spool.os, 'rename', concurrent_append)
+    assert spool._rotate_input_file(db)
+    with path.open('ab') as writer:
+        writer.write(b'{"event_id":"current"}\n')
+    db.close()
+    with spool.open_db(spool.cfg.db_path) as reopened:
+        spool.tail_input_file(reopened)
+        ids = reopened.execute('select event_id from spool order by id').fetchall()
+    assert ids == [('first',), ('late',), ('current',)]
+
+
+def test_rollback_on_checkpoint_failure(stream):
+    path, db = stream
+    path.write_text(_make_event("retry") + "\n")
+    db.execute("""CREATE TRIGGER disk_failure BEFORE INSERT ON input_offsets
+                  BEGIN SELECT RAISE(ABORT, 'write failed'); END""")
+    with pytest.raises(sqlite3.DatabaseError):
+        spool.tail_input_file(db)
+    assert db.execute("select count(*) from spool").fetchone() == (0,)
+    assert db.execute("select * from input_offsets").fetchall() == []
+    db.execute("DROP TRIGGER disk_failure")
+    assert spool.tail_input_file(db) == 1
+    assert db.execute("select event_id from spool").fetchall() == [("retry",)]
+
+
+def test_open_writer_and_partial_line_protect_retired_file(stream, monkeypatch):
+    path, db = stream
+    monkeypatch.setattr(spool.cfg, "rotation_retention_seconds", 0)
+    path.write_text(_make_event("one") + "\n")
+    spool.tail_input_file(db)
+    with path.open("ab", buffering=0) as handle:
+        assert spool._rotate_input_file(db)
+        retired, = path.parent.glob(path.name + ".rot-*")
+        spool._prune_expired_rotations(db)
+        assert retired.exists()
+        handle.write(_make_event("late").encode())
+        assert spool.tail_input_file(db) == 0
+        handle.write(b"\n")
+    spool._prune_expired_rotations(db)
+    assert retired.exists()
+    assert spool.tail_input_file(db) == 1
+    spool._prune_expired_rotations(db)
+    assert not retired.exists()
+    assert db.execute("select event_id from spool order by id").fetchall() == [("one",), ("late",)]
+
+
+def test_restart_between_rename_and_create(stream, monkeypatch):
+    path, db = stream
+    path.write_text(_make_event("before") + "\n")
+    spool.tail_input_file(db)
+    with monkeypatch.context() as m:
+        def interrupt(*args, **kwargs):
+            raise OSError("interrupted after rename")
+
+        m.setattr(pathlib.Path, "touch", interrupt)
+        with pytest.raises(OSError):
+            spool._rotate_input_file(db)
+    path.write_text(_make_event("after-new-file-larger-than-old") + "\n")
+    db.close()
+    with spool.open_db(spool.cfg.db_path) as reopened:
+        assert spool.tail_input_file(reopened) == 1
+        assert reopened.execute("select event_id from spool order by id").fetchall() == [
+            ("before",), ("after-new-file-larger-than-old",)
+        ]
+
+
+def test_rejection_and_quarantine_pressure_replay(stream, monkeypatch):
+    path, db = stream
+    monkeypatch.setattr(spool.cfg, "max_quarantine_hard", 1)
+    first = _make_event("conflict")
+    path.write_text(first + "\n" + _make_event("conflict", "LOW") + "\n" + _make_event("later") + "\n")
+    assert spool._ingest_line(db, first.encode())
+    db.execute("UPDATE spool SET state='QUARANTINED'")
+    assert spool.tail_input_file(db) == 0
+    assert spool.health_snapshot(db)["backpressure"]
+    assert db.execute("select byte_pos from read_position").fetchone() == (0,)
+    db.execute("UPDATE spool SET state='PENDING'")
+    assert spool.tail_input_file(db) == 3
+    assert db.execute("select event_id from spool order by id").fetchall() == [("conflict",), ("later",)]
+    assert db.execute("select reason from rejected_input").fetchone() == ("same_id_different_payload",)
+
+
+def test_interruption_after_post_before_receipt(stream):
+    path, db = stream
+    path.write_text(_make_event("mid-flight") + "\n")
+    spool.tail_input_file(db)
+    client = MagicMock()
+    client.post.side_effect = SystemExit
+    with pytest.raises(SystemExit):
+        spool.deliver_pending(db, client)
+    db.close()
+    with spool.open_db(spool.cfg.db_path) as reopened:
+        spool._recover_delivering(reopened)
+        client.post.side_effect = None
+        client.post.return_value.status_code = 409
+        client.get.return_value.status_code = 200
+        replay = json.loads(_make_event("mid-flight"))
+        replay["timestamp"] = "2026-12-06T10:00:00+00:00"
+        client.get.return_value.json.return_value = replay
+        spool.deliver_pending(reopened, client)
+        assert reopened.execute("select event_id,state from spool").fetchall() == [("mid-flight", "DELIVERED")]
+
+
+def test_prolonged_outage_retries_after_old_attempt_limit(stream):
+    path, db = stream
+    path.write_text(_make_event("outage") + "\n")
+    spool.tail_input_file(db)
+    client = MagicMock()
+    client.post.return_value.status_code = 503
+    for _ in range(spool.cfg.retry_max + 2):
+        spool.deliver_pending(db, client)
+        db.execute("UPDATE spool SET next_attempt=0")
+    client.post.return_value.status_code = 201
+    spool.deliver_pending(db, client)
+    assert db.execute("select event_id,state from spool").fetchall() == [("outage", "DELIVERED")]
+
+def test_startup_requeues_legacy_transient_quarantines_only(stream):
+    _, db = stream
+    for event_id, reason in (
+        ("network", "max_retries"), ("renewal", "permanent:auth_401"),
+        ("bad-payload", "permanent:invalid_payload_422"),
+    ):
+        spool._ingest_line(db, _make_event(event_id).encode())
+        db.execute("UPDATE spool SET state='QUARANTINED', quarantine_reason=? WHERE event_id=?",
+                   (reason, event_id))
+    spool._recover_delivering(db)
+    assert dict(db.execute("SELECT event_id,state FROM spool")) == {
+        "network": "PENDING", "renewal": "PENDING", "bad-payload": "QUARANTINED",
+    }

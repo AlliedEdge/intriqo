@@ -1,0 +1,35 @@
+# Self-hosted runtime reliability
+
+This guide covers the Linux Compose deployment. Keep the database, spool and capture volumes together during backup and restore. Run one spool worker per project and use a local filesystem that honors SQLite and PostgreSQL synchronization guarantees.
+
+## Event delivery
+
+The replay boundary is a complete newline-terminated event in the retained sensor handoff. The spool commits the queue row, durable rejection or confirmed duplicate and the input cursor together in SQLite with WAL and full synchronization. Failed transactions leave the cursor at its last committed position. Retained RC6 input is replayed from the beginning on first use of the new cursor schema. Matching records are deduplicated locally or reconciled against PostgreSQL. Previously deleted RC6 segments remain unavailable.
+
+The spool tracks the file inode through rename and continues reading retained segments. It opens a new active path without truncating it. Cleanup requires a fully processed retired file, the configured retention period and a Linux read lease that excludes an outstanding writer. If the filesystem or file ownership prevents taking the lease, the spool preserves the segment and reports why. Avoid external rotation, truncation and appending to retired segments. [Linux file leases](https://man7.org/linux/man-pages/man2/F_SETLEASE.2const.html)
+
+At the event or quarantine limit the spool holds its cursor and keeps delivering queued events. Incoming records accumulate in the handoff while the sensor can still write. `INTRIQO_SPOOL_MAX_EVENTS` adjusts the outstanding queue limit in Compose. The default is 50,000. The default quarantine limit is 1,000. The spool reports queue saturation, retrying records, unread bytes, disk pressure and retained rejections in `/spool/status.json`. The `total_overflow` field now counts blocked enqueue attempts. Databases upgraded from RC6 may also include historical drops in this counter.
+
+Delivery from the spool to PostgreSQL is **at least once** for valid records when the input or queue survives, capacity becomes available and the downstream service recovers. A failed write, lost connection, expired credential or missing acknowledgement leaves a replayable record. The spool retries transient failures with bounded delay and no attempt limit. The API commits the event and its transactional side effects before returning 201. If an acknowledgement is lost, retry may return 409. The spool verifies the original producer's stored event and compares immutable content before accepting that response as delivery. Replaying an identical event ID produces one persisted event. A conflicting payload is retained for review. This is an at-least-once transport with idempotent ingestion by event ID. [SQLite synchronization](https://sqlite.org/pragma.html#pragma_synchronous)
+
+The guarantee excludes packets or detections lost before a complete handoff record exists. The sensor's in-memory queue and file writes have finite capacity, and the sensor does not synchronize each record to disk. A full or failed disk, power loss before the file reaches stable storage, externally truncated files and deleted volumes can lose data. The spool can report backlog and pressure, but it cannot make a finite disk absorb an unlimited outage. This guarantee applies to deterministic sensor events. The optional ML worker retains its existing feature and advisory transport behavior.
+
+### Recover delivery
+
+1. During an outage, preserve the capture and spool volumes. Check `./intriqo logs spool app postgres` and `./intriqo exec -T spool cat /spool/status.json`. Restore PostgreSQL, the API, disk space or credentials as indicated. Retrying records and unfinished deliveries resume automatically. Startup also requeues legacy transient quarantines caused by exhausted retries or worker authentication errors.
+2. Identify irrecoverable records by inspecting the spool database. Rows with `state='QUARANTINED'` contain an event ID, payload and reason. `rejected_input` contains raw bytes and a digest for malformed or conflicting input. Preserve the payloads as sensitive evidence.
+3. To resolve quarantine pressure, stop the spool and back up SQLite and the capture files before operator action. Export irrecoverable records with their IDs or digests and reasons. Correct and requeue valid records through the authorized ingestion path. Remove the quarantined or rejected copy only once the outcome is recorded and the payload is safely retained. Restart the spool, confirm the backlog falls and verify the affected event IDs in the console.
+
+## Health and recovery
+
+| Signal | Meaning |
+|---|---|
+| `/live` | API process can answer. |
+| `/ready` | Control-plane dependencies are ready. The response identifies this scope in `X-Intriqo-Scope`. |
+| `/operational` | Combined Compose monitoring status. Returns 200 when the API, sensor, spool and investigation checks pass, plus ML when the launcher enables that profile. Returns 503 with `starting` or `degraded` otherwise. |
+| Installed console `/system-health` | Signed-in operator view of the component checks. |
+| `./intriqo up -d --wait` and `./intriqo ps` | Startup checks and Docker's current health verdict for each service. The launcher adds a wait to detached starts and defaults the wait deadline to 120 seconds. |
+
+Sensor readiness requires the engine's capture activation acknowledgement and a live packet socket belonging to that engine process on the configured interface. An idle interface can pass. Spool readiness requires a recent heartbeat, working authentication and API reachability, with degradation for disk pressure, saturation, persistent unread input, retrying delivery or unresolved rejection. Investigation readiness reflects recent queue polling and execution progress. ML checks feature-reader and inference progress, the current ingestion credential and the most recent advisory delivery outcome after the model starts. Use `./intriqo --profile ml up -d --wait` with `INTRIQO_FEATURES=true` to include ML in the relevant health checks. Missing or stale heartbeats revoke readiness within the sampling window. The heartbeat maximum age is 20 seconds. Long operations can temporarily exceed the heartbeat window, and a live packet socket cannot prove that every packet is being received. [Docker Compose startup](https://docs.docker.com/reference/cli/docker/compose/up/)
+
+On graceful shutdown, the investigation poller stops claiming new tasks and allows its current claim to finish within the Compose stop grace period. After a forced stop or process crash, recovery uses the persisted task lease. When it expires, a worker can obtain a fresh lease and try again. The default lease is five minutes from the latest successful renewal. Completed tasks and accepted findings retain their existing idempotency and lease rules. Explicit execution failure and cancellation keep their original terminal semantics. Check task status and the worker logs if a task remains pending after lease expiry.
