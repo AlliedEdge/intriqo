@@ -161,10 +161,12 @@ intriqo/
 
 ## Quick Start
 
-For a self-hosted installation, use the versioned Compose bundle when one is available in
-[GitHub Releases](https://github.com/AlliedEdge/intriqo/releases), or build it from source.
-The installed console opens directly to administrator setup or sign-in.
-See [Self-host Intriqo](docs/self-hosting.md) for installation, capture, upgrades, and removal.
+For a self-hosted Linux installation, open a version in
+[GitHub Releases](https://github.com/AlliedEdge/intriqo/releases) and choose the Docker Compose bundle,
+the offline image archive, or the Ubuntu amd64 package. Verify the downloads against that version’s
+`SHA256SUMS`. If there is no published version, use the source instructions.
+
+See [Self-host Intriqo](docs/self-hosting.md) for platform requirements, installation, capture, upgrades, and removal.
 
 ### Host-process developer workflow
 
