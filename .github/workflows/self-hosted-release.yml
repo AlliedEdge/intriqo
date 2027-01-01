@@ -1,78 +1,116 @@
-name: Self-hosted release
+name: Self-hosted release candidate
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: Candidate version such as 0.1.0-rc9
+        required: true
+        type: string
+  push:
+    tags: ['v*-rc*']
+
+permissions: {}
 
 jobs:
-  linux-amd64:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'AlliedEdge/intriqo'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
-      packages: write
-    env:
-      INTRIQO_IMAGE_REPOSITORY: ghcr.io/alliededge/intriqo
-      INTRIQO_PORT: '18761'
-      SELF_HOSTED_ORIGIN: http://127.0.0.1:18761
-      INTRIQO_FROM_SOURCE: '1'
-      INTRIQO_CONFIG: ${{ runner.temp }}/intriqo-release.env
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Resolve version
-        shell: bash
+        with:
+          persist-credentials: false
+      - name: Prepare builder
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version=${GITHUB_REF_NAME#v}
+          if [ -f /etc/docker/daemon.json ]; then
+            sudo cat /etc/docker/daemon.json
           else
-            version="0.0.0-ci.${GITHUB_RUN_ID}"
-          fi
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
-          echo "INTRIQO_VERSION=$version" >> "$GITHUB_ENV"
-      - name: Build images
-        run: |
-          deploy/compose/intriqo configure
-          deploy/compose/intriqo --profile ml build
-      - name: Verify clean install, runtime, and persistence
-        run: |
-          deploy/compose/intriqo -p intriqo-release-ci up -d --no-build --wait --wait-timeout 120
-          python3 deploy/compose/smoke.py --url "$SELF_HOSTED_ORIGIN" --project intriqo-release-ci
-      - name: Verify release bundle
-        run: |
-          deploy/release.sh "$INTRIQO_VERSION" "$RUNNER_TEMP/intriqo-release"
-          cd "$RUNNER_TEMP/intriqo-release"
-          sha256sum --check SHA256SUMS
-          tar -xzf "intriqo-$INTRIQO_VERSION-compose.tar.gz"
-          "./intriqo-$INTRIQO_VERSION-compose/intriqo" config --quiet
+            echo '{}'
+          fi | jq '.features."containerd-snapshotter" = true' | sudo tee /etc/docker/daemon.json.new >/dev/null
+          sudo mv /etc/docker/daemon.json.new /etc/docker/daemon.json
+          sudo systemctl restart docker
+          deploy/candidate-tools.sh "$RUNNER_TEMP/candidate-tools"
+          echo "$RUNNER_TEMP/candidate-tools" >>"$GITHUB_PATH"
+      - name: Lint release workflow
+        run: actionlint .github/workflows/self-hosted-release.yml
+      - name: Build candidate once
         env:
-          INTRIQO_FROM_SOURCE: '0'
-      - name: Publish images
-        if: github.ref_type == 'tag'
+          CANDIDATE_VERSION: ${{ inputs.version }}
+        run: deploy/build-candidate.sh "$CANDIDATE_VERSION" "$RUNNER_TEMP/intriqo-candidate"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: intriqo-candidate
+          path: ${{ runner.temp }}/intriqo-candidate/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: intriqo-candidate
+          path: ${{ runner.temp }}/intriqo-candidate
+      - name: Verify without publishing
+        env:
+          CANDIDATE_VERSION: ${{ inputs.version }}
+        run: |
+          deploy/candidate-tools.sh "$RUNNER_TEMP/candidate-tools"
+          export PATH="$RUNNER_TEMP/candidate-tools:$PATH"
+          deploy/verify-candidate.sh "$CANDIDATE_VERSION" "$RUNNER_TEMP/intriqo-candidate"
+          sha256sum "$RUNNER_TEMP/intriqo-candidate/SHA256SUMS" >>"$GITHUB_STEP_SUMMARY"
+
+  publish-candidate:
+    if: github.event_name == 'push' && github.repository == 'AlliedEdge/intriqo' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    environment: candidate-publication
+    concurrency:
+      group: intriqo-candidate-${{ github.ref }}
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch explicitly approved rehearsal artifact
         env:
           GH_TOKEN: ${{ github.token }}
+          INTRIQO_APPROVED_RUN: ${{ secrets.INTRIQO_APPROVED_RUN }}
+          INTRIQO_APPROVED_MANIFEST: ${{ secrets.INTRIQO_APPROVED_MANIFEST }}
         run: |
-          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for image in app engine worker ml; do
-            docker push "$INTRIQO_IMAGE_REPOSITORY/$image:$INTRIQO_VERSION"
-          done
-      - name: Publish release
-        if: github.ref_type == 'tag'
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$ ]]
+          [[ "$INTRIQO_APPROVED_RUN" =~ ^[1-9][0-9]*$ && "$INTRIQO_APPROVED_MANIFEST" =~ ^[a-f0-9]{64}$ ]]
+          revision=$(git rev-parse HEAD)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$INTRIQO_APPROVED_RUN" |
+            jq -e --arg revision "$revision" --arg repository "$GITHUB_REPOSITORY" '
+              .conclusion == "success" and .event == "workflow_dispatch" and
+              .path == ".github/workflows/self-hosted-release.yml" and
+              .head_repository.full_name == $repository and .head_sha == $revision
+            ' >/dev/null
+          gh run download "$INTRIQO_APPROVED_RUN" --repo "$GITHUB_REPOSITORY" \
+            --name intriqo-candidate --dir "$RUNNER_TEMP/intriqo-candidate"
+          printf '%s  %s\n' "$INTRIQO_APPROVED_MANIFEST" "$RUNNER_TEMP/intriqo-candidate/SHA256SUMS" |
+            sha256sum --strict -c -
+      - name: Install pinned release tooling
+        run: |
+          deploy/candidate-tools.sh "$RUNNER_TEMP/candidate-tools"
+          echo "$RUNNER_TEMP/candidate-tools" >>"$GITHUB_PATH"
+      - name: Publish approved bytes without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
-          INTRIQO_RELEASE_PIN_IMAGES: '1'
-        run: |
-          deploy/release.sh "$INTRIQO_VERSION" "$RUNNER_TEMP/intriqo-release"
-          cd "$RUNNER_TEMP/intriqo-release"
-          sha256sum --check SHA256SUMS
-          flags=()
-          if [[ "$INTRIQO_VERSION" == *-* ]]; then
-            flags+=(--prerelease)
-          fi
-          gh release create "$GITHUB_REF_NAME" "intriqo-$INTRIQO_VERSION-compose.tar.gz" SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file RELEASE-NOTES.md "${flags[@]}"
-      - name: Remove disposable stack
-        if: always()
-        run: |
-          if [ -f "$INTRIQO_CONFIG" ]; then
-            deploy/compose/intriqo -p intriqo-release-ci --profile ml down --volumes
-          fi
+          INTRIQO_APPROVED_RUN: ${{ secrets.INTRIQO_APPROVED_RUN }}
+          INTRIQO_APPROVED_MANIFEST: ${{ secrets.INTRIQO_APPROVED_MANIFEST }}
+        run: deploy/promote-candidate.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/intriqo-candidate"
