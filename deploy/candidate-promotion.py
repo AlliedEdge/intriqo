@@ -114,13 +114,22 @@ class Candidate:
                 if hashlib.file_digest(stream, "sha256").hexdigest() != match[1]:
                     raise PromotionError(f"Checksum mismatch for release asset {name}")
             hashes[name] = match[1]
-        required = {"PROVENANCE.json", "IMAGES.tsv", "RELEASE-NOTES.md", f"intriqo-{version}-images-linux-amd64.tar.gz"}
-        if not required <= hashes.keys():
-            raise PromotionError("Reviewed checksum manifest is missing required assets")
+        native_name = f"intriqo-native_{version}_amd64.deb"
+        required = {
+            "SHA256SUMS", "PROVENANCE.json", "IMAGES.tsv", "RELEASE-NOTES.md",
+            "NATIVE-WHEELS.sha256", native_name, f"intriqo-{version}-compose.tar.gz",
+            f"intriqo-{version}-images-linux-amd64.tar.gz",
+            *(f"{name}.spdx.json" for name in ("app", "engine", "worker", "ml", "postgres", "native")),
+        }
+        if hashes.keys() != required:
+            raise PromotionError("Approved manifest does not contain the exact release asset names")
         provenance = json.loads((directory / "PROVENANCE.json").read_bytes())
         if (
             provenance.get("version") != version or provenance.get("source_revision") != revision
             or provenance.get("image_repository") != IMAGE_REPOSITORY
+            or provenance.get("native_package") != {
+                "filename": native_name, "version": version.replace("-rc", "~rc"), "architecture": "amd64",
+            }
         ):
             raise PromotionError("Provenance differs from the reviewed version, revision or repository")
         return cls(directory, version, revision, approved_run, approved_manifest, hashes)
@@ -271,18 +280,21 @@ class GitHub:
         if obj["type"] != "commit" or obj["sha"] != candidate.revision:
             raise PromotionError("GitHub tag does not resolve to the reviewed source revision")
 
-    def _validate_draft(self, release, candidate):
-        if release.get("draft") is not True:
-            raise PromotionError("An existing published release will not be changed")
+    def _validate_release(self, release, candidate, *, draft):
+        state = "draft" if draft else "published release"
+        if release.get("draft") is not draft:
+            if draft:
+                raise PromotionError("An existing published release will not be changed")
+            raise PromotionError("GitHub did not confirm publication of the reviewed prerelease")
         if (
             release.get("tag_name") != candidate.tag or release.get("prerelease") is not True
             or (release.get("author") or {}).get("id") != PUBLISHER_ID
             or release.get("name") != candidate.tag or release.get("body") != candidate.notes(self.repository)
         ):
-            raise PromotionError("Existing draft is not bound to the approved workflow candidate")
+            raise PromotionError(f"The {state} is not bound to the approved workflow candidate")
         release_id = release.get("id")
         if type(release_id) is not int or release_id <= 0:
-            raise PromotionError("GitHub draft has an invalid release ID")
+            raise PromotionError(f"GitHub {state} has an invalid release ID")
         return release_id
 
     def find_draft(self, candidate):
@@ -293,11 +305,11 @@ class GitHub:
             raise PromotionError("An existing published release will not be changed")
         if len(matches) > 1:
             raise PromotionError("More than one release draft uses the approved tag")
-        return self._validate_draft(matches[0], candidate) if matches else None
+        return self._validate_release(matches[0], candidate, draft=True) if matches else None
 
     def assert_draft(self, release_id, candidate):
         release, _ = self._call("GET", f"{self.releases}/{release_id}", 200)
-        if self._validate_draft(release, candidate) != release_id:
+        if self._validate_release(release, candidate, draft=True) != release_id:
             raise PromotionError("GitHub returned a different draft ID")
 
     def create_draft(self, candidate):
@@ -305,7 +317,7 @@ class GitHub:
             "tag_name": candidate.tag, "target_commitish": candidate.revision, "name": candidate.tag,
             "body": candidate.notes(self.repository), "draft": True, "prerelease": True, "make_latest": "false",
         })
-        return self._validate_draft(release, candidate)
+        return self._validate_release(release, candidate, draft=True)
 
     def assets(self, release_id, candidate):
         names = set()
@@ -324,7 +336,7 @@ class GitHub:
             or asset.get("size") != (candidate.directory / name).stat().st_size
             or asset.get("digest") != "sha256:" + candidate.hashes[name]
         ):
-            raise PromotionError(f"Existing or returned draft asset {name!r} is incomplete or differs from the reviewed bytes")
+            raise PromotionError(f"Existing or returned release asset {name!r} is incomplete or differs from the reviewed bytes")
 
     def upload(self, release_id, name, candidate):
         self.assert_draft(release_id, candidate)
@@ -334,16 +346,35 @@ class GitHub:
         )
         self._validate_asset(asset, name, candidate)
 
-    def publish(self, release_id, candidate):
+    def _require_full_inventory(self, release_id, candidate):
+        missing = candidate.hashes.keys() - self.assets(release_id, candidate)
+        if missing:
+            raise PromotionError(f"Release inventory is missing: {', '.join(sorted(missing))}")
+
+    def publish(self, release_id, candidate, verify_images):
+        verify_images()
         self.verify_tag(candidate)
         if self.find_draft(candidate) != release_id:
             raise PromotionError("The reviewed release draft changed before publication")
-        if self.assets(release_id, candidate) != candidate.hashes.keys():
-            raise PromotionError("Draft assets do not match the complete reviewed inventory")
         self.assert_draft(release_id, candidate)
-        release, _ = self._call("PATCH", f"{self.releases}/{release_id}", 200, payload={"draft": False, "make_latest": "false"})
-        if release.get("id") != release_id or release.get("draft") is not False or release.get("prerelease") is not True:
-            raise PromotionError("GitHub did not confirm publication of the reviewed prerelease")
+        self._require_full_inventory(release_id, candidate)
+        try:
+            release, _ = self._call(
+                "PATCH", f"{self.releases}/{release_id}", 200, payload={"draft": False, "make_latest": "false"},
+            )
+            if self._validate_release(release, candidate, draft=False) != release_id:
+                raise PromotionError("GitHub confirmed a different release ID")
+            published, _ = self._call("GET", f"{self.releases}/{release_id}", 200)
+            if self._validate_release(published, candidate, draft=False) != release_id:
+                raise PromotionError("GitHub returned a different published release ID")
+            self._require_full_inventory(release_id, candidate)
+            self.verify_tag(candidate)
+            verify_images()
+        except (PromotionError, KeyError, OSError, ValueError, TypeError, AttributeError) as exc:
+            raise PromotionError(
+                f"Publication integrity failure for {candidate.tag} (release {release_id}): {exc}. "
+                "The release may be public. Inspect the release and registry before taking further action."
+            ) from exc
 
 
 def promote(candidate, layout, registry, github):
@@ -380,10 +411,12 @@ def promote(candidate, layout, registry, github):
     draft = github.create_draft(candidate) if current is None else current
     for name in sorted(candidate.hashes.keys() - github.assets(draft, candidate)):
         github.upload(draft, name, candidate)
-    for name, digest in images.items():
-        if check(name, digest) != digest:
-            raise PromotionError(f"Reviewed tag disappeared before publication: {name}:{candidate.version}")
-    github.publish(draft, candidate)
+    def verify_images():
+        for name, digest in images.items():
+            if check(name, digest) != digest:
+                raise PromotionError(f"Reviewed image tag disappeared: {name}:{candidate.version}")
+
+    github.publish(draft, candidate, verify_images)
 
 
 def main():

@@ -50,9 +50,12 @@ done <"$stage/IMAGES.tsv"
 
 deb_version=${version/-/\~}
 INTRIQO_IMAGE_REPOSITORY="$repository" "$root/deploy/debian/build.sh" "$deb_version" "$version" "$stage"
-deb="$stage/intriqo-native_${deb_version}_amd64.deb"
+deb="$stage/intriqo-native_${version}_amd64.deb"
+mv -- "$stage/intriqo-native_${deb_version}_amd64.deb" "$deb"
 dpkg-deb --extract "$deb" "$stage/native"
-syft scan "dir:$stage/native" -q -o "spdx-json=$stage/native.spdx.json"
+syft scan "dir:$stage/native" --source-name intriqo-native --source-version "$deb_version" \
+    -q -o "spdx-json=$stage/native.spdx.json"
+python3 "$root/deploy/release-sboms.py" "$stage" "$stage/native"
 (
     cd "$stage/native/usr/lib/intriqo-native/wheels"
     sha256sum ./*.whl
@@ -73,7 +76,9 @@ The Linux amd64 Compose bundle includes the console, packet sensor, durable
 event delivery, investigation worker and PostgreSQL 16. The offline archive
 contains all five images, including the optional ML image. ML requires
 operator-supplied frozen controlled-v2 files. The Ubuntu 26.04 amd64 native
-package uses systemd and PostgreSQL 18 and excludes ML.
+package uses systemd and PostgreSQL 18 and excludes ML. The download is
+intriqo-native_${version}_amd64.deb and its internal Debian version is
+$deb_version.
 
 See INSTALL.md in the Compose archive, native-operations.md and the release
 review for prerequisites, backups, upgrade and removal behavior.
@@ -97,6 +102,7 @@ inputs = (
     "deploy/compose/compose.yaml", "frontend/dashboard/package-lock.json",
     "control-plane/requirements-runtime.txt", "deploy/compose/ml-requirements.txt",
     "deploy/debian/build.sh", "deploy/release.sh", "deploy/release-images.py",
+    "deploy/release-sboms.py",
 )
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
@@ -107,6 +113,11 @@ provenance = {
     "source_tree": command("git", "-C", str(root), "rev-parse", "HEAD^{tree}"),
     "source_date_epoch": int(epoch),
     "platform": "linux/amd64",
+    "native_package": {
+        "filename": f"intriqo-native_{version}_amd64.deb",
+        "version": version.replace("-rc", "~rc"),
+        "architecture": "amd64",
+    },
     "image_repository": repository,
     "inputs_sha256": {p: hashlib.sha256((root / p).read_bytes()).hexdigest() for p in inputs},
     "builder": {

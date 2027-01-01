@@ -24,6 +24,13 @@ repository=$(jq -er .image_repository "$candidate/PROVENANCE.json")
 [[ $(jq -er .source_revision "$candidate/PROVENANCE.json") == "$(git -C "$root" rev-parse HEAD)" ]]
 [[ $(jq -er .version "$candidate/PROVENANCE.json") == "$version" ]]
 (cd "$candidate" && sha256sum --strict -c SHA256SUMS)
+deb="$candidate/intriqo-native_${version}_amd64.deb"
+[[ $(dpkg-deb -f "$deb" Package) == intriqo-native ]]
+[[ $(dpkg-deb -f "$deb" Version) == "${version/-/\~}" ]]
+[[ $(dpkg-deb -f "$deb" Architecture) == amd64 ]]
+dpkg-deb -x "$deb" "$stage/native"
+python3 "$root/deploy/release-sboms.py" "$candidate" "$stage/native" --verify
+(cd "$stage/native/usr/lib/intriqo-native/wheels" && sha256sum --strict -c "$candidate/NATIVE-WHEELS.sha256")
 tar -xzf "$candidate/intriqo-$version-compose.tar.gz" -C "$stage"
 image_archive="$candidate/intriqo-$version-images-linux-amd64.tar.gz"
 python3 "$root/deploy/release-images.py" "$image_archive" "$repository" "$version" \
