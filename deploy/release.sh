@@ -1,6 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 umask 022
+fail() {
+    printf '%s\n' "$*" >&2
+    exit 1
+}
 if [[ $# != 2 || ! $1 =~ ^[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$ ]]; then
     echo "Usage: $0 MAJOR.MINOR.PATCH-rcN OUTPUT_DIRECTORY" >&2
     exit 2
@@ -29,19 +33,27 @@ offline="intriqo-$version-images-linux-amd64.tar.gz"
 install -d -m 0755 "$stage/$bundle"
 compose="$root/deploy/compose/compose.yaml"
 postgres=$(sed -n 's/^    image: ${INTRIQO_POSTGRES_IMAGE:-\(.*\)}$/\1/p' "$compose")
-docker image tag "$postgres" "$repository/postgres:$version"
+[[ -n "$postgres" ]] || fail "PostgreSQL image reference is missing from $compose"
+docker image tag "$postgres" "$repository/postgres:$version" ||
+    fail "Unable to tag pinned PostgreSQL image $postgres"
 images=()
 for image in app engine worker ml postgres; do images+=("$repository/$image:$version"); done
-docker image save --platform linux/amd64 "${images[@]}" | gzip -n >"$stage/$offline"
-python3 "$root/deploy/release-images.py" "$stage/$offline" "$repository" "$version" >"$stage/IMAGES.tsv"
+docker image save --platform linux/amd64 "${images[@]}" | gzip -n >"$stage/$offline" ||
+    fail "Unable to export Linux amd64 images into $offline"
+python3 "$root/deploy/release-images.py" "$stage/$offline" "$repository" "$version" >"$stage/IMAGES.tsv" ||
+    fail "OCI descriptor, platform or blob validation failed for $offline"
 # Build tags can point to OCI indexes that include provenance attestations.
 # Inspect and package the platform images from the verified distribution archive.
-docker image load -i "$stage/$offline"
+docker image load -i "$stage/$offline" ||
+    fail "Unable to load the verified image archive $offline"
 while IFS=$'\t' read -r name digest config; do
     reference="$repository/$name:$version"
-    actual=$(docker image inspect "$reference" --format '{{.Os}}/{{.Architecture}} {{.Id}}')
-    [[ "$actual" == "linux/amd64 $config" || "$actual" == "linux/amd64 $digest" ]]
-    syft scan "docker:$reference" -q -o "spdx-json=$stage/$name.spdx.json"
+    actual=$(docker image inspect "$reference" --format '{{.Os}}/{{.Architecture}} {{.Id}}') ||
+        fail "Cannot inspect $reference after loading $offline"
+    [[ "$actual" == "linux/amd64 $config" || "$actual" == "linux/amd64 $digest" ]] ||
+        fail "Image identity mismatch for $reference. Expected linux/amd64 with config $config or manifest $digest. Docker returned $actual"
+    syft scan "docker:$reference" -q -o "spdx-json=$stage/$name.spdx.json" ||
+        fail "Unable to generate the image SBOM for $reference"
     printf 'INTRIQO_%s_IMAGE=%s\n' "${name^^}" "$reference" >>"$stage/$bundle/offline.env"
     if [[ "$name" == postgres ]]; then
         printf 'INTRIQO_POSTGRES_IMAGE=%s\n' "$postgres" >>"$stage/$bundle/release.env"
@@ -52,13 +64,15 @@ while IFS=$'\t' read -r name digest config; do
 done <"$stage/IMAGES.tsv"
 
 deb_version=${version/-/\~}
-INTRIQO_IMAGE_REPOSITORY="$repository" "$root/deploy/debian/build.sh" "$deb_version" "$version" "$stage"
+INTRIQO_IMAGE_REPOSITORY="$repository" "$root/deploy/debian/build.sh" "$deb_version" "$version" "$stage" ||
+    fail "Native package build failed for Debian version $deb_version"
 deb="$stage/intriqo-native_${version}_amd64.deb"
 mv -- "$stage/intriqo-native_${deb_version}_amd64.deb" "$deb"
 dpkg-deb --extract "$deb" "$stage/native"
 syft scan "dir:$stage/native" --source-name intriqo-native --source-version "$deb_version" \
     -q -o "spdx-json=$stage/native.spdx.json"
-python3 "$root/deploy/release-sboms.py" "$stage" "$stage/native"
+python3 "$root/deploy/release-sboms.py" "$stage" "$stage/native" ||
+    fail "Unable to bind SBOMs to the reviewed OCI manifests and native installer"
 (
     cd "$stage/native/usr/lib/intriqo-native/wheels"
     sha256sum ./*.whl
