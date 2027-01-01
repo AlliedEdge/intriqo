@@ -72,7 +72,13 @@ if [ "${INTRIQO_FROM_SOURCE:-0}" = 1 ]; then
     set -- -f "$directory/compose.source.yaml" "$@"
 fi
 set -- --env-file "$config" -f "$directory/compose.yaml" "$@"
-if [ -f "$directory/release.env" ]; then
+if [ "${INTRIQO_OFFLINE:-0}" = 1 ]; then
+    if [ ! -f "$directory/offline.env" ]; then
+        echo "Missing the offline image configuration from the release bundle." >&2
+        exit 2
+    fi
+    set -- --env-file "$directory/offline.env" "$@"
+elif [ -f "$directory/release.env" ]; then
     set -- --env-file "$directory/release.env" "$@"
 fi
 exec docker compose "$@"

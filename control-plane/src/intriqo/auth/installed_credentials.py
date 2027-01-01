@@ -25,6 +25,8 @@ WORKERS = {
 async def _rotate(root: Path) -> None:
     async with get_session_factory()() as db:
         for worker, (username, variable, scope) in WORKERS.items():
+            if worker == "ml" and os.environ.get("INTRIQO_INSTALL_PROFILE") == "native":
+                continue
             target = root / worker / "token"
             user = await db.scalar(select(User).where(User.username == username))
             if not user or not user.is_active or user.role != "AGENT" or service_scopes(username) != [scope]:
@@ -36,9 +38,10 @@ async def _rotate(root: Path) -> None:
             fd, temporary = tempfile.mkstemp(dir=target.parent)
             try:
                 with os.fdopen(fd, "w") as output:
+                    output.write(f"{variable}={token}\n")
+                    output.flush()
                     if os.environ.get("INTRIQO_INSTALL_GROUP_CREDENTIALS") == "true":
                         os.fchmod(output.fileno(), 0o640)
-                    output.write(f"{variable}={token}\n")
                 os.replace(temporary, target)
             finally:
                 Path(temporary).unlink(missing_ok=True)

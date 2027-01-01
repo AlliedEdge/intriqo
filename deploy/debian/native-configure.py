@@ -24,17 +24,10 @@ app = {
     "ML_ANOMALY_INGESTION_ACTORS": """'["ml-ingester"]'""",
     "INVESTIGATION_AGENT_ACTORS": """'["investigation-worker"]'""",
     "INTRIQO_UI_DIR": "/usr/lib/intriqo-native/ui",
-    "INTRIQO_INSTALL_CREDENTIALS": "/var/lib/intriqo-native/credentials",
-    "INTRIQO_INSTALL_GROUP_CREDENTIALS": "true",
-    "INTRIQO_SPOOL_STATUS_FILE": "/var/lib/intriqo-native/spool/status.json",
 }
 worker = {
     "INTRIQO_PORT": "8080",
     "INTRIQO_CONTROL_PLANE_URL": "http://127.0.0.1:8080",
-    "INTRIQO_SPOOL_INPUT_FILE": "/var/lib/intriqo-native/capture/events.jsonl",
-    "INTRIQO_SPOOL_DB": "/var/lib/intriqo-native/spool/events.sqlite",
-    "INTRIQO_SPOOL_STATUS_FILE": "/var/lib/intriqo-native/spool/status.json",
-    "INTRIQO_SPOOL_INPUT_ROTATE_BYTES": "16777216",
 }
 
 for name, settings in (

@@ -87,6 +87,7 @@ def main() -> None:
     }
     assert request("/operational")[0] == 200
     assert b"Intriqo Console" in request("/system-health")[2]
+    assert isinstance(json.loads(request("/health")[2]), dict)
     assert request(session, "DELETE", cookie=cookie, send_origin=False,
                    extra={"Origin": "https://unrelated.example"})[0] == 403
 

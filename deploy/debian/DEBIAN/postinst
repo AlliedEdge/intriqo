@@ -1,29 +1,43 @@
 #!/bin/sh
 set -eu
+umask 077
 case "$1" in
   configure)
-    for account in db app jobs sensor; do
+    for account in db app spool investigation sensor; do
       name="intriqo-native-$account"
       if ! getent passwd "$name" >/dev/null; then
         adduser --system --group --no-create-home --quiet "$name"
       fi
+      [ "$(id -u "$name")" != 0 ] && [ "$(id -gn "$name")" = "$name" ] || exit 1
     done
-    install -d -m 0755 /var/lib/intriqo-native
+    for group in capture sql; do
+        getent group "intriqo-native-$group" >/dev/null || addgroup --quiet --system "intriqo-native-$group"
+    done
+    for account in spool sensor; do
+        usermod -aG intriqo-native-capture "intriqo-native-$account"
+    done
+    for account in db app; do
+        usermod -aG intriqo-native-sql "intriqo-native-$account"
+    done
+    # A successful configure can be retried directly by dpkg.
+    if [ -d /run/systemd/system ]; then
+        /usr/lib/intriqo-native/stop-services upgrade
+    fi
+    install -d -m 0711 /var/lib/intriqo-native
     install -d -m 0700 /etc/intriqo-native
-    install -d -m 0770 -o intriqo-native-jobs -g intriqo-native-jobs /var/lib/intriqo-native/spool
-    install -d -m 2770 -o intriqo-native-sensor -g intriqo-native-jobs /var/lib/intriqo-native/capture
-    install -d -m 0751 -o intriqo-native-app -g intriqo-native-app /var/lib/intriqo-native/credentials
-    for worker in spool investigation ml; do
-      install -d -m 2750 -o intriqo-native-app -g intriqo-native-jobs "/var/lib/intriqo-native/credentials/$worker"
-    done
+    /usr/lib/intriqo-native/manage layout
     /usr/lib/intriqo-native/manage install-runtime
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload
-      if systemctl is-enabled --quiet intriqo-native.target && [ -f /etc/intriqo-native/app.env ]; then
-        systemctl start intriqo-native-db.service
-        /usr/lib/intriqo-native/manage migrate
-        systemctl start intriqo-native.target
+      if [ -f /etc/intriqo-native/app.env ]; then
+        /usr/lib/intriqo-native/manage resume
       fi
+    fi
+    ;;
+  abort-upgrade|abort-remove|abort-deconfigure)
+    if [ -d /run/systemd/system ] && systemctl is-enabled --quiet intriqo-native.target; then
+        systemctl daemon-reload
+        systemctl start intriqo-native.target
     fi
     ;;
 esac

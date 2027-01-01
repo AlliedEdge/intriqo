@@ -2,25 +2,39 @@
 Description=Intriqo %i worker
 Requires=intriqo-native-app.service
 After=intriqo-native-app.service
-PartOf=intriqo-native.target
+PartOf=intriqo-native.target intriqo-native-app.service
 
 [Service]
-User=intriqo-native-jobs
-Group=intriqo-native-jobs
+User=intriqo-native-%i
+Group=intriqo-native-%i
 WorkingDirectory=/usr/lib/intriqo-native
 EnvironmentFile=/etc/intriqo-native/worker.env
+EnvironmentFile=/etc/intriqo-native/%i.env
 Environment=PYTHONPATH=/usr/lib/intriqo-native/agents/src
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
-Environment=INTRIQO_CREDENTIAL_FILE=/var/lib/intriqo-native/credentials/%i/token
-ExecStartPre=/usr/lib/intriqo-native/manage wait
+Environment=INTRIQO_CREDENTIAL_FILE=/run/intriqo-native/credentials/%i/token
+ExecStartPre=/usr/lib/intriqo-native/manage wait-token %i
 ExecStart=/var/lib/intriqo-native/venv/bin/python worker.py %i
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+PrivateDevices=yes
+SendSIGKILL=yes
+KillSignal=SIGTERM
 ProtectSystem=strict
 ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 PrivateTmp=yes
 InaccessiblePaths=-/etc/intriqo-native
-ReadWritePaths=/var/lib/intriqo-native/spool /var/lib/intriqo-native/capture
-UMask=0077
+ExecStartPost=/usr/lib/intriqo-native/manage wait-worker %i
+TimeoutStopSec=60s
+KillMode=mixed
+UMask=0027

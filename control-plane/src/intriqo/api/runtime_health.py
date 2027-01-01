@@ -4,7 +4,7 @@ import os
 import time
 from pathlib import Path
 
-ROOT = Path("/")
+ROOT = Path(os.environ.get("INTRIQO_RUNTIME_HEALTH_DIR", "/"))
 STARTED = time.time()
 MAX_AGE = 20
 

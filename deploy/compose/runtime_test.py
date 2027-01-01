@@ -22,7 +22,7 @@ def main():
     project = os.environ["COMPOSE_PROJECT_NAME"]
     if not project.startswith("iqphase") or not os.environ.get("INTRIQO_CONFIG"):
         raise SystemExit("Requires a disposable iqphase* project with its own INTRIQO_CONFIG")
-    launcher = Path(__file__).resolve().with_name("intriqo")
+    launcher = Path(os.environ.get("INTRIQO_TEST_LAUNCHER", Path(__file__).resolve().with_name("intriqo")))
     origin = "http://127.0.0.1:" + os.environ["INTRIQO_PORT"]
 
     def compose(*args, check=True, **env):

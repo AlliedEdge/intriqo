@@ -1,0 +1,68 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=$1
+candidate=$(realpath "$2")
+stage=$(mktemp -d)
+project="iqphasecandidate-${BASHPID}"
+registry="intriqo-registry-${BASHPID}"
+launcher="$stage/intriqo-$version-compose/intriqo"
+oci="$stage/oci"
+export INTRIQO_CONFIG="$stage/intriqo.env"
+export INTRIQO_OFFLINE=1
+export INTRIQO_SPOOL_MAX_EVENTS=1
+cleanup() {
+    if [[ -f "$INTRIQO_CONFIG" ]]; then
+        "$launcher" -p "$project" down --volumes || :
+    fi
+    docker rm -f "$registry" >/dev/null 2>&1 || :
+    rm -rf -- "$stage"
+}
+trap cleanup EXIT
+
+repository=$(jq -er .image_repository "$candidate/PROVENANCE.json")
+[[ $(jq -er .source_revision "$candidate/PROVENANCE.json") == "$(git -C "$root" rev-parse HEAD)" ]]
+[[ $(jq -er .version "$candidate/PROVENANCE.json") == "$version" ]]
+(cd "$candidate" && sha256sum --strict -c SHA256SUMS)
+tar -xzf "$candidate/intriqo-$version-compose.tar.gz" -C "$stage"
+image_archive="$candidate/intriqo-$version-images-linux-amd64.tar.gz"
+python3 "$root/deploy/release-images.py" "$image_archive" "$repository" "$version" \
+    --extract-oci "$oci" | cmp - "$candidate/IMAGES.tsv"
+docker image load -i "$image_archive"
+while IFS=$'\t' read -r name digest config; do
+    actual=$(docker image inspect --platform linux/amd64 "$repository/$name:$version" --format '{{.Id}}')
+    [[ "$actual" == "$config" || "$actual" == "$digest" ]]
+done <"$candidate/IMAGES.tsv"
+
+"$launcher" configure
+port=${INTRIQO_TEST_PORT:-18761}
+origin="http://127.0.0.1:$port"
+sed -i -e "s/^INTRIQO_PORT=.*/INTRIQO_PORT=$port/" \
+    -e "s#^SELF_HOSTED_ORIGIN=.*#SELF_HOSTED_ORIGIN=$origin#" "$INTRIQO_CONFIG"
+"$launcher" --profile ml config --quiet
+"$launcher" -p "$project" up -d --pull never --wait
+python3 "$root/deploy/compose/smoke.py" --url "$origin" --project "$project" --launcher "$launcher"
+"$launcher" -p "$project" down --volumes
+
+# Serve the exact OCI manifests and blobs on loopback to test digest-addressed pulls
+# before the remote packages exist. PostgreSQL retains its pinned upstream source.
+docker run -d --name "$registry" -p 127.0.0.1::5000 registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586 >/dev/null
+address=$(docker port "$registry" 5000/tcp)
+for attempt in {1..20}; do
+    if curl -fsS "http://$address/v2/" >/dev/null; then break; fi
+    sleep 1
+done
+while IFS=$'\t' read -r name digest config; do
+    [[ "$name" != postgres ]] || continue
+    reference="$address/intriqo/$name"
+    oras copy --to-plain-http --from-oci-layout "$oci@$digest" "$reference:$version"
+    [[ $(oras manifest fetch --plain-http --descriptor "$reference:$version" | jq -r .digest) == "$digest" ]]
+done <"$candidate/IMAGES.tsv"
+export INTRIQO_OFFLINE=0
+export INTRIQO_REGISTRY="$address/intriqo"
+"$launcher" --profile ml config --quiet
+"$launcher" -p "$project" --profile ml pull
+"$launcher" -p "$project" up -d --wait
+COMPOSE_PROJECT_NAME="$project" INTRIQO_PORT="$port" INTRIQO_TEST_LAUNCHER="$launcher" \
+    python3 "$root/deploy/compose/runtime_test.py"
+echo "Offline-tagged and online digest-addressed candidate checks passed."
