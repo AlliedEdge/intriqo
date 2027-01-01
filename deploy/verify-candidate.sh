@@ -37,8 +37,8 @@ python3 "$root/deploy/release-images.py" "$image_archive" "$repository" "$versio
     --extract-oci "$oci" | cmp - "$candidate/IMAGES.tsv"
 docker image load -i "$image_archive"
 while IFS=$'\t' read -r name digest config; do
-    actual=$(docker image inspect --platform linux/amd64 "$repository/$name:$version" --format '{{.Id}}')
-    [[ "$actual" == "$config" || "$actual" == "$digest" ]]
+    actual=$(docker image inspect "$repository/$name:$version" --format '{{.Os}}/{{.Architecture}} {{.Id}}')
+    [[ "$actual" == "linux/amd64 $config" || "$actual" == "linux/amd64 $digest" ]]
 done <"$candidate/IMAGES.tsv"
 
 "$launcher" configure

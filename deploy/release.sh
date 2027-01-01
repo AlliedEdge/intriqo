@@ -36,8 +36,8 @@ docker image save --platform linux/amd64 "${images[@]}" | gzip -n >"$stage/$offl
 python3 "$root/deploy/release-images.py" "$stage/$offline" "$repository" "$version" >"$stage/IMAGES.tsv"
 while IFS=$'\t' read -r name digest config; do
     reference="$repository/$name:$version"
-    actual=$(docker image inspect --platform linux/amd64 "$reference" --format '{{.Id}}')
-    [[ "$actual" == "$config" || "$actual" == "$digest" ]]
+    actual=$(docker image inspect "$reference" --format '{{.Os}}/{{.Architecture}} {{.Id}}')
+    [[ "$actual" == "linux/amd64 $config" || "$actual" == "linux/amd64 $digest" ]]
     syft scan "docker:$reference" -q -o "spdx-json=$stage/$name.spdx.json"
     printf 'INTRIQO_%s_IMAGE=%s\n' "${name^^}" "$reference" >>"$stage/$bundle/offline.env"
     if [[ "$name" == postgres ]]; then
