@@ -1,5 +1,12 @@
 #!/bin/sh
 set -eu
+case "$1" in
+    remove|purge)
+        # Credentials and health observations are runtime-only. Preserve operator
+        # configuration alongside the database and evidence for recovery.
+        rm -rf -- /run/intriqo-native
+        ;;
+esac
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload
 fi

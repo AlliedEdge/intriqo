@@ -5,8 +5,63 @@ state=/var/lib/intriqo-native
 config=/etc/intriqo-native
 db=/usr/lib/postgresql/18/bin
 
+umask 077
 case "${1:-}" in
+    wait|wait-worker|wait-token) ;;
+    *) [ "$(id -u)" = 0 ] || { echo "Administrator privileges required" >&2; exit 1; } ;;
+esac
+
+case "${1:-}" in
+    layout)
+        /usr/bin/python3.14 -I "$install/layout.py"
+        if [ -d /run/systemd/system ]; then
+            systemd-tmpfiles --create /usr/lib/tmpfiles.d/intriqo-native.conf
+        fi
+        if [ -e "$config/database.env" ]; then
+            /usr/bin/python3.14 -I "$install/native-settings.py"
+        fi
+        ;;
+    resume)
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/intriqo-native.conf
+        systemctl start intriqo-native-db.service
+        if ! "$install/manage" migrate; then
+            systemctl stop intriqo-native-db.service
+            exit 1
+        fi
+        if systemctl is-enabled --quiet intriqo-native.target; then
+            systemctl restart intriqo-native.target
+            "$install/manage" wait-app
+        else
+            systemctl stop intriqo-native-db.service
+        fi
+        ;;
+    wait-token)
+        for attempt in $(seq 1 45); do
+            [ ! -s "$INTRIQO_CREDENTIAL_FILE" ] || exit 0
+            sleep 1
+        done
+        echo "Missing credential for $2" >&2; exit 1
+        ;;
+    wait-worker)
+        exec /usr/bin/python3.14 -I - "${INTRIQO_POLL_STATUS:-${INTRIQO_SPOOL_STATUS_FILE:-}}" <<'PY'
+import json
+import sys
+import time
+from pathlib import Path
+path = Path(sys.argv[1])
+for _ in range(35):
+    try:
+        if json.loads(path.read_text())["state"] in ("degraded", "ready"):
+            break
+    except (OSError, ValueError, KeyError):
+        pass
+    time.sleep(1)
+else:
+    raise SystemExit(f"Worker did not report progress at {path}")
+PY
+        ;;
     install-runtime)
+        umask 022
         build=$(mktemp -d "$state/.venv.XXXXXXXX")
         trap 'rm -rf -- "$build"' EXIT
         chmod 0755 "$build"
@@ -27,13 +82,27 @@ PY
         prior=$(readlink "$state/venv" || true)
         mv -Tf "$state/.venv-current" "$state/venv"
         trap - EXIT
-        case "$prior" in .venv.*) rm -rf -- "$state/$prior" ;; esac
+        if echo "$prior" | grep -Eq '^\.venv\.[A-Za-z0-9]+$'; then
+            rm -rf -- "$state/$prior"
+        fi
         ;;
     configure)
         umask 077
+        if [ -f "$config/database.env" ] && [ -e /var/lib/intriqo-native-db/PG_VERSION ]; then
+            if systemctl is-active --quiet intriqo-native.target; then
+                "$install/manage" status
+                exit 0
+            fi
+        fi
         if [ ! -e "$config/database.env" ]; then
+            if [ -e /var/lib/intriqo-native-db/PG_VERSION ]; then
+                echo "Existing database requires its original configuration" >&2
+                exit 1
+            fi
             /usr/bin/python3.14 "$install/native-configure.py"
         fi
+        /usr/bin/python3.14 -I "$install/native-settings.py"
+        systemd-tmpfiles --create /usr/lib/tmpfiles.d/intriqo-native.conf
         install -d -m 0700 -o intriqo-native-db -g intriqo-native-db /var/lib/intriqo-native-db
         export INTRIQO_DB_OWNER_PASSWORD INTRIQO_DB_API_PASSWORD
         . "$config/database.env"
@@ -53,6 +122,7 @@ PY
         PATH="$db:$PATH" "$install/postgres-init.sh"
         "$install/manage" migrate
         systemctl enable --now intriqo-native.target
+        "$install/manage" status
         printf '%s\n' 'Open http://127.0.0.1:8080. Run sudo intriqo-native setup-code to display the setup code.'
         ;;
     migrate)
@@ -64,10 +134,40 @@ PY
         export DATABASE_URL="postgresql+asyncpg://intriqo_owner:$INTRIQO_DB_OWNER_PASSWORD@localhost/intriqo"
         export DATABASE_SOCKET_DIR=/run/intriqo-native-db PYTHONPATH="$install/control-plane/src"
         export PYTHONDONTWRITEBYTECODE=1
-        exec "$state/venv/bin/python" migrate.py
+        "$state/venv/bin/python" migrate.py
+        # Invalidate RC6 worker credentials before the replacement API starts.
+        export PGHOST=/run/intriqo-native-db PGPASSWORD="$POSTGRES_PASSWORD"
+        "$db/psql" -v ON_ERROR_STOP=1 -U postgres -d intriqo -qc \
+            "UPDATE users SET auth_version=auth_version+1 WHERE role='AGENT'
+             AND username IN ('engine-ingester','ml-ingester','investigation-worker')"
+        ;;
+    status)
+        . "$config/worker.env"
+        exec /usr/bin/python3.14 -I - "$INTRIQO_CONTROL_PLANE_URL" <<'PY'
+from urllib.request import urlopen
+import json
+import sys
+import time
+for _ in range(40):
+    try:
+        with urlopen(sys.argv[1] + '/operational', timeout=3) as response:
+            if response.status == 200 and json.load(response)['status'] == 'ready':
+                print('Monitoring ready')
+                break
+    except OSError:
+        pass
+    time.sleep(1)
+else:
+    raise SystemExit('Monitoring unavailable. Check intriqo-native.target and component journals.')
+PY
         ;;
     setup-code)
         sed -n 's/^SETUP_TOKEN=//p' "$config/app.env"
+        ;;
+    wait-app)
+        . "$config/worker.env"
+        export INTRIQO_PORT
+        exec "$install/manage" wait
         ;;
     wait)
         exec "$state/venv/bin/python" -c '
@@ -84,7 +184,7 @@ else:
 '
         ;;
     *)
-        echo "Usage: intriqo-native configure | setup-code" >&2
+        echo "Usage: intriqo-native configure | setup-code | status" >&2
         exit 2
         ;;
 esac

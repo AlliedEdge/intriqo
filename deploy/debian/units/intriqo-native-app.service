@@ -2,7 +2,7 @@
 Description=Intriqo installed console
 Requires=intriqo-native-db.service
 After=intriqo-native-db.service
-PartOf=intriqo-native.target
+PartOf=intriqo-native.target intriqo-native-db.service
 ConditionPathExists=/etc/intriqo-native/app.env
 
 [Service]
@@ -10,14 +10,31 @@ User=intriqo-native-app
 Group=intriqo-native-app
 WorkingDirectory=/usr/lib/intriqo-native
 EnvironmentFile=/etc/intriqo-native/app.env
+EnvironmentFile=/etc/intriqo-native/native.env
 Environment=PYTHONPATH=/usr/lib/intriqo-native/control-plane/src
 Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=PYTHONUNBUFFERED=1
 ExecStart=/var/lib/intriqo-native/venv/bin/python -m uvicorn intriqo.api.installed:app --host ${INTRIQO_BIND_HOST} --port ${INTRIQO_PORT} --no-access-log --no-proxy-headers
 Restart=on-failure
 NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+PrivateDevices=yes
+SendSIGKILL=yes
+KillSignal=SIGTERM
 ProtectSystem=strict
 ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 PrivateTmp=yes
 UMask=0077
-ReadWritePaths=/var/lib/intriqo-native/credentials
+ReadWritePaths=/run/intriqo-native/credentials/spool /run/intriqo-native/credentials/investigation
+InaccessiblePaths=/var/lib/intriqo-native/capture /var/lib/intriqo-native/spool
+ExecStartPost=/usr/lib/intriqo-native/manage wait
+TimeoutStartSec=75s
+TimeoutStopSec=40s
+KillMode=mixed

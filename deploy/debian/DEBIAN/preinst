@@ -1,0 +1,52 @@
+#!/bin/sh
+# Also installed as prerm. During an RC6 upgrade the previous prerm has
+# already returned with jobs pending, before any new helper is unpacked.
+set -eu
+[ -d /run/systemd/system ] || exit 0
+
+case "$1" in
+    remove|upgrade|deconfigure|install|failed-upgrade) ;;
+    *) exit 0 ;;
+esac
+prefix=intriqo-native
+units="$prefix.target $prefix-sensor.service $prefix-worker@spool.service
+$prefix-worker@investigation.service $prefix-app.service $prefix-db.service"
+active=""
+for unit in $units; do
+    state=$(systemctl show "$unit" -p ActiveState --value)
+    case "$state" in
+        inactive|failed) ;;
+        *) active="$active $unit" ;;
+    esac
+done
+# Explicit jobs wait even if RC6 queues its PartOf jobs asynchronously.
+if [ -n "$active" ]; then
+    systemctl stop $active
+fi
+for unit in $units; do
+    case "$(systemctl show "$unit" -p ActiveState --value)" in
+        inactive|failed) ;;
+        *) echo "$unit has not stopped, refusing to proceed" >&2; exit 1 ;;
+    esac
+    group=$(systemctl show "$unit" -p ControlGroup --value)
+    if [ -n "$group" ] && [ -r "/sys/fs/cgroup$group/cgroup.events" ] &&
+       grep -qx 'populated 1' "/sys/fs/cgroup$group/cgroup.events"; then
+        echo "Processes remain in $unit" >&2
+        exit 1
+    fi
+done
+if systemctl list-jobs --no-legend --no-pager | grep -q ' intriqo-native'; then
+    echo "Pending native service jobs, refusing to proceed" >&2
+    exit 1
+fi
+# A failed or unloaded legacy unit can have lost its cgroup property.
+for role in sensor jobs spool investigation app db; do
+    if getent passwd "intriqo-native-$role" >/dev/null &&
+       pgrep -u "intriqo-native-$role" >/dev/null; then
+        echo "Service identity intriqo-native-$role is still running" >&2
+        exit 1
+    fi
+done
+if [ "$1" = remove ]; then
+    systemctl disable intriqo-native.target
+fi

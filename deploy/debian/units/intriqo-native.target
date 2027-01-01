@@ -1,8 +1,13 @@
 [Unit]
 Description=Intriqo native IDS
-Requires=intriqo-native-app.service
+# Reverse ordering on stop makes the target the final shutdown barrier.
+DefaultDependencies=no
+Conflicts=shutdown.target
+After=systemd-tmpfiles-setup.service
+Before=shutdown.target intriqo-native-db.service
+Wants=intriqo-native-db.service intriqo-native-app.service
 Wants=intriqo-native-worker@spool.service intriqo-native-worker@investigation.service intriqo-native-sensor.service
-After=intriqo-native-app.service
+Before=intriqo-native-app.service intriqo-native-sensor.service intriqo-native-worker@spool.service intriqo-native-worker@investigation.service
 
 [Install]
 WantedBy=multi-user.target
