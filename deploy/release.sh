@@ -34,6 +34,9 @@ images=()
 for image in app engine worker ml postgres; do images+=("$repository/$image:$version"); done
 docker image save --platform linux/amd64 "${images[@]}" | gzip -n >"$stage/$offline"
 python3 "$root/deploy/release-images.py" "$stage/$offline" "$repository" "$version" >"$stage/IMAGES.tsv"
+# Build tags can point to OCI indexes that include provenance attestations.
+# Inspect and package the platform images from the verified distribution archive.
+docker image load -i "$stage/$offline"
 while IFS=$'\t' read -r name digest config; do
     reference="$repository/$name:$version"
     actual=$(docker image inspect "$reference" --format '{{.Os}}/{{.Architecture}} {{.Id}}')
