@@ -180,9 +180,8 @@ class IntelligenceTools:
                 raise ValueError("Invalid tool registration")
             self.registry[name] = IntelligenceTool(name, inp, out, fn, session, timeout)
 
-        normalize = lambda x: {
-            "indicator": indicators.normalize(x.value, x.kind, x.refs, x.observed_at)
-        }
+        def normalize(x):
+            return {"indicator": indicators.normalize(x.value, x.kind, x.refs, x.observed_at)}
 
         def extract(x):
             items, gaps = indicators.extract([EvidenceRecord.from_dict(r) for r in x.records])

@@ -171,18 +171,21 @@ class TestAdaptFromDict(unittest.TestCase):
     # ── Missing required fields ──────────────────────────────────────────────
 
     def test_missing_event_id(self) -> None:
-        c = _valid_contract(); del c["event_id"]
+        c = _valid_contract()
+        del c["event_id"]
         with self.assertRaises(EngineEventAdapterError) as ctx:
             adapt_from_dict(c)
         self.assertIn("event_id", str(ctx.exception))
 
     def test_missing_source_address(self) -> None:
-        c = _valid_contract(); del c["source_address"]
+        c = _valid_contract()
+        del c["source_address"]
         with self.assertRaises(EngineEventAdapterError):
             adapt_from_dict(c)
 
     def test_missing_destination_address(self) -> None:
-        c = _valid_contract(); del c["destination_address"]
+        c = _valid_contract()
+        del c["destination_address"]
         with self.assertRaises(EngineEventAdapterError):
             adapt_from_dict(c)
 
