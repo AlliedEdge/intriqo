@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Candidate version such as 0.1.0-rc8
+        description: Candidate version such as 0.1.0-rc9
         required: true
         type: string
   push:
@@ -92,7 +92,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc[1-9][0-9]*$ ]]
-          [[ "$INTRIQO_APPROVED_RUN" =~ ^[0-9]+$ && "$INTRIQO_APPROVED_MANIFEST" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$INTRIQO_APPROVED_RUN" =~ ^[1-9][0-9]*$ && "$INTRIQO_APPROVED_MANIFEST" =~ ^[a-f0-9]{64}$ ]]
           revision=$(git rev-parse HEAD)
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$INTRIQO_APPROVED_RUN" |
             jq -e --arg revision "$revision" --arg repository "$GITHUB_REPOSITORY" '
@@ -111,5 +111,6 @@ jobs:
       - name: Publish approved bytes without rebuilding
         env:
           GH_TOKEN: ${{ github.token }}
+          INTRIQO_APPROVED_RUN: ${{ secrets.INTRIQO_APPROVED_RUN }}
           INTRIQO_APPROVED_MANIFEST: ${{ secrets.INTRIQO_APPROVED_MANIFEST }}
         run: deploy/promote-candidate.sh "${GITHUB_REF_NAME#v}" "$RUNNER_TEMP/intriqo-candidate"
