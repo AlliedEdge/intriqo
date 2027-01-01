@@ -13,7 +13,9 @@ from intriqo.repositories.auth_tokens import AuthTokenRepository
 
 def cookie_name() -> str:
     origin = get_settings().self_hosted_origin or ""
-    return "__Host-intriqo-session" if origin.startswith("https://") else "intriqo-session"
+    prefix = "__Host-" if origin.startswith("https://") else ""
+    namespace = sha256(origin.encode()).hexdigest()[:24]
+    return f"{prefix}intriqo-session-{namespace}"
 
 
 def require_origin(request: Request) -> None:
