@@ -8,6 +8,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 import io
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import socket
@@ -28,7 +29,8 @@ spec = spec_from_file_location("candidate_promotion", DEPLOY / "candidate-promot
 promotion = module_from_spec(spec)
 sys.modules[spec.name] = promotion
 spec.loader.exec_module(promotion)
-VERSION = "0.1.0-rc9"
+VERSION = "0.1.0-rc10"
+NATIVE_ASSET = f"intriqo-native_{VERSION}_amd64.deb"
 REVISION = "1234" * 10
 REPOSITORY = "AlliedEdge/intriqo"
 REGISTRY = os.getenv("INTRIQO_TEST_REGISTRY")
@@ -79,8 +81,12 @@ def fixture_candidate(path):
     ))
     (directory / "PROVENANCE.json").write_text(json.dumps({
         "version": VERSION, "source_revision": REVISION, "image_repository": promotion.IMAGE_REPOSITORY,
+        "native_package": {"filename": NATIVE_ASSET, "version": "0.1.0~rc10", "architecture": "amd64"},
     }))
     (directory / f"intriqo-{VERSION}-images-linux-amd64.tar.gz").write_bytes(b"fixture archive")
+    for name in (NATIVE_ASSET, "NATIVE-WHEELS.sha256", f"intriqo-{VERSION}-compose.tar.gz",
+                 *(f"{n}.spdx.json" for n in (*images, "postgres", "native"))):
+        (directory / name).write_bytes(b"fixture asset")
     hashes = "".join(f"{digest(p.read_bytes())[7:]}  {p.name}\n" for p in sorted(directory.iterdir()))
     (directory / "SHA256SUMS").write_text(hashes)
     candidate = promotion.Candidate.load(directory, VERSION, REVISION, "9876", digest(hashes.encode())[7:])
@@ -128,6 +134,7 @@ class GitHubFixture:
         self.fault = None
         self.tag_target = candidate.revision
         self.second_page = False
+        self.normalize_names = False
 
     def draft(self, **overrides):
         return dict({
@@ -154,6 +161,8 @@ class GitHubFixture:
                     return req.reply(200, [{"tag_name": "old"}], {"Link": '<releases?page=2>; rel="next"'})
                 return req.reply(200, [self.release] if self.release else [])
             if path == "/releases/73":
+                if self.fault == "missing-before-publish" and len(self.assets) == len(self.candidate.hashes):
+                    self.assets.pop("SHA256SUMS")
                 return req.reply(200, self.release)
             if path == "/releases/73/assets":
                 return req.reply(200, list(self.assets.values()))
@@ -169,6 +178,8 @@ class GitHubFixture:
         if req.command == "POST" and path == "/releases/73/assets":
             assert self.release["draft"] is True
             name = parse_qs(target.query)["name"][0]
+            if self.normalize_names:
+                name = re.sub(r"[^a-zA-Z0-9_+@-]+", ".", name)
             length = int(req.headers["Content-Length"])
             sha = hashlib.sha256()
             remaining = length
@@ -188,13 +199,25 @@ class GitHubFixture:
             self.assets[name] = {
                 "name": name, "size": length, "state": "uploaded", "digest": "sha256:" + sha.hexdigest(),
             }
-            return req.reply(502 if self.fault == "upload-response" else 201, self.assets[name])
+            interrupted = self.fault == "upload-response" or (
+                self.fault == "native-upload-response" and name == NATIVE_ASSET
+            )
+            return req.reply(502 if interrupted else 201, self.assets[name])
         if req.command == "PATCH" and path == "/releases/73":
             assert json.loads(req.rfile.read(int(req.headers["Content-Length"]))) == {"draft": False, "make_latest": "false"}
             assert self.release["draft"] is True
             self.writes.append("publish")
             self.release["draft"] = False
-            return req.reply(200, self.release)
+            confirmed = self.release.copy()
+            if self.fault == "missing-after-publish":
+                self.assets.pop("SHA256SUMS")
+            if self.fault == "digest-after-publish":
+                self.assets["SHA256SUMS"]["digest"] = "sha256:" + "0" * 64
+            if self.fault == "metadata-after-publish":
+                self.release["body"] = "changed after publication"
+            if self.fault == "tag-after-publish":
+                self.tag_target = "b" * 40
+            return req.reply(502 if self.fault == "publish-response" else 200, confirmed)
         self.writes.append(f"UNEXPECTED {req.command} {path}")
         return req.reply(500, {})
 
@@ -358,6 +381,50 @@ class PromotionTests(unittest.TestCase):
             self.assertIs(self.github.assets[name], entry)
             self.assertEqual(self.github.writes.count(name), 1)
 
+    def test_native_filename_survives_normalization_and_interrupted_upload(self):
+        self.github.normalize_names = True
+        self.github.fault = "native-upload-response"
+        with self.github.client() as github:
+            with self.assertRaisesRegex(promotion.PromotionError, "HTTP 502"):
+                self.promote(github)
+            saved = self.github.assets[NATIVE_ASSET]
+            self.github.fault = None
+            self.promote(github)
+        self.verify_published()
+        self.assertIs(self.github.assets[NATIVE_ASSET], saved)
+        self.assertEqual(self.github.writes.count(NATIVE_ASSET), 1)
+
+    def test_missing_asset_at_final_draft_check_blocks_publish(self):
+        self.github.fault = "missing-before-publish"
+        with self.github.client() as github:
+            with self.assertRaisesRegex(promotion.PromotionError, "inventory is missing: SHA256SUMS"):
+                self.promote(github)
+        self.assertTrue(self.github.release["draft"])
+        self.assertNotIn("publish", self.github.writes)
+
+    def test_post_publication_integrity_failures_never_trigger_writes_on_retry(self):
+        for failure, diagnostic in (
+            ("missing-after-publish", "inventory is missing: SHA256SUMS"),
+            ("digest-after-publish", "release asset 'SHA256SUMS'"),
+            ("metadata-after-publish", "published release is not bound"),
+            ("tag-after-publish", "tag does not resolve"),
+            ("publish-response", "returned HTTP 502"),
+        ):
+            with self.subTest(failure=failure):
+                self.github = GitHubFixture(self.candidate)
+                self.github.fault = failure
+                with self.github.client() as github:
+                    with self.assertRaisesRegex(
+                        promotion.PromotionError, f"Publication integrity failure.*{diagnostic}",
+                    ):
+                        self.promote(github)
+                    self.assertFalse(self.github.release["draft"])
+                    writes = self.github.writes.copy()
+                    self.assertEqual(writes.count("publish"), 1)
+                    with self.assertRaisesRegex(promotion.PromotionError, "published release|tag does not resolve"):
+                        self.promote(github)
+                    self.assertEqual(self.github.writes, writes)
+
     def test_resume_asset_when_interruption_left_no_asset(self):
         self.github.fault = "upload-before-store"
         with self.github.client() as github:
@@ -375,7 +442,7 @@ class PromotionTests(unittest.TestCase):
                 self.promote(github)
             writes = self.github.writes.copy()
             self.github.fault = None
-            with self.assertRaisesRegex(promotion.PromotionError, "draft asset .* is incomplete"):
+            with self.assertRaisesRegex(promotion.PromotionError, "release asset .* is incomplete"):
                 self.promote(github)
         self.assertEqual(self.github.writes, writes)
         self.assertEqual(next(iter(self.github.assets.values()))["state"], "starter")
@@ -425,6 +492,7 @@ class PromotionTests(unittest.TestCase):
             promotion.IMAGE_REPOSITORY, version, "--extract-oci", str(layout),
         ])
         self.assertEqual(inventory, (directory / "IMAGES.tsv").read_bytes())
+        self.github.normalize_names = True
         with self.github.client() as github:
             self.promote(github, layout=layout)
         self.assertFalse(self.github.release["draft"])
