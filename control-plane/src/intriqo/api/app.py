@@ -7,6 +7,7 @@ import logging
 from contextlib import asynccontextmanager, suppress
 from typing import Any
 
+from anyio import fail_after
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,7 +26,7 @@ async def _database_status() -> str:
         from intriqo.db.session import get_engine
 
         engine = get_engine()
-        async with asyncio.timeout(3):
+        with fail_after(3):
             async with engine.connect() as conn:
                 await conn.execute(text("SELECT 1"))
     except Exception:

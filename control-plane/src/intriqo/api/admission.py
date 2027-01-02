@@ -1,10 +1,10 @@
 """Bounded process-local admission before JSON parsing; no evidence truncation."""
 
-import asyncio
 import logging
 from collections import deque
 from time import monotonic
 
+from anyio import fail_after
 from fastapi.responses import JSONResponse
 from jose import JWTError
 
@@ -68,7 +68,7 @@ class AdmissionMiddleware:
         try:
             body = bytearray()
             try:
-                async with asyncio.timeout(settings.request_body_timeout_seconds):
+                with fail_after(settings.request_body_timeout_seconds):
                     while True:
                         message = await receive()
                         if message["type"] == "http.disconnect":
