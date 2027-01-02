@@ -8,7 +8,7 @@ import os
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from intriqo_agents.contracts.security_event import SecurityEvent
 from intriqo_agents.control_plane.client import ControlPlaneClient, ControlPlaneError
@@ -47,6 +47,9 @@ from intriqo_agents.tools.mock_tools import (
     HostActivityQueryTool,
     NetworkFlowQueryTool,
 )
+
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
 
 logger = logging.getLogger("intriqo.agents.investigation")
 
@@ -112,7 +115,7 @@ class InvestigationAgent(Agent):
     def execute_task(
         self,
         task_id: str,
-        client: ControlPlaneClient | None = None,
+        client: ControlPlaneClient | ScopedSession | None = None,
         claim_token: str | None = None,
         heartbeat_interval: float | None = None,
         *,
@@ -131,8 +134,9 @@ class InvestigationAgent(Agent):
                 "A valid claim token is required for persisted task execution",
             )
 
-        owned_client = client is None
-        cp = client or ControlPlaneClient()
+        owned_client = ControlPlaneClient() if client is None else None
+        cp = client if client is not None else owned_client
+        assert cp is not None
         heartbeat: _LeaseHeartbeat | None = None
         lease_unsafe = False
         try:
@@ -312,8 +316,8 @@ class InvestigationAgent(Agent):
         finally:
             if heartbeat is not None:
                 heartbeat.stop_and_join()
-            if owned_client:
-                cp.close()
+            if owned_client is not None:
+                owned_client.close()
 
     def _replay_persisted_finding(self, finding: Mapping[str, Any]) -> AgentResult:
         """Rehydrate a Control Plane finding without discarding its metadata.
@@ -442,7 +446,7 @@ class InvestigationAgent(Agent):
 
     def _retrieve_related_events(
         self,
-        client: ControlPlaneClient,
+        client: ControlPlaneClient | ScopedSession,
         related_ids: Sequence[str],
         *,
         event_record: EvidenceRecord,
@@ -1064,14 +1068,14 @@ class InvestigationAgent(Agent):
             issues.append("rate_per_second provides no positive proof")
 
         threshold_values: dict[str, int | float] = {}
-        threshold_specs = (
+        threshold_specs: tuple[tuple[str, tuple[str, ...], str, int], ...] = (
             ("minimum_syn_attempts", ("minimum_syn_attempts", "minimum_attempts"), "int", 1),
             ("minimum_rate_per_second", ("minimum_rate_per_second",), "float", 0),
             ("minimum_incomplete_handshakes", ("minimum_incomplete_handshakes",), "int", 1),
             ("incomplete_ratio_threshold", ("incomplete_ratio_threshold",), "ratio", 0),
         )
-        for label, names, kind, minimum in threshold_specs:
-            selected = _first_present(details, names)
+        for label, aliases, kind, minimum in threshold_specs:
+            selected = _first_present(details, aliases)
             if selected is None:
                 issues.append(f"missing {label}")
                 continue

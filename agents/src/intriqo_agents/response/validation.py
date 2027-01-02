@@ -2,11 +2,13 @@
 
 from datetime import datetime, timedelta, timezone
 
+from intriqo_agents.contracts.execution import ExecutionContext
 from intriqo_agents.response.contracts import Report
 from intriqo_agents.response.rules import PREFIX, REPORT_PREFIX, build_report, time
+from intriqo_agents.state.result import AgentResult
 
 
-def validate_result(result, context):
+def validate_result(result: AgentResult, context: ExecutionContext) -> None:
     records = list(result.evidence)
     reports = [
         r for r in records if r.get("attributes", {}).get("schema_version") == "response_report.v1"

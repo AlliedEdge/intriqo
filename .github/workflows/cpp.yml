@@ -18,8 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04]
-        compiler: [gcc-12, clang-15]
+        os: [ubuntu-24.04]
+        compiler: [gcc-12, clang-18]
         build_type: [Debug, Release]
 
     steps:
@@ -29,13 +29,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y cmake ninja-build libpcap-dev \
-            ${{ matrix.compiler == 'clang-15' && 'clang-15' || 'g++-12' }}
+            ${{ matrix.compiler == 'clang-18' && 'clang-18 g++-12' || 'g++-12' }}
 
       - name: Set compiler
         run: |
-          if [[ "${{ matrix.compiler }}" == "clang-15" ]]; then
-            echo "CC=clang-15"   >> $GITHUB_ENV
-            echo "CXX=clang++-15" >> $GITHUB_ENV
+          if [[ "${{ matrix.compiler }}" == "clang-18" ]]; then
+            echo "CC=clang-18"   >> $GITHUB_ENV
+            echo "CXX=clang++-18" >> $GITHUB_ENV
+            echo "CXXFLAGS=--gcc-install-dir=$(dirname "$(g++-12 -print-libgcc-file-name)")" >> $GITHUB_ENV
           else
             echo "CC=gcc-12"  >> $GITHUB_ENV
             echo "CXX=g++-12" >> $GITHUB_ENV
@@ -56,17 +57,20 @@ jobs:
 
   asan:
     name: ASAN + UBSan
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Install
-        run: sudo apt-get update -qq && sudo apt-get install -y cmake ninja-build libpcap-dev clang-15
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y cmake ninja-build libpcap-dev clang-18 g++-12
+          echo "CXXFLAGS=--gcc-install-dir=$(dirname "$(g++-12 -print-libgcc-file-name)")" >> "$GITHUB_ENV"
 
       - name: Configure with ASAN
         env:
-          CC:  clang-15
-          CXX: clang++-15
+          CC:  clang-18
+          CXX: clang++-18
         run: |
           cmake -S engine -B engine/build-asan \
             -G Ninja \

@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from intriqo_agents.control_plane.client import ControlPlaneClient, ControlPlaneError
 from intriqo_agents.tools.base import Tool, ToolResult
 
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
+
 
 class _ControlPlaneTool(Tool):
-    def __init__(self, client: ControlPlaneClient, claim_token: str | None = None) -> None:
+    def __init__(
+        self, client: ControlPlaneClient | ScopedSession, claim_token: str | None = None
+    ) -> None:
         self.client = client
         self.claim_token = claim_token
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from typing import Any
 
 from intriqo_agents.contracts.execution import ExecutionContext
 from intriqo_agents.reasoning.contracts import output_schema
@@ -30,7 +31,7 @@ class Redactor:
             value = value.replace(secret, "[REDACTED]")
         return SECRET_TEXT.sub("[REDACTED]", value)
 
-    def value(self, value):
+    def value(self, value: Any) -> Any:
         if isinstance(value, dict):
             return {
                 key: "[REDACTED]" if SENSITIVE_KEY.search(key) else self.value(item)
@@ -40,8 +41,8 @@ class Redactor:
             return [self.value(item) for item in value]
         return self.text(value) if isinstance(value, str) else value
 
-    def contains_secret(self, value) -> bool:
-        return self.value(value) != value
+    def contains_secret(self, value: object) -> bool:
+        return bool(self.value(value) != value)
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,7 @@ class ContextBuilder:
             raise PermissionError("Reasoning result assignment mismatch")
         if len(request) > 2048 or len(result.evidence) > 128:
             raise ValueError("Reasoning input limit")
-        records = {}
+        records: dict[str, EvidenceRecord] = {}
         for raw in result.evidence:
             record = EvidenceRecord.from_dict(raw)
             if record.evidence_ref not in authorized_refs:
@@ -92,7 +93,7 @@ class ContextBuilder:
         gaps = self.redactor.value(grounding["gaps"])
         contradictions = self.redactor.value(grounding["contradictions"])
         schema = output_schema(context.agent.agent_type)
-        variables = {
+        variables: dict[str, Any] = {
             "task": {
                 "task_id": context.task.task_id,
                 "trace_id": context.task.trace_id,
@@ -109,7 +110,7 @@ class ContextBuilder:
             "output_schema": schema,
         }
 
-        def rendered():
+        def rendered() -> tuple[str, str, int]:
             system, user = prompt.render(variables)
             # Count UTF-8 bytes conservatively; include the separate provider schema.
             size = len(system.encode()) + len(user.encode()) + len(json.dumps(schema).encode())

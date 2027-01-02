@@ -1,13 +1,22 @@
 """Incident-scoped analytical specialist, with existing lifecycle and optional reasoning."""
 
-from datetime import datetime, timezone
+from __future__ import annotations
 
-from intriqo_agents.contracts.execution import AgentIdentity, AgentType, Capability
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING
+
+from intriqo_agents.contracts.execution import (
+    AgentIdentity,
+    AgentType,
+    Capability,
+    ExecutionContext,
+)
 from intriqo_agents.control_plane.client import ControlPlaneError
 from intriqo_agents.correlation.analysis import candidates, classification, delta, event_summary
 from intriqo_agents.correlation.contracts import (
     COR_TOOLS,
     AnalysisInput,
+    Event,
     Finding,
     Graph,
     Node,
@@ -42,8 +51,12 @@ BASE_TOOLS = frozenset(
 )
 
 
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
+
+
 class CorrelationAgent(RegisteredAgent):
-    def __init__(self, policy=None):
+    def __init__(self, policy: Policy | None = None) -> None:
         self.policy = policy or Policy()
         self._identity = AgentIdentity(
             "correlation_agent",
@@ -53,15 +66,15 @@ class CorrelationAgent(RegisteredAgent):
         )
 
     @property
-    def identity(self):
+    def identity(self) -> AgentIdentity:
         return self._identity
 
-    def run(self, context, session):
+    def run(self, context: ExecutionContext, session: ScopedSession) -> AgentResult:
         collected = datetime.now(timezone.utc).isoformat()
         incident = session.get_incident(context.task.incident_id)
         incident_record = normalize_persisted_incident(incident, collection_timestamp=collected)
         records = [incident_record]
-        events = []
+        events: list[Event] = []
         gaps = []
         ids = [context.task.event_ids[0]] + sorted(
             set(incident.get("linked_event_ids", [])) - {context.task.event_ids[0]}
@@ -95,11 +108,8 @@ class CorrelationAgent(RegisteredAgent):
                         raise
                 event, issues = event_summary(record)
                 gaps.extend(issues)
-                if (
-                    events
-                    and delta(events[0], event) is not None
-                    and delta(events[0], event) > self.policy.window_seconds
-                ):
+                distance = delta(events[0], event) if events else None
+                if distance is not None and distance > self.policy.window_seconds:
                     gaps.append("OUTSIDE_ANALYSIS_WINDOW:" + record.evidence_ref)
                     continue
                 size = len(canonical_json(record.to_dict()).encode())
@@ -242,9 +252,9 @@ class CorrelationAgent(RegisteredAgent):
         )
         session.register_correlation_graph(graph_record)
         records.append(graph_record)
-        refs = tuple(r.evidence_ref for r in records)
+        grounding_refs = tuple(r.evidence_ref for r in records)
         grounding = GroundingAssessment(
-            refs,
+            grounding_refs,
             gaps=tuple(
                 EvidenceGap("cor-gap-" + str(i), "INSUFFICIENT_EVIDENCE", g)
                 for i, g in enumerate(graph.gaps)
@@ -264,7 +274,7 @@ class CorrelationAgent(RegisteredAgent):
                 )
                 for i, c in enumerate(graph.contradictions)
             ),
-            deduplicated_evidence_count=len(refs),
+            deduplicated_evidence_count=len(grounding_refs),
         )
         return AgentResult(
             context.task.task_id,

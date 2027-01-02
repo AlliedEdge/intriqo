@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import json
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal, NoReturn
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from intriqo_agents.contracts.execution import AgentType
 
 Identifier = Annotated[
     str, Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9][A-Za-z0-9._~-]*$")
@@ -44,7 +46,7 @@ class ReasoningOutput(StrictModel):
     recommendations: Annotated[list[Text], Field(max_length=16)]
     tool_proposals: Annotated[list[ToolProposal], Field(max_length=4)]
     policy_authorization: Literal["NOT_EVALUATED"]
-    action_requests: list[dict] = Field(default_factory=list, max_length=6)
+    action_requests: list[dict[str, Any]] = Field(default_factory=list, max_length=6)
 
 
 class Usage(StrictModel):
@@ -57,7 +59,7 @@ class ProviderRequest(StrictModel):
     model: Annotated[str, Field(min_length=1, max_length=256)]
     system: Annotated[str, Field(max_length=32768)]
     user: Annotated[str, Field(max_length=131072)]
-    output_schema: dict
+    output_schema: dict[str, Any]
     max_output_tokens: Annotated[int, Field(gt=0, le=32768)]
     timeout_seconds: Annotated[float, Field(gt=0, le=300)]
     temperature: Annotated[float, Field(ge=0, le=2)] | None = None
@@ -98,11 +100,11 @@ class ReasoningReceipt(StrictModel):
     policy_authorization: Literal["NOT_EVALUATED"] = "NOT_EVALUATED"
 
 
-def strict_json(raw: str, max_bytes: int = 65536):
+def strict_json(raw: str, max_bytes: int = 65536) -> Any:
     if not isinstance(raw, str) or len(raw.encode("utf-8")) > max_bytes:
         raise ValueError("JSON size limit")
 
-    def pairs(items):
+    def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
         result = {}
         for key, value in items:
             if key in result:
@@ -110,13 +112,13 @@ def strict_json(raw: str, max_bytes: int = 65536):
             result[key] = value
         return result
 
-    def invalid(_value):
+    def invalid(_value: str) -> NoReturn:
         raise ValueError("Non-finite JSON value")
 
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid)
 
 
-def output_schema(agent_type=None) -> dict:
+def output_schema(agent_type: AgentType | str | None = None) -> dict[str, Any]:
     schema = ReasoningOutput.model_json_schema()
     if getattr(agent_type, "value", agent_type) == "RESPONSE":
         from intriqo_agents.response.contracts import ActionRequest

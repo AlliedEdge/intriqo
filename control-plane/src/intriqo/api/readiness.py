@@ -21,6 +21,7 @@ import pathlib
 import time as _time
 from time import monotonic
 
+from anyio import fail_after
 from sqlalchemy import text
 
 from intriqo.config import get_settings
@@ -156,7 +157,7 @@ async def check_readiness():
             reconciliation="unknown",
         )
         try:
-            async with asyncio.timeout(3):
+            with fail_after(3):
                 async with get_engine().connect() as conn:
                     await conn.execute(text("SELECT 1"))
                     checks["database"] = "ok"

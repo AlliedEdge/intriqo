@@ -9,10 +9,9 @@ import os
 import signal
 import sys
 import threading
-from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from intriqo_agents.contracts.security_event import SecurityEvent
 from intriqo_agents.control_plane.client import (
@@ -20,15 +19,19 @@ from intriqo_agents.control_plane.client import (
     ControlPlaneError,
     ControlPlaneNotFound,
 )
+from intriqo_agents.correlation.runtime import configured_correlation
 from intriqo_agents.investigation.agent import InvestigationAgent
 from intriqo_agents.orchestrator.orchestrator import AgentOrchestrator
 from intriqo_agents.orchestrator.registry import AgentRegistry
 from intriqo_agents.reasoning.runtime import configured_reasoning
-from intriqo_agents.threat_intel.runtime import configured_agent
-from intriqo_agents.correlation.runtime import configured_correlation
 from intriqo_agents.response.agent import ResponseAgent
+from intriqo_agents.threat_intel.runtime import configured_agent
 
 RECOVERABLE_TASK_STATUSES = frozenset({"PENDING", "IN_PROGRESS"})
+
+
+class ClientFactory(Protocol):
+    def __call__(self, *, token: str | None = None) -> ControlPlaneClient: ...
 
 
 def setup_logging() -> None:
@@ -203,7 +206,7 @@ def poll_once(client: ControlPlaneClient, orchestrator: AgentOrchestrator) -> in
 def run_polling(
     poll_interval: float = 5.0,
     *,
-    client_factory: Callable[[], ControlPlaneClient] | None = None,
+    client_factory: ClientFactory | None = None,
     stop_event: threading.Event | None = None,
 ) -> int:
     """Continuously process recoverable Control Plane tasks until signalled.
@@ -233,11 +236,11 @@ def run_polling(
 
     # Credential reload support (Phase 8.4)
     from intriqo_agents.orchestrator.credential_reload import (
+        apply_credential_reload,
+        clear_reload,
+        get_credential_file,
         install_reload_handler,
         reload_requested,
-        clear_reload,
-        apply_credential_reload,
-        get_credential_file,
     )
     previous_handlers[signal.SIGHUP] = install_reload_handler()
     credential_file = get_credential_file()

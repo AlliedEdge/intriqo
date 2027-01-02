@@ -17,6 +17,7 @@ import time
 import uuid
 from dataclasses import replace
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING
 
 from intriqo_agents.contracts.execution import (
     ExecutionContext,
@@ -35,6 +36,9 @@ from intriqo_agents.state.evidence import EvidenceRecord
 from intriqo_agents.state.result import AgentResult
 from intriqo_agents.state.task import AgentTask
 
+if TYPE_CHECKING:
+    from intriqo_agents.reasoning.engine import ReasoningEngine
+
 logger = logging.getLogger("intriqo.agents.orchestrator")
 
 
@@ -44,7 +48,13 @@ class AgentOrchestrator:
     _dispatch_lock = threading.Lock()
     _active: set[str] = set()
 
-    def __init__(self, registry: AgentRegistry, client: ControlPlaneClient | None = None, *, reasoning=None) -> None:
+    def __init__(
+        self,
+        registry: AgentRegistry,
+        client: ControlPlaneClient | None = None,
+        *,
+        reasoning: ReasoningEngine | None = None,
+    ) -> None:
         if not isinstance(registry, AgentRegistry):
             raise TypeError(f"Expected AgentRegistry instance, got {type(registry).__name__}")
         self.registry = registry
@@ -79,7 +89,7 @@ class AgentOrchestrator:
         task = None
         implementation = None
         outcome = ExecutionStatus.FAILED
-        category = "INVALID_TASK"
+        category: str | None = "INVALID_TASK"
         lifecycle = ExecutionLifecycle()
         agent_duration = 0.0
         initial_retries = 0
@@ -97,6 +107,8 @@ class AgentOrchestrator:
                     initial_retries += 1
                     if cancellation is not None and cancellation.wait(0.05):
                         raise ExecutionStopped(ExecutionStatus.CANCELLED)
+            if payload is None:
+                raise ValueError("Control Plane returned no task")
             task = ExecutionTask.from_control_plane(payload)
             if task.task_id != task_id:
                 raise ValueError("Task identity mismatch")
@@ -201,6 +213,7 @@ class AgentOrchestrator:
                 category = session.failure_category
             elif isinstance(exc, ControlPlaneError):
                 category = "CONTROL_PLANE_FAILURE"
+            category = category or "AGENT_FAILED"
             if lifecycle.state in {Lifecycle.PENDING, Lifecycle.CLAIMED, Lifecycle.RUNNING}:
                 lifecycle.transition(self._terminal(outcome))
             if session is not None:
@@ -254,7 +267,7 @@ class AgentOrchestrator:
                 self._active.discard(task_id)
 
     @staticmethod
-    def _terminal(status):
+    def _terminal(status: ExecutionStatus) -> Lifecycle:
         return {
             ExecutionStatus.SUCCESS: Lifecycle.COMPLETED,
             ExecutionStatus.PARTIAL_SUCCESS: Lifecycle.PARTIALLY_COMPLETED,
@@ -263,7 +276,9 @@ class AgentOrchestrator:
             ExecutionStatus.CANCELLED: Lifecycle.CANCELLED,
         }[status]
 
-    def execute_tasks(self, claims: list[tuple[str, str]], *, cancellation=None):
+    def execute_tasks(
+        self, claims: list[tuple[str, str]], *, cancellation: threading.Event | None = None
+    ) -> dict[str, AgentResult]:
         """Bounded ordered batch. Dependencies reference earlier accepted results.
 
         Independent tasks keep running when another fails. No hidden claims,
@@ -272,9 +287,11 @@ class AgentOrchestrator:
         if len(claims) > 128 or len({task_id for task_id, _ in claims}) != len(claims):
             raise ValueError("Batch must contain at most 128 distinct tasks")
         results = {}
-        envelopes = {}
+        envelopes: dict[str, ResultEnvelope] = {}
         for task_id, token in claims:
             try:
+                if self.client is None:
+                    raise ValueError("A client is required")
                 task = ExecutionTask.from_control_plane(self.client.get_task(task_id))
                 upstream = tuple(envelopes[dependency] for dependency in task.prerequisites)
                 result = self.execute_task(

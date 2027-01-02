@@ -1,6 +1,6 @@
 """Proposal contracts. No command, execution or authorization fields are accepted."""
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import Field, model_validator
 
@@ -64,7 +64,7 @@ class ActionRequest(StrictModel):
     expires_at: str
 
     @model_validator(mode="after")
-    def dates(self):
+    def dates(self) -> "ActionRequest":
         created, expiry = timestamp(self.created_at), timestamp(self.expires_at)
         if not 0 < (expiry - created).total_seconds() <= 3600:
             raise ValueError("Proposal must expire within one hour")
@@ -83,7 +83,7 @@ class FindingProjection(StrictModel):
     upstream_hashes: list[str] = Field(min_length=1, max_length=64)
     gaps: list[str] = Field(max_length=32)
     contradictions: list[str] = Field(max_length=32)
-    analysis: dict
+    analysis: dict[str, Any]
 
 
 class Assessment(StrictModel):
@@ -125,7 +125,7 @@ class Report(StrictModel):
     catalogue_version: Literal["response_catalogue.v1", "response_catalogue.v2"] = "response_catalogue.v1"
     assessment: Assessment
     actions: list[ActionRequest] = Field(max_length=6)
-    catalogue: list[dict] = Field(max_length=16)
+    catalogue: list[dict[str, Any]] = Field(max_length=16)
     strategy: Text
     context_gaps: list[str] = Field(max_length=16)
     reasoning_mode: Literal["NOT_PERFORMED_DISABLED", "REQUESTED_SHARED_ENGINE"]

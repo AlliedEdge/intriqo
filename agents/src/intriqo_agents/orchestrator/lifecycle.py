@@ -32,11 +32,11 @@ TERMINAL = frozenset(set(Lifecycle) - {Lifecycle.PENDING, Lifecycle.CLAIMED, Lif
 
 
 class ExecutionLifecycle:
-    def __init__(self):
+    def __init__(self) -> None:
         self.state = Lifecycle.PENDING
         self.history = [self.state.value]
 
-    def transition(self, target: Lifecycle):
+    def transition(self, target: Lifecycle) -> None:
         allowed = {
             Lifecycle.PENDING: {Lifecycle.CLAIMED, *TERMINAL},
             Lifecycle.CLAIMED: {Lifecycle.RUNNING, *TERMINAL},
@@ -49,13 +49,20 @@ class ExecutionLifecycle:
 
 
 class ExecutionMetrics:
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._counts = Counter()
+        self._counts: Counter[str] = Counter()
         self._duration = 0.0
         self._agent_duration = 0.0
 
-    def record(self, status, duration, agent_duration, retries, renewal_failures):
+    def record(
+        self,
+        status: str,
+        duration: float,
+        agent_duration: float,
+        retries: int,
+        renewal_failures: int,
+    ) -> None:
         with self._lock:
             self._counts[status] += 1
             self._counts["executions"] += 1
@@ -64,7 +71,7 @@ class ExecutionMetrics:
             self._duration += duration
             self._agent_duration += agent_duration
 
-    def snapshot(self):
+    def snapshot(self) -> dict[str, int | float]:
         with self._lock:
             total = self._counts["executions"]
             return {

@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from conftest import research_root
 from intriqo_ml.flow_features_v2 import (
     FEATURES_V2,
     FlowFeatureRecordV2,
@@ -34,7 +35,7 @@ from intriqo_ml.inference_v2 import (
 from intriqo_ml.models.isolation_forest import scores_from_sklearn
 
 ROOT = Path(__file__).resolve().parents[3]
-ARTIFACTS = ROOT / "ml/artifacts/models/controlled-v2/isolation-forest-v2"
+ARTIFACTS = research_root() / "models/controlled-v2/isolation-forest-v2"
 
 
 def _wire_record(flow_id: str = "1") -> dict[str, Any]:
@@ -104,6 +105,17 @@ def _config() -> MLConfig:
     )
 
 
+locked_model_inputs = pytest.mark.research_inputs(
+    (
+        "artifacts",
+        "models/controlled-v2/isolation-forest-v2/model.joblib",
+        "models/controlled-v2/isolation-forest-v2/threshold.json",
+        "models/controlled-v2/isolation-forest-v2/feature_schema.json",
+    )
+)
+
+
+@locked_model_inputs
 def test_locked_hashes_schema_and_model_are_admitted() -> None:
     config = _config()
     loaded = LockedArtifactLoader().load(config)
@@ -126,6 +138,7 @@ def test_loader_rejects_non_locked_threshold_hash() -> None:
         LockedArtifactLoader().load(config)
 
 
+@locked_model_inputs
 def test_loader_rejects_wrong_schema_order_and_contract_hash(tmp_path: Path) -> None:
     schema = json.loads((_config().feature_schema_path or Path()).read_text())
     schema["features"][0], schema["features"][1] = schema["features"][1], schema["features"][0]
@@ -166,6 +179,7 @@ def test_disabled_by_default_and_config_requires_paths() -> None:
     assert failed.failure_reason == "artifact_load_failed"
 
 
+@locked_model_inputs
 def test_only_revalidated_typed_records_are_accepted() -> None:
     detector = MLDetector(_config())
     assert detector.state is DetectorState.READY
@@ -199,6 +213,7 @@ def test_only_revalidated_typed_records_are_accepted() -> None:
         detector.detect(forged_extra)
 
 
+@locked_model_inputs
 def test_score_is_native_negation_on_float32_and_threshold_is_inclusive(monkeypatch: pytest.MonkeyPatch) -> None:
     detector = MLDetector(_config())
     assert detector.artifacts is not None
@@ -223,8 +238,18 @@ def test_score_is_native_negation_on_float32_and_threshold_is_inclusive(monkeypa
     assert result.is_anomaly is True
 
 
+@locked_model_inputs
+@pytest.mark.research_inputs(
+    (
+        "artifacts",
+        "feature-analysis/controlled-v2/run-complete-20261006/native_features_v2.jsonl",
+    )
+)
 def test_locked_native_v2_records_match_canonical_score() -> None:
-    native_path = ROOT / "ml/artifacts/feature-analysis/controlled-v2/run-complete-20261006/native_features_v2.jsonl"
+    native_path = (
+        research_root()
+        / "feature-analysis/controlled-v2/run-complete-20261006/native_features_v2.jsonl"
+    )
     records = [
         parse_flow_feature_record_v2(line)
         for line in native_path.read_bytes().splitlines()[:5]
@@ -237,6 +262,7 @@ def test_locked_native_v2_records_match_canonical_score() -> None:
         assert detector.detect(record).anomaly_score == expected
 
 
+@locked_model_inputs
 def test_inference_failure_degrades_without_payload(monkeypatch: pytest.MonkeyPatch) -> None:
     detector = MLDetector(_config())
     def fail_score(_model: object, _features: Any) -> Any:
@@ -249,6 +275,7 @@ def test_inference_failure_degrades_without_payload(monkeypatch: pytest.MonkeyPa
     assert detector.failure_reason == "inference_failed"
 
 
+@locked_model_inputs
 def test_result_serialization_and_event_id_are_stable() -> None:
     detector = MLDetector(_config())
     result = detector.detect(_record())

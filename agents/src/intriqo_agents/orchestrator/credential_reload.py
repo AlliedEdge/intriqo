@@ -53,8 +53,9 @@ import os
 import pathlib
 import signal
 import threading
+from collections.abc import Callable
+from types import FrameType
 from typing import Any
-
 
 logger = logging.getLogger("intriqo.agents.credential_reload")
 
@@ -67,7 +68,7 @@ def _handle_sighup(signum: int, _frame: Any) -> None:
     _RELOAD_REQUESTED.set()
 
 
-def install_reload_handler():
+def install_reload_handler() -> Callable[[int, FrameType | None], object] | int | None:
     """Install SIGHUP handler for credential reload.
 
     Returns the previous SIGHUP handler so the caller can restore it on exit.

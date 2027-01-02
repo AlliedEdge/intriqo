@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from intriqo_agents.contracts.execution import AgentType, identifier
@@ -35,7 +36,7 @@ class Prompt:
         {"task", "evidence", "gaps", "contradictions", "exclusions", "request", "output_schema"}
     )
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         identifier(self.version)
         if (
             not isinstance(self.agent_type, AgentType)
@@ -49,7 +50,7 @@ class Prompt:
         ):
             raise ValueError("Required trust-boundary variables cannot be removed")
 
-    def render(self, variables: dict) -> tuple[str, str]:
+    def render(self, variables: Mapping[str, object]) -> tuple[str, str]:
         if set(variables) != self.required_variables:
             raise ValueError("Prompt variables must match the versioned contract")
         sections = {
@@ -66,8 +67,8 @@ class Prompt:
 
 
 class PromptRegistry:
-    def __init__(self):
-        self._prompts = {}
+    def __init__(self) -> None:
+        self._prompts: dict[tuple[AgentType, str], Prompt] = {}
         for kind, purpose in PURPOSES.items():
             self.register(Prompt(kind, "1.0.0", purpose))
         self.register(Prompt(AgentType.THREAT_INTEL, "1.1.0", PURPOSES[AgentType.THREAT_INTEL] +
@@ -79,7 +80,7 @@ class PromptRegistry:
         self.register(Prompt(AgentType.RESPONSE, "1.1.0", PURPOSES[AgentType.RESPONSE] +
             " Review the validated response assessment, catalogue and upstream findings. Compare least-disruptive effective options, security exposure, operational consequences, reversibility and uncertainty. Preserve contradictions. Produce structured action_requests by copying eligible deterministic ActionRequest objects exactly; use the separate summary/recommendations fields for concise explanations and alternatives. Never modify identifiers, targets, permissions, expiration, approval requirements, classifications or NOT_RECOMMENDED restrictions. Empty action_requests are appropriate for no-action dispositions or missing evidence. All execution capabilities are UNSUPPORTED; policy remains NOT_EVALUATED. Do not infer ownership from an IP, infer compromise from reputation, or treat a prior proposal as execution. Identify what an analyst must verify before implementation."))
 
-    def register(self, prompt: Prompt):
+    def register(self, prompt: Prompt) -> None:
         key = (prompt.agent_type, prompt.version)
         if key in self._prompts:
             raise ValueError("Duplicate prompt version")

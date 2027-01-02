@@ -5,7 +5,9 @@ No I/O, model decisions, execution, or authorization. Version changes require re
 import hashlib
 import ipaddress
 import json
+from collections.abc import Iterable, Sequence
 from datetime import datetime, timedelta
+from typing import AbstractSet, Any
 
 PREFIX = "ev:v1:tool:response-finding:"
 REPORT_PREFIX = "ev:v1:tool:response:"
@@ -14,7 +16,7 @@ VERSION = "response_catalogue.v2"
 SANDBOX_ACTION = "EXPORT_INCIDENT_SUMMARY"
 
 
-def digest(value):
+def digest(value: object) -> str:
     return hashlib.sha256(
         json.dumps(
             value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
@@ -22,11 +24,11 @@ def digest(value):
     ).hexdigest()
 
 
-def time(value):
-    value = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    if value.tzinfo is None or value.utcoffset() is None:
+def time(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise ValueError("Aware time required")
-    return value
+    return parsed
 
 
 # Supported means a structured recommendation can be produced, never execution.
@@ -146,10 +148,10 @@ _SPECS = (
 )
 
 
-def catalogue(version=VERSION):
+def catalogue(version: str = VERSION) -> list[dict[str, Any]]:
     if version not in {LEGACY_VERSION, VERSION}:
         raise ValueError("Unknown response catalogue")
-    specs = _SPECS
+    specs: tuple[tuple[str, str, str, str, str, str], ...] = _SPECS
     if version == VERSION:
         specs += ((
             SANDBOX_ACTION,
@@ -185,9 +187,16 @@ def catalogue(version=VERSION):
 
 
 def build_report(
-    task_id, incident, event_records, projections, created_at, reasoning_mode, context_gaps=(),
-    *, catalogue_version=VERSION,
-):
+    task_id: str,
+    incident: dict[str, Any],
+    event_records: Sequence[dict[str, Any]],
+    projections: Sequence[dict[str, Any]],
+    created_at: str,
+    reasoning_mode: str,
+    context_gaps: Iterable[str] = (),
+    *,
+    catalogue_version: str = VERSION,
+) -> dict[str, Any]:
     """Inputs are CP snapshots and database-verified projections, never LLM output."""
     time(created_at)
     incident_id = incident["incident_id"]
@@ -238,14 +247,16 @@ def build_report(
         source = o.get("source") or {}
         observation = o.get("observation") or {}
         try:
-            observed = time(
+            observed_at = (
                 observation.get("observed_at")
                 or observation.get("last_seen")
                 or observation.get("updated_at")
                 or observation.get("published_at")
                 or observation.get("first_seen")
             )
-            age = (time(created_at) - observed).total_seconds()
+            if not isinstance(observed_at, str):
+                continue
+            age = (time(created_at) - time(observed_at)).total_seconds()
             if (
                 quality.get("reliability") == "REVIEWED"
                 and quality.get("evidence_available") is True
@@ -288,7 +299,7 @@ def build_report(
         )
     if len(conflicts) > 32:
         gaps.insert(0, "CONTRADICTION_LIMIT: additional upstream conflicts remain unresolved")
-    entities = {}
+    entities: dict[str, list[str]] = {}
     suspicious = False
     anomaly = False
     for record in event_records:
@@ -383,7 +394,9 @@ def build_report(
     actions = []
     for kind, recommendation in selection:
         spec = specs[kind]
-        target = dict(entity="INCIDENT", identifier=incident_id, evidence_refs=[incident_ref])
+        target: dict[str, Any] = dict(
+            entity="INCIDENT", identifier=incident_id, evidence_refs=[incident_ref]
+        )
         if kind == "BLOCK_IP":
             # Never choose a destination or an arbitrary model-provided target.
             sources = {
@@ -392,9 +405,10 @@ def build_report(
                 if r["attributes"].get("source_address")
                 and _valid_ip(r["attributes"]["source_address"])
             }
-            target = next((t for t in targets if t["identifier"] in sources), None)
-            if target is None:
+            source_target = next((t for t in targets if t["identifier"] in sources), None)
+            if source_target is None:
                 continue
+            target = source_target
         support = sorted(set([incident_ref] + target["evidence_refs"]))
         actions.append(
             dict(
@@ -448,7 +462,7 @@ def build_report(
     )
 
 
-def _valid_ip(value):
+def _valid_ip(value: str) -> bool:
     try:
         ipaddress.ip_address(value)
         return True
@@ -456,7 +470,9 @@ def _valid_ip(value):
         return False
 
 
-def validate_model_actions(actions, report, included_refs):
+def validate_model_actions(
+    actions: Sequence[dict[str, Any]], report: dict[str, Any], included_refs: AbstractSet[str]
+) -> None:
     allowed = report["actions"]
     if len(actions) > 6 or len({a["action_request_id"] for a in actions}) != len(actions):
         raise ValueError("Duplicate or excessive model proposals")

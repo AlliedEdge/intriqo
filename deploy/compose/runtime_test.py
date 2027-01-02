@@ -120,8 +120,31 @@ def main():
     assert sql(f"select status from agent_tasks where task_id='{tasks[0]}'") == "IN_PROGRESS"
     sql(f"UPDATE agent_tasks SET claim_expires_at=now()-interval '1 second' WHERE task_id='{tasks[0]}'")
     compose("start", "investigation")
-    wait(lambda: sql(f"select count(*) from agent_tasks where event_id in ({quoted}) "
-                     "and task_type='INVESTIGATION' and status='COMPLETED'") == str(len(ids)))
+
+    def investigation_states():
+        rows = sql(
+            "SELECT task_id, status, COALESCE((claim_expires_at <= now())::text, 'none') "
+            f"FROM agent_tasks WHERE event_id IN ({quoted}) "
+            "AND task_type='INVESTIGATION' ORDER BY task_id"
+        ).splitlines()
+        return [row.split("|") for row in rows]
+
+    def recovered_investigations():
+        states = investigation_states()
+        if any(status == "FAILED" for _, status, _ in states):
+            raise RuntimeError(f"Investigation failed during recovery: {states}")
+        return {task_id for task_id, status, _ in states if status == "COMPLETED"} == set(tasks)
+
+    try:
+        wait(recovered_investigations)
+    except (AssertionError, RuntimeError) as exc:
+        tasks_now = investigation_states()
+        worker = compose("ps", "-a", "investigation", check=False)
+        raise AssertionError(
+            f"Investigation recovery for claimant {tasks[0]} failed. "
+            f"Task ID, status, lease expired: {tasks_now}. "
+            f"Investigation container status: {worker.stdout.strip()}"
+        ) from exc
     assert persisted()
     print("reclaimed expired investigation and completed", len(ids), flush=True)
     wait(operational)

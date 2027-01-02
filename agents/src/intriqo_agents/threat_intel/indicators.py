@@ -3,9 +3,12 @@
 import hashlib
 import ipaddress
 import re
+from collections.abc import Iterable
+from typing import cast
 from urllib.parse import urlsplit, urlunsplit
 
-from intriqo_agents.threat_intel.contracts import Indicator
+from intriqo_agents.state.evidence import EvidenceRecord
+from intriqo_agents.threat_intel.contracts import Indicator, Kind, NetworkScope
 
 FIELDS = {
     "source_address": "IP",
@@ -22,16 +25,17 @@ FIELDS = {
 }
 
 
-def scope(ip):
-    if ip.version == 6 and ip.ipv4_mapped is not None:
+def scope(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> NetworkScope:
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         return scope(ip.ipv4_mapped)
-    for attr, name in [
+    scope_attributes: tuple[tuple[str, NetworkScope], ...] = (
         ("is_unspecified", "UNSPECIFIED"),
         ("is_loopback", "LOOPBACK"),
         ("is_link_local", "LINK_LOCAL"),
         ("is_multicast", "MULTICAST"),
         ("is_reserved", "RESERVED"),
-    ]:
+    )
+    for attr, name in scope_attributes:
         if getattr(ip, attr):
             return name
     if ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10"):
@@ -44,7 +48,7 @@ def scope(ip):
     return "PUBLIC" if ip.is_global else "RESERVED"
 
 
-def domain(value):
+def domain(value: str) -> str:
     if not value.isascii():
         raise ValueError("Unicode domains require explicit reviewed A-label representation")
     normalized = value.lower().removesuffix(".")
@@ -62,7 +66,9 @@ def domain(value):
     return normalized
 
 
-def normalize(value, kind=None, refs=(), observed_at=None):
+def normalize(
+    value: object, kind: str | None = None, refs: Iterable[str] = (), observed_at: str | None = None
+) -> Indicator:
     if not isinstance(value, str) or not value or len(value) > 1024:
         raise ValueError("Invalid indicator value")
     cleaned = value.strip(" \t\r\n")
@@ -84,7 +90,7 @@ def normalize(value, kind=None, refs=(), observed_at=None):
             except ValueError:
                 kind = "DOMAIN"
     warnings = []
-    network = "NOT_APPLICABLE"
+    network: NetworkScope = "NOT_APPLICABLE"
     method = "ASCII_TRIM"
     if kind in {"IP", "IPV4", "IPV6"}:
         if "%" in cleaned:
@@ -138,7 +144,7 @@ def normalize(value, kind=None, refs=(), observed_at=None):
         raise ValueError("Unsupported indicator kind")
     return Indicator(
         indicator_id=hashlib.sha256(f"{kind}:{normalized}".encode()).hexdigest(),
-        kind=kind,
+        kind=cast(Kind, kind),
         original=value,
         normalized=normalized,
         normalization=method,
@@ -149,7 +155,7 @@ def normalize(value, kind=None, refs=(), observed_at=None):
     )
 
 
-def extract(records):
+def extract(records: Iterable[EvidenceRecord]) -> tuple[list[Indicator], list[str]]:
     indicators = []
     gaps = []
     for record in records:
@@ -172,10 +178,10 @@ def extract(records):
     seen = set()
     unique = []
     for indicator in indicators:
-        key = (indicator.indicator_id, indicator.original, tuple(indicator.evidence_refs))
-        if key not in seen:
+        identity = (indicator.indicator_id, indicator.original, tuple(indicator.evidence_refs))
+        if identity not in seen:
             unique.append(indicator)
-            seen.add(key)
+            seen.add(identity)
     if len(unique) > 12:
         gaps.append("INDICATOR_BUDGET_EXCEEDED: retained first 12 structured observations")
     return unique[:12], sorted(set(gaps))

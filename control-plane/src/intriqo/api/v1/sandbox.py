@@ -1,7 +1,6 @@
 """Explicit human invocation for the constrained demonstration executor."""
 
-import asyncio
-
+from anyio import fail_after
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,7 +22,7 @@ async def execute(
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        async with asyncio.timeout(10):
+        with fail_after(10):
             return await persist(db, service.execute(db, user, decision_id, payload))
     except (TimeoutError, DBAPIError):
         await db.rollback()

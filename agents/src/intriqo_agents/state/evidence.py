@@ -19,7 +19,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, TypeAlias
+from typing import Any, NoReturn, TypeAlias
 
 SCHEMA_VERSION = "investigation_evidence.v1"
 
@@ -136,7 +136,7 @@ class CanonicalizationError(EvidenceValidationError):
 class _FrozenDict(dict[str, Any]):
     """A dict-shaped immutable value that remains JSON-friendly for callers."""
 
-    def _immutable(self, *args: Any, **kwargs: Any) -> None:
+    def _immutable(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise TypeError("evidence mappings are immutable")
 
     __setitem__ = _immutable
@@ -152,7 +152,7 @@ class _FrozenDict(dict[str, Any]):
 class _FrozenList(list[Any]):
     """A list-shaped immutable value that keeps ordinary list equality."""
 
-    def _immutable(self, *args: Any, **kwargs: Any) -> None:
+    def _immutable(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise TypeError("evidence sequences are immutable")
 
     __setitem__ = _immutable
@@ -333,7 +333,7 @@ def _immutable_attributes(value: Any) -> _FrozenDict:
     normalized = canonicalize_json(value)
     if not isinstance(normalized, dict):  # pragma: no cover - guarded by Mapping above
         raise TypeError("attributes must be a JSON object")
-    return _freeze_json(normalized)
+    return _FrozenDict({key: _freeze_json(child) for key, child in normalized.items()})
 
 
 def validate_evidence_ref(value: Any) -> str:
@@ -978,7 +978,12 @@ class GroundingAssessment:
         if any(not isinstance(item, Contradiction) for item in contradictions):
             raise TypeError("contradictions must contain Contradiction values")
         known_refs = set(refs)
-        for item in (*conclusions, *gaps, *contradictions):
+        linked: tuple[GroundedConclusion | EvidenceGap | Contradiction, ...] = (
+            *conclusions,
+            *gaps,
+            *contradictions,
+        )
+        for item in linked:
             missing = set(item.evidence_refs) - known_refs
             if missing:
                 raise ValueError(

@@ -12,6 +12,29 @@ from intriqo_agents.reasoning.contracts import Identifier, Ref, StrictModel
 Text = Annotated[str, Field(min_length=1, max_length=1024)]
 Kind = Literal["IPV4", "IPV6", "DOMAIN", "URL", "SHA256", "SHA1", "MD5"]
 Verdict = Literal["MALICIOUS", "SUSPICIOUS", "BENIGN", "UNKNOWN", "INSUFFICIENT_EVIDENCE"]
+NetworkScope = Literal[
+    "PUBLIC",
+    "PRIVATE",
+    "LOOPBACK",
+    "LINK_LOCAL",
+    "MULTICAST",
+    "RESERVED",
+    "UNSPECIFIED",
+    "SHARED",
+    "NOT_APPLICABLE",
+]
+Freshness = Literal["FRESH", "STALE", "UNKNOWN", "INVALID_TIME"]
+EnrichmentStatus = Literal[
+    "OK",
+    "NO_MATCH",
+    "UNAVAILABLE",
+    "TIMEOUT",
+    "RATE_LIMIT",
+    "INVALID_RESPONSE",
+    "INELIGIBLE",
+    "UNSUPPORTED",
+]
+EvidenceStrength = Literal["CORROBORATED", "LIMITED", "NONE", "CONFLICTING"]
 TI_TOOLS = frozenset(
     {
         "ti_validate",
@@ -34,17 +57,7 @@ class Indicator(StrictModel):
     original: Text
     normalized: Text
     normalization: Text
-    network_scope: Literal[
-        "PUBLIC",
-        "PRIVATE",
-        "LOOPBACK",
-        "LINK_LOCAL",
-        "MULTICAST",
-        "RESERVED",
-        "UNSPECIFIED",
-        "SHARED",
-        "NOT_APPLICABLE",
-    ]
+    network_scope: NetworkScope
     warnings: list[Text] = Field(default_factory=list, max_length=8)
     evidence_refs: list[Ref] = Field(max_length=16)
     observed_at: str | None = None
@@ -73,7 +86,7 @@ class Observation(StrictModel):
 
     @field_validator("observed_at", "published_at", "updated_at", "first_seen", "last_seen")
     @classmethod
-    def dates(cls, value):
+    def dates(cls, value: str | None) -> str | None:
         if value is not None:
             timestamp(value)
         return value
@@ -99,7 +112,7 @@ class SourceInfo(StrictModel):
 class Quality(StrictModel):
     reliability: Literal["REVIEWED", "UNREVIEWED"]
     authenticity: Literal["OPERATOR_CONFIGURED", "UNVERIFIED"]
-    freshness: Literal["FRESH", "STALE", "UNKNOWN", "INVALID_TIME"]
+    freshness: Freshness
     evidence_available: bool
     independence_group: Identifier
     false_positive_risk: Text
@@ -107,16 +120,7 @@ class Quality(StrictModel):
 
 class Enrichment(StrictModel):
     source: SourceInfo
-    status: Literal[
-        "OK",
-        "NO_MATCH",
-        "UNAVAILABLE",
-        "TIMEOUT",
-        "RATE_LIMIT",
-        "INVALID_RESPONSE",
-        "INELIGIBLE",
-        "UNSUPPORTED",
-    ]
+    status: EnrichmentStatus
     observations: list[Observation] = Field(default_factory=list, max_length=4)
     retrieved_at: str
     cached: bool = False
@@ -139,7 +143,7 @@ class Mapping(StrictModel):
 class Assessment(StrictModel):
     indicator_id: Identifier
     classification: Verdict
-    evidence_strength: Literal["CORROBORATED", "LIMITED", "NONE", "CONFLICTING"]
+    evidence_strength: EvidenceStrength
     rationale: Text
     contradictions: list[Text] = Field(default_factory=list, max_length=8)
     gaps: list[Text] = Field(default_factory=list, max_length=16)

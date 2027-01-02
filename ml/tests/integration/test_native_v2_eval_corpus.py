@@ -9,14 +9,23 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import research_root
 from intriqo_ml.native_v2_eval.build import build_corpus
 from intriqo_ml.native_v2_eval.replay import replay_native_v2
 
 ROOT = Path(__file__).resolve().parents[3]
-CORPUS = ROOT / "ml/artifacts/feature-analysis/controlled-v2"
+CORPUS = research_root() / "feature-analysis/controlled-v2"
 ENGINE = Path(os.environ.get("INTRIQO_ENGINE_BINARY", ROOT / "build/flow-release/engine/intriqo-engine"))
 
 
+@pytest.mark.research_inputs(
+    (
+        "artifacts",
+        "feature-analysis/controlled-v2/experiment_manifest.json",
+        "feature-analysis/controlled-v2/capture_manifest.json",
+        "feature-analysis/controlled-v2/split_definition.json",
+    )
+)
 def test_empty_controlled_design_is_explicitly_blocked(tmp_path: Path) -> None:
     output = tmp_path / "controlled-run"
     result = build_corpus(
