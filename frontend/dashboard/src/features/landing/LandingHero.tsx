@@ -6,7 +6,6 @@ import { soundEffects } from './soundEffects'
 import './landing.css'
 
 const GITHUB_URL = 'https://github.com/AlliedEdge/intriqo'
-const DOCS_URL = `${GITHUB_URL}/tree/main/docs`
 const COMMUNITY_URL = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`
 
 export function LandingHero() {
@@ -75,14 +74,8 @@ export function LandingHero() {
               <a href="#architecture" className="nav-link-item" onMouseEnter={handleActionHover}>
                 Architecture
               </a>
-              <a
-                href={DOCS_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="nav-link-item"
-                onMouseEnter={handleActionHover}
-              >
-                Docs <Icon name="arrow-up-right" size={13} />
+              <a href="#docs" className="nav-link-item" onMouseEnter={handleActionHover}>
+                Docs
               </a>
               <a
                 href={GITHUB_URL}
@@ -129,23 +122,14 @@ export function LandingHero() {
                 Download
               </a>
 
-              <Link
-                to="/login"
-                className="button button-secondary button-sm"
-                onClick={handleActionClick}
-                onMouseEnter={handleActionHover}
-              >
-                Sign in
-              </Link>
-
-              <Link
-                to="/signup"
+              <a
+                href="#docs"
                 className="button button-primary button-sm"
                 onClick={handleActionClick}
                 onMouseEnter={handleActionHover}
               >
                 Get started
-              </Link>
+              </a>
 
               {/* Mobile Menu Hamburger */}
               <button
@@ -171,7 +155,7 @@ export function LandingHero() {
               <a href="#architecture" onClick={() => setMobileMenuOpen(false)}>
                 Architecture
               </a>
-              <a href={DOCS_URL} target="_blank" rel="noreferrer" onClick={() => setMobileMenuOpen(false)}>
+              <a href="#docs" onClick={() => setMobileMenuOpen(false)}>
                 Documentation
               </a>
               <a href={GITHUB_URL} target="_blank" rel="noreferrer" onClick={() => setMobileMenuOpen(false)}>
@@ -181,12 +165,24 @@ export function LandingHero() {
                 Community & Contributing
               </a>
               <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <Link to="/login" className="button button-secondary button-sm" style={{ flex: 1 }} onClick={() => setMobileMenuOpen(false)}>
-                  Sign in
-                </Link>
-                <Link to="/signup" className="button button-primary button-sm" style={{ flex: 1 }} onClick={() => setMobileMenuOpen(false)}>
+                <a
+                  href={`${GITHUB_URL}#quick-start`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="button button-secondary button-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  Download
+                </a>
+                <a
+                  href="#docs"
+                  className="button button-primary button-sm"
+                  style={{ flex: 1 }}
+                  onClick={() => setMobileMenuOpen(false)}
+                >
                   Get started
-                </Link>
+                </a>
               </div>
             </div>
           )}
@@ -207,14 +203,14 @@ export function LandingHero() {
           </p>
 
           <div className="hero-cta-group">
-            <Link
-              to="/signup"
+            <a
+              href="#docs"
               className="hero-btn-primary"
               onClick={handleActionClick}
               onMouseEnter={handleActionHover}
             >
               Get started <Icon name="arrow-right" size={17} />
-            </Link>
+            </a>
 
             <a
               href={GITHUB_URL}
@@ -227,16 +223,6 @@ export function LandingHero() {
               <Icon name="github" size={17} />
               View on GitHub
             </a>
-
-            <Link
-              to="/dashboard"
-              className="hero-btn-ghost"
-              onClick={handleActionClick}
-              onMouseEnter={handleActionHover}
-            >
-              <Icon name="grid" size={16} />
-              Open Dashboard
-            </Link>
           </div>
 
 

@@ -393,7 +393,7 @@ export default function BeamWordmarkFooter({
   }
 
   const follow = (e: React.MouseEvent<HTMLAnchorElement>, label: string, href?: string) => {
-    if (!href || href === "#" || href.startsWith("#")) e.preventDefault()
+    if (!href || href === "#") e.preventDefault()
     onLinkClick?.(label, href)
   }
 

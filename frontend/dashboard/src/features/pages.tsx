@@ -23,40 +23,10 @@ import {
   AuthMessage, Badge, Button, Card, EmptyState, ErrorState, Icon, KeyValue, LoadingRows,
   PageHeader, Pagination, SectionHeading, SeverityBadge, StatusBadge, TableFrame,
 } from '@/components/ui'
-import { LandingHero } from './landing/LandingHero'
-import { PacketToFindings } from './landing/PacketToFindings'
-import { ArchitectureExplorer } from './landing/ArchitectureExplorer'
 import { AuthConsole } from '@/components/layout/AuthConsole'
-import BeamWordmarkFooter from '@/components/layout/BeamWordmarkFooter'
-import { GridPulse } from '@/components/GridPulse'
-import { SignalGlobe } from '@/components/SignalGlobe'
 import { canMutateWorkflow, createInvestigationTask, investigationBlocker, loadWorkflowAudit, promoteMlAnomaly, type WorkflowAudit } from './workflow'
 
-const GITHUB_URL = 'https://github.com/AlliedEdge/intriqo'
-// const DOCS_URL = `${GITHUB_URL}/tree/main/docs`
-// const CONTRIBUTING_URL = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`
-
-function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element || typeof IntersectionObserver === 'undefined') {
-      element?.classList.add('is-visible')
-      return
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
-        element.classList.add('is-visible')
-        observer.unobserve(element)
-      }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
-  return <div ref={ref} className={`reveal ${className}`}>{children}</div>
-}
+export { LandingPage } from './landing/LandingPage'
 
 function asString(value: unknown): string {
   if (typeof value === 'string') return value
@@ -81,9 +51,7 @@ function DetailRefreshStatus({ loading, error, updatedAt, refresh }: { loading: 
   return <><div className="dashboard-meta" role="status"><span>{loading ? 'Refreshing API snapshot…' : error ? 'Refresh failed; showing the last successful snapshot.' : 'Persisted API snapshot'}</span><span>Last successful refresh: {updatedAt ? formatDate(updatedAt.toISOString(), true) : 'Unavailable'}</span></div>{error && <ErrorState message={safeError(error)} onRetry={refresh} />}</>
 }
 
-function ExternalLink({ href, children, className = '' }: { href: string; children: ReactNode; className?: string }) {
-  return <a className={className} href={href} target="_blank" rel="noreferrer">{children}<Icon name="arrow-up-right" size={14} /></a>
-}
+
 
 function ProvenanceBadges({ eventType, source, detector }: { eventType?: string | null; source?: string | null; detector?: string | null }) {
   return <span className="provenance-inline">
@@ -235,90 +203,7 @@ function IncidentLifecycleControl({ incidentId, status, disabled, onUpdated }: {
 
 
 
-export function LandingPage() {
-  return (
-    <div className="public-site">
-      <LandingHero />
 
-      <main>
-        <PacketToFindings />
-
-        <section id="product" className="public-section section-light-red">
-          <GridPulse className="slr-grid-pulse" />
-          <div className="slr-bg-canvas" aria-hidden="true">
-            <div className="slr-blob slr-blob-1" /><div className="slr-blob slr-blob-2" /><div className="slr-blob slr-blob-3" />
-            <div className="slr-ring slr-ring-1" /><div className="slr-ring slr-ring-2" />
-            <div className="slr-sparks"><span /><span /><span /><span /><span /><span /></div>
-          </div>
-          <div className="container slr-content">
-          <Reveal><div className="section-intro" data-grid-avoid><p className="eyebrow">PACKET TO FINDING</p><h2>A clear path from packet to finding.</h2><p>Each layer has a defined responsibility and a typed handoff, so detection, investigation, policy, and audit records remain connected.</p></div></Reveal>
-          <Reveal className="reveal-delay-1"><div className="capability-grid" data-grid-avoid>
-            <Capability icon="network" index="01" title="C++ detection" copy="IPv4 parsing, TCP/UDP/ICMP handling, flow tracking, and deterministic port-scan detection." />
-            <Capability icon="layers" index="02" title="SecurityEvent" copy="A typed JSON handoff carries detected network signals from the IDS into the rest of the SOC." />
-            <Capability icon="server" index="03" title="Control plane" copy="FastAPI services connect authenticated events, incidents, tasks, findings, and audit logs." />
-            <Capability icon="bot" index="04" title="Investigation" copy="The multi-agent design routes evidence through investigation tasks toward structured findings." />
-            <Capability icon="shield" index="05" title="Auditability" copy="Policy decisions and operator-facing records keep the path from event to finding inspectable." />
-          </div></Reveal>
-          </div>{/* .slr-content */}
-        </section>
-
-        <ArchitectureExplorer />
-
-        <section id="get-intriqo" className="public-section download-section section-light-red">
-          <GridPulse className="slr-grid-pulse" />
-          <div className="slr-bg-canvas" aria-hidden="true">
-            <div className="slr-blob slr-blob-1" /><div className="slr-blob slr-blob-2" /><div className="slr-blob slr-blob-3" />
-            <div className="slr-ring slr-ring-1" /><div className="slr-ring slr-ring-2" />
-            <div className="slr-sparks"><span /><span /><span /><span /><span /><span /></div>
-          </div>
-          <div className="container slr-content">
-             <Reveal><div className="section-intro" data-grid-avoid><p className="eyebrow">GET STARTED</p><h2>Run the control plane where you work.</h2><p>Use the repository's source and Docker workflows to run the web application, backend, and supporting services locally.</p></div></Reveal>
-            <Reveal className="reveal-delay-1"><div className="download-grid" data-grid-avoid>
-              <DownloadCard icon="code" label="SOURCE" title="Clone the repository" copy="Use the documented Python, C++, Node.js, and Docker prerequisites." command="git clone https://github.com/AlliedEdge/intriqo.git" href={`${GITHUB_URL}#quick-start`} />
-              <DownloadCard icon="layers" label="LOCAL RUNTIME" title="One-command stack" copy="Start PostgreSQL and the host-process Core v1 services with the documented launcher." command="./scripts/start-intriqo.sh" href={`${GITHUB_URL}#quick-start`} />
-              <DownloadCard icon="terminal" label="LINUX" title="Linux development" copy="Build the engine, run the control plane, and start the Vite dashboard from source." command="cd frontend/dashboard && npm run dev" href={`${GITHUB_URL}#quick-start`} />
-            </div></Reveal>
-          </div>{/* .slr-content */}
-        </section>
-
-        <section className="public-section final-cta-section">
-          <div className="container final-cta-layout">
-            <Reveal className="final-cta-content">
-              <div>
-                <p className="eyebrow">FOLLOW THE SIGNAL</p>
-                <h2>Build your next investigation on evidence.</h2>
-                <p className="final-cta-desc">
-                  Explore the source, run the stack locally, and see where the workflow takes you.
-                </p>
-              </div>
-              <div className="final-cta-actions">
-                <ExternalLink href={GITHUB_URL} className="button button-primary">
-                  Open GitHub <Icon name="arrow-up-right" size={16} />
-                </ExternalLink>
-                <Link to="/signup" className="button button-secondary">
-                  Create account <Icon name="arrow-right" size={16} />
-                </Link>
-              </div>
-            </Reveal>
-            <div className="final-cta-globe-wrap" aria-hidden="true">
-              <SignalGlobe />
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <BeamWordmarkFooter />
-    </div>
-  )
-}
-
-function Capability({ icon, index, title, copy }: { icon: 'network' | 'server' | 'bot' | 'shield' | 'activity' | 'layers'; index: string; title: string; copy: string }) {
-  return <article className="capability"><div className="capability-top"><span className="capability-icon"><Icon name={icon} size={20} /></span><span className="capability-index">{index}</span></div><h3>{title}</h3><p>{copy}</p></article>
-}
-
-function DownloadCard({ icon, label, title, copy, command, href }: { icon: 'code' | 'layers' | 'terminal'; label: string; title: string; copy: string; command: string; href: string }) {
-  return <article className="download-card"><div className="download-card-top"><span className="capability-icon"><Icon name={icon} size={19} /></span><span className="card-label">{label}</span></div><h3>{title}</h3><p>{copy}</p><code>{command}</code><ExternalLink href={href} className="inline-link">Read setup <Icon name="arrow-up-right" size={14} /></ExternalLink></article>
-}
 
 function authError(reason: unknown, fallback: string): string {
   return reason instanceof Error ? reason.message : fallback
