@@ -90,14 +90,15 @@ For troubleshooting, run `./intriqo ps -a` and `./intriqo logs postgres migrate 
 
 ## Native Linux package
 
-The secondary `intriqo-native` package is prepared for Ubuntu 26.04 amd64 with Python 3.14, PostgreSQL 18 and systemd. It ships the deterministic IDS, app, and investigation worker. Use Compose for the optional ML profile. The native package can be built after completing the Compose validation:
+The secondary `intriqo-native` package is prepared for Ubuntu 26.04 amd64 with Python 3.14, PostgreSQL 18 and systemd. It ships the deterministic IDS, app, and investigation worker. Use Compose for the optional ML profile. Verify the native package against the release manifest before installing.
 
 ```bash
-deploy/debian/build.sh 0.1.0 dev /absolute/path/to/artifacts
-sudo apt install /absolute/path/to/artifacts/intriqo-native_0.1.0_amd64.deb
+sudo apt install /absolute/path/to/artifacts/intriqo-native_0.1.0-rc10_amd64.deb
 sudo intriqo-native configure
 sudo intriqo-native setup-code
 ```
+
+Replace the example filename with the exact name from the release manifest. Candidate downloads use a hyphen before the rc number. The internal Debian version uses a tilde so candidates sort before the stable version.
 
 The package uses `intriqo-native.target`, keeps configuration in `/etc/intriqo-native`, and keeps data in `/var/lib/intriqo-native` and `/var/lib/intriqo-native-db`. To change the capture interface, edit `/etc/intriqo-native/sensor.env` and restart the sensor with `sudo systemctl restart intriqo-native-sensor.service`. To change the UI port, update the application origin and port in `app.env` and the worker URL and port in `worker.env`, then restart `intriqo-native.target`. Use `sudo journalctl -u intriqo-native-app.service` for app diagnostics. Back up the private PostgreSQL cluster and configuration before installing a newer package. A package upgrade stops the target, replaces the binaries and wheel environment, migrates the database, and restarts an enabled target. `sudo apt remove intriqo-native` stops the services and preserves configuration and data. A systemd-host lifecycle test is required before this secondary artifact is ready for public distribution.
 
