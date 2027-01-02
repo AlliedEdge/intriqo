@@ -1,44 +1,11 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Icon, Logo } from '@/components/ui'
+import { Icon } from '@/components/ui'
 import { HeroVideo } from './HeroVideo'
+import { GITHUB_URL, PublicNavbar } from './PublicNavbar'
 import { soundEffects } from './soundEffects'
 import './landing.css'
 
-const GITHUB_URL = 'https://github.com/AlliedEdge/intriqo'
-const COMMUNITY_URL = `${GITHUB_URL}/blob/main/CONTRIBUTING.md`
-
 export function LandingHero() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [isMuted, setIsMuted] = useState(soundEffects.muted)
-  const [isScrolled, setIsScrolled] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.location.search.includes('scrolled=true') || window.scrollY > 15
-    }
-    return false
-  })
-
-  // Listen to window scroll to smoothly transform navbar into a floating capsule
-  useEffect(() => {
-    const handleScroll = () => {
-      // As soon as the user scrolls even a bit (> 15px), transform to capsule
-      if (window.location.search.includes('scrolled=true') || window.scrollY > 15) {
-        setIsScrolled(true)
-      } else {
-        setIsScrolled(false)
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll()
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const toggleSound = () => {
-    const nextMuted = soundEffects.toggleMute()
-    setIsMuted(nextMuted)
-  }
-
   const handleActionClick = () => {
     soundEffects.playClick()
   }
@@ -53,141 +20,7 @@ export function LandingHero() {
       <HeroVideo />
 
       {/* 2. Dynamic Sticky Navbar: Full-width square at top, morphs into floating capsule on scroll */}
-      <header className={`cinematic-nav-wrapper ${isScrolled ? 'is-capsule' : ''}`}>
-        <div className="cinematic-nav-bar">
-          <div className="nav-container container">
-            <Link
-              to="/"
-              className="nav-brand-link"
-              aria-label="Intriqo Home"
-              onClick={() => { handleActionClick(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
-              onMouseEnter={handleActionHover}
-            >
-              <Logo />
-            </Link>
-
-            {/* Desktop Navigation Links */}
-            <nav className="nav-links-menu" aria-label="Main Navigation">
-              <a href="#product" className="nav-link-item" onMouseEnter={handleActionHover}>
-                Product
-              </a>
-              <a href="#architecture" className="nav-link-item" onMouseEnter={handleActionHover}>
-                Architecture
-              </a>
-              <a href="#docs" className="nav-link-item" onMouseEnter={handleActionHover}>
-                Docs
-              </a>
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="nav-link-item"
-                onMouseEnter={handleActionHover}
-              >
-                GitHub <Icon name="github" size={14} />
-              </a>
-              <a
-                href={COMMUNITY_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="nav-link-item"
-                onMouseEnter={handleActionHover}
-              >
-                Community <Icon name="arrow-up-right" size={13} />
-              </a>
-            </nav>
-
-            {/* Actions & Sound Controller */}
-            <div className="nav-actions-group">
-              <button
-                type="button"
-                className={`sound-toggle-btn ${!isMuted ? 'is-active' : ''}`}
-                onClick={toggleSound}
-                title={isMuted ? 'Enable sound effects' : 'Mute sound effects'}
-                aria-label={isMuted ? 'Enable UI sound effects' : 'Mute UI sound effects'}
-              >
-                <Icon name={isMuted ? 'sliders' : 'activity'} size={14} />
-                <span>{isMuted ? 'MUTED' : 'AUDIO'}</span>
-              </button>
-
-              <a
-                href={`${GITHUB_URL}#quick-start`}
-                target="_blank"
-                rel="noreferrer"
-                className="nav-text-link"
-                onClick={handleActionClick}
-                onMouseEnter={handleActionHover}
-              >
-                <Icon name="download" size={14} />
-                Download
-              </a>
-
-              <a
-                href="#docs"
-                className="button button-primary button-sm"
-                onClick={handleActionClick}
-                onMouseEnter={handleActionHover}
-              >
-                Get started
-              </a>
-
-              {/* Mobile Menu Hamburger */}
-              <button
-                type="button"
-                className="mobile-nav-toggle"
-                aria-label="Toggle navigation menu"
-                onClick={() => {
-                  setMobileMenuOpen((o) => !o)
-                  handleActionClick()
-                }}
-              >
-                <Icon name={mobileMenuOpen ? 'x' : 'menu'} size={20} />
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Navigation Drawer */}
-          {mobileMenuOpen && (
-            <div className="mobile-nav-drawer" role="navigation" aria-label="Mobile Navigation">
-              <a href="#product" onClick={() => setMobileMenuOpen(false)}>
-                Product
-              </a>
-              <a href="#architecture" onClick={() => setMobileMenuOpen(false)}>
-                Architecture
-              </a>
-              <a href="#docs" onClick={() => setMobileMenuOpen(false)}>
-                Documentation
-              </a>
-              <a href={GITHUB_URL} target="_blank" rel="noreferrer" onClick={() => setMobileMenuOpen(false)}>
-                GitHub Repository
-              </a>
-              <a href={COMMUNITY_URL} target="_blank" rel="noreferrer" onClick={() => setMobileMenuOpen(false)}>
-                Community & Contributing
-              </a>
-              <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
-                <a
-                  href={`${GITHUB_URL}#quick-start`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="button button-secondary button-sm"
-                  style={{ flex: 1 }}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Download
-                </a>
-                <a
-                  href="#docs"
-                  className="button button-primary button-sm"
-                  style={{ flex: 1 }}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Get started
-                </a>
-              </div>
-            </div>
-          )}
-        </div>
-      </header>
+      <PublicNavbar />
 
       {/* 3. Hero Content Area: Clean, dominant copy on left, cinematic pelican lake view across center and right */}
       <div className="hero-content-area">
@@ -203,14 +36,14 @@ export function LandingHero() {
           </p>
 
           <div className="hero-cta-group">
-            <a
-              href="#docs"
+            <Link
+              to="/docs/quick-start"
               className="hero-btn-primary"
               onClick={handleActionClick}
               onMouseEnter={handleActionHover}
             >
               Get started <Icon name="arrow-right" size={17} />
-            </a>
+            </Link>
 
             <a
               href={GITHUB_URL}
@@ -224,8 +57,6 @@ export function LandingHero() {
               View on GitHub
             </a>
           </div>
-
-
         </div>
       </div>
 

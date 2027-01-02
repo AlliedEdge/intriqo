@@ -256,28 +256,28 @@ const INTRIQO_COLUMNS: FooterColumn[] = [
   {
     title: "Product",
     links: [
-      { label: "Features",     href: "#product" },
-      { label: "Architecture", href: "#architecture" },
-      { label: "Get Started",  href: "#get-intriqo" },
-      { label: "Changelog",    href: "https://github.com/AlliedEdge/intriqo/releases" },
+      { label: "Overview",     href: "/#product" },
+      { label: "Capabilities", href: "/#capabilities" },
+      { label: "Privacy",      href: "/#privacy" },
+      { label: "Download",     href: "/download" },
     ],
   },
   {
     title: "Resources",
     links: [
-      { label: "Documentation", href: "https://github.com/AlliedEdge/intriqo/tree/main/docs" },
-      { label: "Architecture",  href: "https://github.com/AlliedEdge/intriqo/blob/main/docs/architecture/system-architecture.md" },
-      { label: "Contributing",  href: "https://github.com/AlliedEdge/intriqo/blob/main/CONTRIBUTING.md" },
-      { label: "Open Issues",   href: "https://github.com/AlliedEdge/intriqo/issues" },
+      { label: "Documentation", href: "/docs" },
+      { label: "Quick Start",   href: "/docs/quick-start" },
+      { label: "Architecture",  href: "/docs/architecture-developer" },
+      { label: "Release Notes", href: "/docs/contributing-releases" },
     ],
   },
   {
     title: "Connect",
     links: [
-      { label: "GitHub",        href: "https://github.com/AlliedEdge/intriqo" },
-      { label: "Star the repo", href: "https://github.com/AlliedEdge/intriqo/stargazers" },
-      { label: "Fork it",       href: "https://github.com/AlliedEdge/intriqo/fork" },
-      { label: "Discussions",   href: "https://github.com/AlliedEdge/intriqo/discussions" },
+      { label: "GitHub",       href: "https://github.com/AlliedEdge/intriqo" },
+      { label: "Contributing", href: "https://github.com/AlliedEdge/intriqo/blob/main/CONTRIBUTING.md" },
+      { label: "Open Issues",  href: "https://github.com/AlliedEdge/intriqo/issues" },
+      { label: "Discussions",  href: "https://github.com/AlliedEdge/intriqo/discussions" },
     ],
   },
 ]
