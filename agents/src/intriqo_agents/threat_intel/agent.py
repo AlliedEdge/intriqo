@@ -3,8 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Callable
 
-from intriqo_agents.contracts.execution import AgentIdentity, AgentType, Capability
+from intriqo_agents.contracts.execution import (
+    AgentIdentity,
+    AgentType,
+    Capability,
+    ExecutionContext,
+)
 from intriqo_agents.control_plane.client import ControlPlaneError
 from intriqo_agents.investigation.evidence import (
     normalize_persisted_event,
@@ -29,8 +35,14 @@ BASE_TOOLS = frozenset(
 )
 
 
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
+
+
 class ThreatIntelligenceAgent(RegisteredAgent):
-    def __init__(self, sources=None, now=None):
+    def __init__(
+        self, sources: SourceRegistry | None = None, now: Callable[[], datetime] | None = None
+    ) -> None:
         self.sources = sources or SourceRegistry()
         self.now = now or (lambda: datetime.now(timezone.utc))
         self._identity = AgentIdentity(
@@ -41,10 +53,10 @@ class ThreatIntelligenceAgent(RegisteredAgent):
         )
 
     @property
-    def identity(self):
+    def identity(self) -> AgentIdentity:
         return self._identity
 
-    def run(self, context, session):
+    def run(self, context: ExecutionContext, session: ScopedSession) -> AgentResult:
         session.checkpoint()
         collected = self.now().isoformat()
         event = session.get_event(context.task.event_ids[0])
@@ -96,7 +108,7 @@ class ThreatIntelligenceAgent(RegisteredAgent):
         if not self.sources.sources:
             gaps.append("NO_INTELLIGENCE_SOURCES_CONFIGURED")
 
-        def add(payload):
+        def add(payload: IntelligenceEvidence) -> str:
             attrs = payload.model_dump(mode="json")
             record = EvidenceRecord(
                 "ev:v1:tool:threat-intel:" + canonical_json_hash(attrs),
@@ -182,7 +194,7 @@ class ThreatIntelligenceAgent(RegisteredAgent):
             if session.reasoning
             else "NOT_PERFORMED_DISABLED",
         )
-        refs = tuple(r.evidence_ref for r in records)
+        grounding_refs = tuple(r.evidence_ref for r in records)
         limitations = sorted(set(gaps + [g for a in assessments for g in a.gaps]))
         conflicts = tuple(
             Contradiction(
@@ -198,13 +210,13 @@ class ThreatIntelligenceAgent(RegisteredAgent):
             if a.contradictions
         )
         grounding = GroundingAssessment(
-            refs,
+            grounding_refs,
             contradictions=conflicts,
             gaps=tuple(
                 EvidenceGap(f"ti-gap-{n}", "INSUFFICIENT_EVIDENCE", g)
                 for n, g in enumerate(limitations[:64])
             ),
-            deduplicated_evidence_count=len(refs),
+            deduplicated_evidence_count=len(grounding_refs),
         )
         return AgentResult(
             context.task.task_id,

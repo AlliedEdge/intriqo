@@ -2,25 +2,31 @@
 
 import hashlib
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import timezone
+from typing import Literal
 
 from intriqo_agents.contracts.execution import timestamp
 from intriqo_agents.correlation.contracts import (
+    AnalysisInput,
+    Classification,
     Entity,
     Event,
     Node,
     Pattern,
+    Relation,
     Relationship,
     TimelineEntry,
 )
+from intriqo_agents.state.evidence import EvidenceRecord
 from intriqo_agents.threat_intel.indicators import FIELDS, normalize
 
 
-def digest(value):
+def digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def event_summary(record):
+def event_summary(record: EvidenceRecord) -> tuple[Event, list[str]]:
     raw = record.to_dict()["attributes"]
     gaps = []
     observed = raw.get("timestamp", record.observed_at)
@@ -30,7 +36,7 @@ def event_summary(record):
         observed = None
         gaps.append("UNKNOWN_EVENT_TIME:" + record.evidence_ref)
     entities = {}
-    roles = {}
+    endpoint_aliases: dict[str, set[str]] = {}
     details = raw.get("details", {})
     for data in (raw, details):
         if not isinstance(data, dict):
@@ -47,9 +53,10 @@ def event_summary(record):
                 entity_id=item.indicator_id, kind=item.kind, value=item.normalized
             )
             if key in {"source_address", "source_ip"}:
-                roles.setdefault("source", set()).add(item.indicator_id)
+                endpoint_aliases.setdefault("source", set()).add(item.indicator_id)
             if key in {"destination_address", "destination_ip"}:
-                roles.setdefault("destination", set()).add(item.indicator_id)
+                endpoint_aliases.setdefault("destination", set()).add(item.indicator_id)
+        entity_kind: Literal["PORT", "PROTOCOL", "HOST"]
         for key in (
             "source_port",
             "destination_port",
@@ -66,7 +73,7 @@ def event_summary(record):
                 if type(value) is not int or not 1 <= value <= 65535:
                     gaps.append("INVALID_PORT:" + record.evidence_ref)
                     continue
-                kind, value = "PORT", str(value)
+                entity_kind, value = "PORT", str(value)
             elif key in {"protocol", "transport_protocol"}:
                 if not isinstance(value, str) or value.upper() not in {
                     "TCP",
@@ -75,7 +82,7 @@ def event_summary(record):
                     "ICMPV6",
                 }:
                     continue
-                kind, value = "PROTOCOL", value.upper()
+                entity_kind, value = "PROTOCOL", value.upper()
             else:
                 # Host labels are exact opaque observations, never resolved or case folded.
                 if (
@@ -85,10 +92,10 @@ def event_summary(record):
                     or any(ord(c) < 33 for c in value)
                 ):
                     continue
-                kind = "HOST"
-            key_id = digest(kind + ":" + value)
-            entities[key_id] = Entity(entity_id=key_id, kind=kind, value=value)
-    roles = {k: next(iter(v)) if len(v) == 1 else None for k, v in roles.items()}
+                entity_kind = "HOST"
+            key_id = digest(entity_kind + ":" + value)
+            entities[key_id] = Entity(entity_id=key_id, kind=entity_kind, value=value)
+    roles = {k: next(iter(v)) if len(v) == 1 else None for k, v in endpoint_aliases.items()}
     if any(v is None for v in roles.values()):
         gaps.append("CONFLICTING_ENDPOINT_ALIASES:" + record.evidence_ref)
     items = list(entities.values())
@@ -118,7 +125,7 @@ def event_summary(record):
     ), gaps
 
 
-def ordered(events):
+def ordered(events: Iterable[Event]) -> list[Event]:
     return sorted(
         events,
         key=lambda e: (
@@ -129,7 +136,7 @@ def ordered(events):
     )
 
 
-def delta(a, b):
+def delta(a: Event, b: Event) -> float | None:
     return (
         abs((timestamp(b.timestamp) - timestamp(a.timestamp)).total_seconds())
         if a.timestamp and b.timestamp
@@ -137,8 +144,8 @@ def delta(a, b):
     )
 
 
-def entity_nodes(data):
-    indexed = defaultdict(list)
+def entity_nodes(data: AnalysisInput) -> list[Node]:
+    indexed: defaultdict[str, list[str]] = defaultdict(list)
     values = {}
     for event in data.events:
         for entity in event.entities:
@@ -156,8 +163,8 @@ def entity_nodes(data):
     ]
 
 
-def timeline(data):
-    counts = defaultdict(int)
+def timeline(data: AnalysisInput) -> list[TimelineEntry]:
+    counts: defaultdict[str, int] = defaultdict(int)
     for e in data.events:
         if e.timestamp:
             counts[e.timestamp] += 1
@@ -193,7 +200,9 @@ def timeline(data):
     return result
 
 
-def edge(a, b, kind, *, entity=None, hypothesis=False):
+def edge(
+    a: Event, b: Event, kind: Relation, *, entity: str | None = None, hypothesis: bool = False
+) -> Relationship:
     refs = sorted({a.event_ref, b.event_ref})
     identifier = digest("|".join([a.event_ref, b.event_ref, kind, entity or ""]))
     return Relationship(
@@ -216,8 +225,8 @@ def edge(a, b, kind, *, entity=None, hypothesis=False):
     )
 
 
-def shared(data):
-    indexes = defaultdict(list)
+def shared(data: AnalysisInput) -> list[Relationship]:
+    indexes: defaultdict[str, list[Event]] = defaultdict(list)
     for e in ordered(data.events):
         for ent in e.entities:
             # Common protocols and ports are context, not sufficient relatedness.
@@ -231,7 +240,7 @@ def shared(data):
             distance = delta(a, b)
             if distance is not None and distance > data.policy.window_seconds:
                 continue
-            kind = (
+            kind: Relation = (
                 "SAME_SOURCE_IP"
                 if a.source == b.source == key
                 else "SAME_DESTINATION_IP"
@@ -242,11 +251,14 @@ def shared(data):
     return relationships
 
 
-def temporal(data):
+def temporal(data: AnalysisInput) -> list[Relationship]:
     result = []
     events = [e for e in ordered(data.events) if e.timestamp]
     for a, b in zip(events, events[1:]):
-        if delta(a, b) <= min(data.policy.adjacency_seconds, data.policy.window_seconds):
+        distance = delta(a, b)
+        if distance is not None and distance <= min(
+            data.policy.adjacency_seconds, data.policy.window_seconds
+        ):
             result.append(
                 edge(a, b, "TEMPORALLY_ADJACENT").model_copy(
                     update={
@@ -258,8 +270,8 @@ def temporal(data):
     return result
 
 
-def behaviors(data):
-    groups = defaultdict(list)
+def behaviors(data: AnalysisInput) -> tuple[list[Relationship], list[Pattern]]:
+    groups: defaultdict[tuple[str, str, str], list[Event]] = defaultdict(list)
     for e in ordered(data.events):
         if e.source and e.destination and e.timestamp and e.event_type != "UNKNOWN":
             groups[(e.source, e.destination, e.event_type)].append(e)
@@ -267,9 +279,10 @@ def behaviors(data):
     patterns = []
     for (_, _, kind), events in sorted(groups.items()):
         segments = []
-        current = []
+        current: list[Event] = []
         for event in events:
-            if current and delta(current[0], event) > data.policy.window_seconds:
+            distance = delta(current[0], event) if current else None
+            if distance is not None and distance > data.policy.window_seconds:
                 segments.append(current)
                 current = []
             current.append(event)
@@ -278,6 +291,7 @@ def behaviors(data):
             if len(cluster) < 2:
                 continue
             span = delta(cluster[0], cluster[-1])
+            assert span is not None
             patterns.append(
                 Pattern(
                     event_refs=[e.event_ref for e in cluster],
@@ -286,8 +300,9 @@ def behaviors(data):
                     span_seconds=span,
                     rate_per_minute=(len(cluster) - 1) * 60 / span if span else None,
                     burst=any(
-                        delta(cluster[i], cluster[i + data.policy.burst_count - 1])
-                        <= data.policy.burst_seconds
+                        (elapsed := delta(cluster[i], cluster[i + data.policy.burst_count - 1]))
+                        is not None
+                        and elapsed <= data.policy.burst_seconds
                         for i in range(len(cluster) - data.policy.burst_count + 1)
                     ),
                     explanation="Repeated detector observations on the same directional endpoints; counts do not prove attacks.",
@@ -302,20 +317,22 @@ def behaviors(data):
     return relations, patterns
 
 
-def hypotheses(data):
+def hypotheses(data: AnalysisInput) -> tuple[list[Node], list[Relationship]]:
     nodes = []
     relationships = []
-    groups = defaultdict(list)
+    groups: defaultdict[tuple[str, str], list[Event]] = defaultdict(list)
     for e in ordered(data.events):
         if e.source and e.destination and e.timestamp:
             groups[(e.source, e.destination)].append(e)
     for events in groups.values():
         for a, b in zip(events, events[1:]):
+            distance = delta(a, b)
             if (
                 not a.scan_supported
                 or b.event_type
                 not in {"ML_ANOMALY", "SYN_FLOOD", "CONNECTION_ATTEMPT", "SUSPICIOUS_CONNECTION"}
-                or not 0 < delta(a, b) <= data.policy.window_seconds
+                or distance is None
+                or not 0 < distance <= data.policy.window_seconds
             ):
                 continue
             node_id = "hypothesis:" + digest(a.event_ref + "|" + b.event_ref)
@@ -346,7 +363,7 @@ def hypotheses(data):
     return nodes, relationships
 
 
-def finding_edges(data):
+def finding_edges(data: AnalysisInput) -> list[Relationship]:
     events = {e.event_ref: e for e in data.events}
     result = []
     for finding in data.findings:
@@ -371,7 +388,7 @@ def finding_edges(data):
     return result
 
 
-def candidates(data):
+def candidates(data: AnalysisInput) -> tuple[list[Relationship], list[Node], list[Pattern]]:
     hs, hr = hypotheses(data)
     br, patterns = behaviors(data)
     # Exact and finding links take priority over purely temporal edges.
@@ -380,16 +397,16 @@ def candidates(data):
     return list(unique.values()), hs, patterns
 
 
-def validate_relationship_proposal(proposal, data):
+def validate_relationship_proposal(proposal: object, data: AnalysisInput) -> Relationship:
     """Model/direct callers cannot promote new relationships or alter deterministic labels."""
-    proposal = Relationship.model_validate(proposal)
+    validated = Relationship.model_validate(proposal)
     valid = {r.relationship_id: r for r in candidates(data)[0]}
-    if proposal.relationship_id not in valid or proposal != valid[proposal.relationship_id]:
+    if valid.get(validated.relationship_id) != validated:
         raise ValueError("Unsupported relationship proposal")
-    return proposal
+    return validated
 
 
-def classification(relationships, event_count):
+def classification(relationships: Iterable[Relationship], event_count: int) -> Classification:
     if event_count < 2:
         return "INSUFFICIENT_EVIDENCE"
     if any(
@@ -405,7 +422,7 @@ def classification(relationships, event_count):
     return "INSUFFICIENT_EVIDENCE"
 
 
-def intelligence_nodes(data):
+def intelligence_nodes(data: AnalysisInput) -> list[Node]:
     result = []
     # Eight observation nodes across the whole graph; original findings retain all projected observations.
     for finding in data.findings:
@@ -423,7 +440,7 @@ def intelligence_nodes(data):
     return result[: min(8, capacity)]
 
 
-def intelligence_edges(data):
+def intelligence_edges(data: AnalysisInput) -> list[Relationship]:
     result = []
     allowed = {n.node_id for n in intelligence_nodes(data)}
     for finding in data.findings:

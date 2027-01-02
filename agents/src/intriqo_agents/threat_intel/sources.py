@@ -7,34 +7,50 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from collections import OrderedDict, deque
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from intriqo_agents.contracts.execution import ExecutionStopped
 from intriqo_agents.reasoning.context import Redactor
 from intriqo_agents.reasoning.contracts import strict_json
-from intriqo_agents.threat_intel.contracts import Enrichment, Observation, SourceInfo
+from intriqo_agents.threat_intel.contracts import (
+    Enrichment,
+    EnrichmentStatus,
+    Indicator,
+    Kind,
+    Observation,
+    SourceInfo,
+)
 from intriqo_agents.threat_intel.indicators import normalize
+
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
 
 
 class SourceError(RuntimeError):
-    def __init__(self, category="UNAVAILABLE", retryable=False):
+    def __init__(self, category: str = "UNAVAILABLE", retryable: bool = False) -> None:
         super().__init__(category)
         self.category = category
         self.retryable = retryable
 
 
 class IntelligenceSource(ABC):
-    def __init__(self, info: SourceInfo):
+    def __init__(self, info: SourceInfo) -> None:
         self.info = info
 
     @abstractmethod
-    def lookup(self, indicator, checkpoint, timeout_seconds) -> list[Observation]:
+    def lookup(
+        self, indicator: Indicator, checkpoint: Callable[[], None], timeout_seconds: float
+    ) -> list[Observation]:
         """Return bounded observations for this exact indicator; never follow its URL."""
 
 
 class UnavailableSource(IntelligenceSource):
-    def lookup(self, indicator, checkpoint, timeout_seconds):
+    def lookup(
+        self, indicator: Indicator, checkpoint: Callable[[], None], timeout_seconds: float
+    ) -> list[Observation]:
         checkpoint()
         raise SourceError("UNAVAILABLE")
 
@@ -42,7 +58,7 @@ class UnavailableSource(IntelligenceSource):
 class LocalFeed(IntelligenceSource):
     """Immutable operator snapshot; reload by restarting the worker."""
 
-    def __init__(self, info, path, expected_sha256):
+    def __init__(self, info: SourceInfo, path: Path | str, expected_sha256: str) -> None:
         if info.source_type != "LOCAL" or info.authentication_required:
             raise ValueError("Invalid local source")
         if info.snapshot_sha256 is not None and info.snapshot_sha256 != expected_sha256:
@@ -62,7 +78,7 @@ class LocalFeed(IntelligenceSource):
             raise ValueError("Feed identity mismatch")
         if not isinstance(data["observations"], list) or len(data["observations"]) > 512:
             raise ValueError("Feed count limit")
-        self._index = {}
+        self._index: dict[tuple[Kind, str], list[Observation]] = {}
         for item in data["observations"]:
             record = Observation.model_validate(item)
             if record.source_id != info.source_id:
@@ -75,7 +91,9 @@ class LocalFeed(IntelligenceSource):
             if len(self._index[key]) > 4:
                 raise ValueError("Too many observations for one indicator")
 
-    def lookup(self, indicator, checkpoint, timeout_seconds):
+    def lookup(
+        self, indicator: Indicator, checkpoint: Callable[[], None], timeout_seconds: float
+    ) -> list[Observation]:
         checkpoint()
         return [
             o.model_copy(deep=True)
@@ -84,20 +102,26 @@ class LocalFeed(IntelligenceSource):
 
 
 class SourceRegistry:
-    def __init__(self, sources=(), redactor=None, clock=time.monotonic, now=None):
-        self.sources = {}
-        self._identity = {}
+    def __init__(
+        self,
+        sources: Iterable[IntelligenceSource] = (),
+        redactor: Redactor | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        now: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.sources: dict[str, IntelligenceSource] = {}
+        self._identity: dict[str, dict[str, object]] = {}
         self._clock = clock
         self._now = now or (lambda: datetime.now(timezone.utc))
         self.redactor = redactor or Redactor()
         self._lock = threading.Lock()
-        self._rates = {}
-        self._cache = OrderedDict()
-        self.health = {}
+        self._rates: dict[str, deque[float]] = {}
+        self._cache: OrderedDict[tuple[str, Kind, str], tuple[float, Enrichment]] = OrderedDict()
+        self.health: dict[str, str] = {}
         for source in sources:
             self.register(source)
 
-    def register(self, source):
+    def register(self, source: IntelligenceSource) -> None:
         if (
             not isinstance(source, IntelligenceSource)
             or source.info.source_id in self.sources
@@ -108,14 +132,19 @@ class SourceRegistry:
         self._identity[source.info.source_id] = source.info.model_dump(mode="json")
         self.health[source.info.source_id] = "UNKNOWN"
 
-    def lookup(self, source_id, indicator, session):
+    def lookup(self, source_id: str, indicator: Indicator, session: ScopedSession) -> Enrichment:
         source = self.sources[source_id]
         info = source.info
         if info.model_dump(mode="json") != self._identity[source_id]:
             raise PermissionError("Source identity changed")
         now = self._now().isoformat()
 
-        def receipt(status, observations=(), cached=False, retrieved_at=now):
+        def receipt(
+            status: EnrichmentStatus,
+            observations: Iterable[Observation] = (),
+            cached: bool = False,
+            retrieved_at: str = now,
+        ) -> Enrichment:
             return Enrichment(
                 source=info,
                 status=status,
@@ -205,11 +234,12 @@ class SourceRegistry:
                 if error.retryable and attempt == 0 and deadline - self._clock() > 0.05:
                     session.context.cancellation.wait(0.05)
                     continue
-                return receipt(
-                    error.category
-                    if error.category in {"UNAVAILABLE", "TIMEOUT", "RATE_LIMIT"}
-                    else "UNAVAILABLE"
-                )
+                category = error.category
+                if category == "TIMEOUT":
+                    return receipt("TIMEOUT")
+                if category == "RATE_LIMIT":
+                    return receipt("RATE_LIMIT")
+                return receipt("UNAVAILABLE")
             except (ExecutionStopped, PermissionError):
                 raise
             except Exception:

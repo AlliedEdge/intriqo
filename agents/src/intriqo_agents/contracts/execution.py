@@ -198,11 +198,11 @@ class ExecutionTask:
         if not isinstance(self.created_at, datetime):
             raise ValueError("Created time must be a datetime")
         timestamp(self.created_at)
-        for value in (self.deadline, self.claim_expires_at):
-            if value is not None:
-                if not isinstance(value, datetime):
+        for execution_time in (self.deadline, self.claim_expires_at):
+            if execution_time is not None:
+                if not isinstance(execution_time, datetime):
                     raise ValueError("Execution times must be datetimes")
-                timestamp(value)
+                timestamp(execution_time)
         if self.schema_version != TASK_SCHEMA:
             raise ValueError("Unsupported task schema")
 
@@ -242,7 +242,7 @@ class ExecutionTask:
             deadline=timestamp(execution["deadline"])
             if execution.get("deadline") is not None
             else None,
-            trace_id=execution.get("trace_id", payload["task_id"]),
+            trace_id=identifier(execution.get("trace_id", payload["task_id"])),
             claim_expires_at=timestamp(payload["claim_expires_at"])
             if payload.get("claim_expires_at") is not None
             else None,

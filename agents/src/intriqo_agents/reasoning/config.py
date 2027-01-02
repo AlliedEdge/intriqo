@@ -21,7 +21,7 @@ class ProviderConfig(StrictModel):
     credential_env: Literal["INTRIQO_LLM_OPENAI_API_KEY"] | None = None
 
     @model_validator(mode="after")
-    def endpoint(self):
+    def endpoint(self) -> ProviderConfig:
         url = urlsplit(self.base_url)
         if url.username or url.password or url.query or url.fragment:
             raise ValueError("Provider URL cannot include credentials, query or fragment")
@@ -63,7 +63,7 @@ class ModelConfig(StrictModel):
     ) = None
 
     @model_validator(mode="after")
-    def capabilities_known(self):
+    def capabilities_known(self) -> ModelConfig:
         if self.temperature is not None and "temperature" not in self.capabilities:
             raise ValueError("Temperature support must be explicitly configured")
         if len(set(self.capabilities)) != len(self.capabilities):
@@ -86,7 +86,7 @@ class ReasoningProfile(StrictModel):
     required_capabilities: tuple[Capability, ...] = ("structured_json", "evidence_reasoning")
 
     @model_validator(mode="after")
-    def minimum(self):
+    def minimum(self) -> ReasoningProfile:
         if not {"structured_json", "evidence_reasoning"} <= set(self.required_capabilities):
             raise ValueError("Profiles cannot weaken minimum validation requirements")
         return self
@@ -100,7 +100,7 @@ class ReasoningSettings(StrictModel):
     max_attempts: Annotated[int, Field(ge=1, le=3)] = 2
 
     @classmethod
-    def load(cls, path: str):
+    def load(cls, path: str) -> ReasoningSettings:
         raw = Path(path).read_bytes()
         strict_json(raw.decode(), 65536)
         # JSON-mode supports immutable tuple fields while remaining type-strict.
@@ -126,7 +126,7 @@ class ModelRegistry:
             if any(name not in self.models for name in profile.models):
                 raise ValueError("Unknown profile model")
 
-    def select(self, agent_type: AgentType, agent_id: str):
+    def select(self, agent_type: AgentType, agent_id: str) -> tuple[ReasoningProfile, ModelConfig]:
         profile = self.profiles.get(agent_type.value)
         if profile is None or not profile.enabled or agent_id not in profile.agent_ids:
             raise PermissionError("Agent reasoning is not enrolled")

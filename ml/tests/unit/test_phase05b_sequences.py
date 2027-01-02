@@ -1,26 +1,42 @@
 """Fixed sequence materialization integrity, without loading any diagnostic partition."""
+
+import os
 from pathlib import Path
 import numpy as np
 import pytest
 from intriqo_ml.research.temporal_sequences import SequenceBuilder,F1_NO_IAT
 
-ROOT=Path('/run/media/rayan/Workspace/08_Datasets/.intriqo-research-derived/phase_05b')
 
+@pytest.mark.research_inputs(
+    (
+        "phase05b",
+        *(
+            f"{part}_{name}.npy"
+            for part in ("training", "model_selection")
+            for name in ("context", "windows", "lengths", "labels")
+        ),
+    )
+)
 def test_materialized_training_selection_isolation_and_target_position():
-    for part,n in [('training',381009),('model_selection',74058)]:
-        context=np.load(ROOT/(part+'_context.npy'),mmap_mode='r')
-        windows=np.load(ROOT/(part+'_windows.npy'),mmap_mode='r')
-        lengths=np.load(ROOT/(part+'_lengths.npy'),mmap_mode='r')
-        labels=np.load(ROOT/(part+'_labels.npy'),mmap_mode='r')
-        assert len(windows)==len(lengths)==len(labels)==n
-        assert context.shape[1]==19 and windows.shape[1]==16
-        assert np.all(windows[:,-1]>=0) and np.all((lengths>=1)&(lengths<=16))
-        for j in [0,1,100,n-1]:
-            ids=windows[j];assert np.all(ids[:-int(lengths[j])]==-1)
-            assert np.all(ids[-int(lengths[j]):]<=ids[-1])
-            assert ids[-1]<len(context)
-        if part=='model_selection':assert not np.any(labels)
-        else:assert int(labels.sum())==9691
+    root = Path(os.environ["INTRIQO_PHASE05B_ARTIFACTS"])
+    for part, n in [("training", 381009), ("model_selection", 74058)]:
+        context = np.load(root / (part + "_context.npy"), mmap_mode="r")
+        windows = np.load(root / (part + "_windows.npy"), mmap_mode="r")
+        lengths = np.load(root / (part + "_lengths.npy"), mmap_mode="r")
+        labels = np.load(root / (part + "_labels.npy"), mmap_mode="r")
+        assert len(windows) == len(lengths) == len(labels) == n
+        assert context.shape[1] == 19 and windows.shape[1] == 16
+        assert np.all(windows[:, -1] >= 0) and np.all((lengths >= 1) & (lengths <= 16))
+        for j in [0, 1, 100, n - 1]:
+            ids = windows[j]
+            assert np.all(ids[: -int(lengths[j])] == -1)
+            assert np.all(ids[-int(lengths[j]) :] <= ids[-1])
+            assert ids[-1] < len(context)
+        if part == "model_selection":
+            assert not np.any(labels)
+        else:
+            assert int(labels.sum()) == 9691
+
 
 def test_context_is_label_blind_and_future_cannot_change_past():
     def run(labels):

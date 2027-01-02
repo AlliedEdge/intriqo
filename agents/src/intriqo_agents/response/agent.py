@@ -1,8 +1,16 @@
 """Response specialist using the existing scoped lifecycle and finding persistence."""
 
-from datetime import datetime, timezone
+from __future__ import annotations
 
-from intriqo_agents.contracts.execution import AgentIdentity, AgentType, Capability
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING
+
+from intriqo_agents.contracts.execution import (
+    AgentIdentity,
+    AgentType,
+    Capability,
+    ExecutionContext,
+)
 from intriqo_agents.control_plane.client import ControlPlaneError
 from intriqo_agents.investigation.evidence import (
     normalize_persisted_event,
@@ -21,10 +29,13 @@ from intriqo_agents.state.evidence import (
 )
 from intriqo_agents.state.result import AgentResult
 
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
+
 
 class ResponseAgent(RegisteredAgent):
     @property
-    def identity(self):
+    def identity(self) -> AgentIdentity:
         return AgentIdentity(
             "response_agent",
             AgentType.RESPONSE,
@@ -46,7 +57,7 @@ class ResponseAgent(RegisteredAgent):
             ),
         )
 
-    def run(self, context, session):
+    def run(self, context: ExecutionContext, session: ScopedSession) -> AgentResult:
         created = datetime.now(timezone.utc).isoformat()
         incident = session.get_incident(context.task.incident_id)
         incident_record = normalize_persisted_incident(incident, collection_timestamp=created)

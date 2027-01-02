@@ -6,9 +6,9 @@ import copy
 import math
 import time
 from collections.abc import Callable, Mapping
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict, TypeVar
 
 from intriqo_agents.contracts.execution import (
     ExecutionContext,
@@ -25,6 +25,15 @@ from intriqo_agents.state.result import AgentResult
 
 if TYPE_CHECKING:
     from intriqo_agents.investigation.agent import InvestigationAgent
+    from intriqo_agents.reasoning.engine import ReasoningEngine
+
+
+ReadResult = TypeVar("ReadResult")
+
+
+class EvidenceContext(TypedDict):
+    items: list[EvidenceRecord]
+    gaps: list[str]
 
 
 class ScopedSession:
@@ -41,7 +50,7 @@ class ScopedSession:
         context: ExecutionContext,
         *,
         heartbeat_interval: float = 5.0,
-        reasoning=None,
+        reasoning: ReasoningEngine | None = None,
     ) -> None:
         if (
             type(heartbeat_interval) not in (int, float)
@@ -53,7 +62,7 @@ class ScopedSession:
         self.__token = token
         self.context = context
         self.reasoning = reasoning
-        self.reasoning_receipt = None
+        self.reasoning_receipt: dict[str, Any] | None = None
         self.lease_verified = False
         self.reasoning_tool_calls = 0
         self.started = time.monotonic()
@@ -64,9 +73,9 @@ class ScopedSession:
         self.failure_category: str | None = None
         self.receipt: dict[str, Any] | None = None
         self.persisted: dict[str, Any] | None = None
-        self._intelligence_records = {}
-        self._correlation_records = {}
-        self._response_records = {}
+        self._intelligence_records: dict[str, str | None] = {}
+        self._correlation_records: dict[str, str | None] = {}
+        self._response_records: dict[str, str | None] = {}
         self._allowed_events = set(context.task.event_ids)
         self._expiry = context.task.claim_expires_at
         remaining = (
@@ -99,7 +108,7 @@ class ScopedSession:
         if checkpoint:
             self.checkpoint()
 
-    def _read(self, operation: str, callback: Callable[[], Any]) -> Any:
+    def _read(self, operation: str, callback: Callable[[], ReadResult]) -> ReadResult:
         for attempt in range(2):
             self._authorize(operation)
             try:
@@ -115,7 +124,7 @@ class ScopedSession:
                 self.context.cancellation.wait(0.05)
         raise AssertionError("Unreachable retry state")
 
-    def reasoning_read_budget(self, seconds: float):
+    def reasoning_read_budget(self, seconds: float) -> AbstractContextManager[None]:
         # Real HTTP clients enforce remaining transport time. Test doubles and
         # trusted in-process tools remain cooperative, checked at return.
         if isinstance(self.__client, ControlPlaneClient):
@@ -158,7 +167,7 @@ class ScopedSession:
         self._authorize("list_findings", task_id)
         return self._read("list_findings", lambda: self.__client.list_findings(task_id))
 
-    def get_correlation_context(self):
+    def get_correlation_context(self) -> EvidenceContext:
         from intriqo_agents.contracts.execution import AgentType
         from intriqo_agents.correlation.contracts import Finding
         from intriqo_agents.state.evidence import canonical_json_hash
@@ -182,7 +191,7 @@ class ScopedSession:
             raise ValueError("Invalid context gaps")
         return {"items": records, "gaps": payload["gaps"]}
 
-    def register_correlation_graph(self, record):
+    def register_correlation_graph(self, record: EvidenceRecord) -> None:
         from intriqo_agents.contracts.execution import AgentType
         from intriqo_agents.correlation.contracts import Graph
         from intriqo_agents.state.evidence import canonical_json_hash
@@ -232,7 +241,7 @@ class ScopedSession:
 
     def validate_result(self, result: AgentResult) -> ResultEnvelope:
         envelope = ResultEnvelope.from_result(result, self.context, time.monotonic() - self.started)
-        refs = {}
+        refs: dict[str, str | None] = {}
         allowed = {f"ev:v1:cp:event:{eid}" for eid in self._allowed_events}
         allowed.add(f"ev:v1:cp:incident:{self.context.task.incident_id}")
         allowed.update(self._intelligence_records)
@@ -316,8 +325,9 @@ class ScopedSession:
             "finding_metadata": {**finding.get("finding_metadata", {}), "execution": receipt},
         }
         self._submit(body)
-        if any(
-            self.persisted.get(key) != body.get(key)
+        persisted = self.persisted
+        if persisted is None or any(
+            persisted.get(key) != body.get(key)
             for key in (
                 "task_id",
                 "agent_name",
@@ -331,7 +341,7 @@ class ScopedSession:
             self.failure_category = "ACCEPTED_RESULT_CONFLICT"
             raise ValueError("Accepted finding differs from proposed result")
         self.receipt = receipt
-        return self.persisted
+        return persisted
 
     def _submit(self, body: dict[str, Any]) -> None:
         try:
@@ -361,16 +371,18 @@ class ScopedSession:
                 self.failure_category = "SUBMISSION_UNCERTAIN"
                 raise ControlPlaneError("Finding submission outcome is uncertain") from None
             self.persisted = accepted[0]
-            self.failure_category: str | None = None
+            self.failure_category = None
 
     def persist_failure(self, status: ExecutionStatus, category: str) -> None:
         """Terminal receipt without resuming work after cancellation/deadline."""
         self.heartbeat.stop_and_join()
+        expiry = self._expiry
         if (
             self.persisted is not None
             or self.heartbeat.unsafe
             or self.failure_category in {"LEASE_LOST", "SUBMISSION_UNCERTAIN"}
-            or self._expiry <= datetime.now(timezone.utc)
+            or expiry is None
+            or expiry <= datetime.now(timezone.utc)
         ):
             return
         envelope = ResultEnvelope(
@@ -426,10 +438,10 @@ class ScopedSession:
     def close(self) -> None:
         self.heartbeat.stop_and_join()
 
-    def register_intelligence_evidence(self, record):
+    def register_intelligence_evidence(self, record: EvidenceRecord) -> None:
         from intriqo_agents.contracts.execution import AgentType
-        from intriqo_agents.threat_intel.contracts import IntelligenceEvidence
         from intriqo_agents.state.evidence import canonical_json_hash
+        from intriqo_agents.threat_intel.contracts import IntelligenceEvidence
         self._authorize("ti_enrich")
         if self.context.agent.agent_type != AgentType.THREAT_INTEL or not self.lease_verified:
             raise PermissionError("Intelligence evidence requires a verified specialist")
@@ -450,7 +462,7 @@ class ScopedSession:
         return frozenset({f"ev:v1:cp:event:{eid}" for eid in self._allowed_events}
                          | {f"ev:v1:cp:incident:{self.context.task.incident_id}"} | set(self._intelligence_records) | set(self._correlation_records) | set(self._response_records))
 
-    def get_response_context(self):
+    def get_response_context(self) -> EvidenceContext:
         from intriqo_agents.contracts.execution import AgentType
         from intriqo_agents.response.contracts import FindingProjection
         from intriqo_agents.response.rules import PREFIX
@@ -474,7 +486,7 @@ class ScopedSession:
             raise ValueError("Invalid response gaps")
         return {"items": records, "gaps": payload["gaps"]}
 
-    def register_response_report(self, record):
+    def register_response_report(self, record: EvidenceRecord) -> None:
         from intriqo_agents.contracts.execution import AgentType
         from intriqo_agents.response.contracts import Report
         from intriqo_agents.response.rules import REPORT_PREFIX

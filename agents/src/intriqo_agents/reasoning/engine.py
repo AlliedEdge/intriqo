@@ -8,10 +8,13 @@ import random
 import threading
 import time
 import uuid
-from collections import Counter, deque
+from collections import Counter, defaultdict, deque
+from collections.abc import Callable
+from typing import Any
 
-from intriqo_agents.contracts.execution import ExecutionStopped
-from intriqo_agents.reasoning.config import ModelRegistry, ReasoningSettings
+from intriqo_agents.contracts.execution import ExecutionContext, ExecutionStopped
+from intriqo_agents.orchestrator.registry import AgentRegistry
+from intriqo_agents.reasoning.config import ModelConfig, ModelRegistry, ReasoningSettings
 from intriqo_agents.reasoning.context import ContextBuilder, Redactor
 from intriqo_agents.reasoning.contracts import (
     ProviderRequest,
@@ -25,16 +28,17 @@ from intriqo_agents.reasoning.contracts import (
 from intriqo_agents.reasoning.prompts import PromptRegistry
 from intriqo_agents.reasoning.providers import Provider, ProviderError
 from intriqo_agents.reasoning.tools import ReasoningTools
+from intriqo_agents.state.result import AgentResult
 
 logger = logging.getLogger("intriqo.reasoning")
 
 
 class ReasoningMetrics:
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._counts = Counter()
+        self._counts: defaultdict[str, int | float] = defaultdict(int)
 
-    def record(self, receipt):
+    def record(self, receipt: ReasoningReceipt) -> None:
         with self._lock:
             self._counts["requests"] += 1
             self._counts[receipt.status] += 1
@@ -46,7 +50,7 @@ class ReasoningMetrics:
             self._counts["retries"] += receipt.retry_count
             self._counts["context_utilization_total"] += receipt.context_utilization
 
-    def snapshot(self):
+    def snapshot(self) -> dict[str, int | float]:
         with self._lock:
             counts = dict(self._counts)
         total = counts.get("requests", 0)
@@ -65,15 +69,15 @@ class ReasoningMetrics:
 class ReasoningEngine:
     def __init__(
         self,
-        agents,
+        agents: AgentRegistry,
         settings: ReasoningSettings,
         providers: dict[str, Provider],
         *,
         prompts: PromptRegistry | None = None,
         redactor: Redactor | None = None,
-        jitter=random.random,
-        clock=time.monotonic,
-    ):
+        jitter: Callable[[], float] = random.random,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.agents = agents
         self.settings = settings
         self.models = ModelRegistry(settings)
@@ -88,17 +92,17 @@ class ReasoningEngine:
         self.tools = ReasoningTools()
         self.metrics = ReasoningMetrics()
         self._lock = threading.Lock()
-        self._failures = Counter()
-        self._open_until = {}
-        self._requests = {}
+        self._failures: Counter[str] = Counter()
+        self._open_until: dict[str, float] = {}
+        self._requests: dict[str, deque[float]] = {}
         self._jitter = jitter
         self._clock = clock
 
-    def close(self):
+    def close(self) -> None:
         for provider in self.providers.values():
             provider.close()
 
-    def health(self):
+    def health(self) -> dict[str, dict[str, str | bool | None]]:
         return {
             key: {
                 "state": p.health().state,
@@ -108,7 +112,7 @@ class ReasoningEngine:
             for key, p in self.providers.items()
         }
 
-    def _admit(self, model):
+    def _admit(self, model: ModelConfig) -> None:
         now = self._clock()
         with self._lock:
             if self._open_until.get(model.provider, 0) > now:
@@ -123,14 +127,14 @@ class ReasoningEngine:
 
     def reason(
         self,
-        context,
-        result,
-        session,
+        context: ExecutionContext,
+        result: AgentResult,
+        session: object,
         *,
-        request="Review supplied evidence and explicitly report uncertainty.",
+        request: str = "Review supplied evidence and explicitly report uncertainty.",
     ) -> ReasoningReceipt:
         started = self._clock()
-        values = {
+        values: dict[str, Any] = {
             "request_id": str(uuid.uuid4()),
             "task_id": context.task.task_id,
             "trace_id": context.task.trace_id,
@@ -226,6 +230,8 @@ class ReasoningEngine:
             session.checkpoint()
             if self._clock() > deadline:
                 raise ProviderError("TIMEOUT")
+            if response is None:
+                raise ProviderError("MALFORMED_RESPONSE")
             usage = response.usage
             values["usage"] = usage
             if response.finish != "COMPLETE":

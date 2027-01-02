@@ -1,10 +1,24 @@
 """Conservative categorical quality and classification; no universal threat score."""
 
+from collections.abc import Iterable, Sequence
+from datetime import datetime
+
 from intriqo_agents.contracts.execution import timestamp
-from intriqo_agents.threat_intel.contracts import Assessment, Mapping, Quality
+from intriqo_agents.state.evidence import EvidenceRecord
+from intriqo_agents.threat_intel.contracts import (
+    Assessment,
+    EvidenceStrength,
+    Freshness,
+    Indicator,
+    Mapping,
+    Observation,
+    Quality,
+    SourceInfo,
+    Verdict,
+)
 
 
-def freshness(observation, source, now):
+def freshness(observation: Observation, source: SourceInfo, now: datetime) -> Freshness:
     fields = [
         getattr(observation, k)
         for k in ("observed_at", "published_at", "updated_at", "first_seen", "last_seen")
@@ -32,7 +46,7 @@ def freshness(observation, source, now):
     return "FRESH"
 
 
-def quality(observation, source, now):
+def quality(observation: Observation, source: SourceInfo, now: datetime) -> Quality:
     return Quality(
         reliability=source.reliability,
         authenticity=source.authenticity,
@@ -43,7 +57,9 @@ def quality(observation, source, now):
     )
 
 
-def assess(indicator, observations, refs):
+def assess(
+    indicator: Indicator, observations: Sequence[tuple[Observation, Quality]], refs: Iterable[str]
+) -> Assessment:
     usable = [
         (o, q)
         for o, q in observations
@@ -67,6 +83,8 @@ def assess(indicator, observations, refs):
     ):
         gaps.append("Source support or reliability is insufficient.")
     positive = {q.independence_group for o, q in usable if o.verdict in {"MALICIOUS", "SUSPICIOUS"}}
+    verdict: Verdict
+    strength: EvidenceStrength
     if conflict:
         verdict = "UNKNOWN"
         strength = "CONFLICTING"
@@ -109,7 +127,7 @@ CATALOG = {
 }
 
 
-def attack_mappings(records):
+def attack_mappings(records: Iterable[EvidenceRecord]) -> list[Mapping]:
     results = []
     for record in records:
         raw = record.to_dict()["attributes"]
@@ -133,7 +151,11 @@ def attack_mappings(records):
         results.append(
             Mapping(
                 attack_id="T1046",
-                **CATALOG["T1046"],
+                technique=CATALOG["T1046"]["technique"],
+                tactic=CATALOG["T1046"]["tactic"],
+                description=CATALOG["T1046"]["description"],
+                knowledge_reference=CATALOG["T1046"]["knowledge_reference"],
+                knowledge_version=CATALOG["T1046"]["knowledge_version"],
                 supporting_observation="Detector records probes to multiple distinct destination ports.",
                 evidence_refs=[record.evidence_ref],
                 rationale="Observed service enumeration is consistent with T1046; adversarial intent is unproven.",
@@ -143,7 +165,7 @@ def attack_mappings(records):
     return results[:4]
 
 
-def history(indicator, records):
+def history(indicator: Indicator, records: Iterable[EvidenceRecord]) -> list[str]:
     # Only already authorized event snapshots, never a global intelligence/event query.
     return sorted(
         {

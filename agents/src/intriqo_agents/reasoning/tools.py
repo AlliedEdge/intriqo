@@ -6,15 +6,23 @@ import json
 import logging
 import time
 from dataclasses import dataclass
-from typing import Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from pydantic import field_validator
 
-from intriqo_agents.contracts.execution import AgentType, ExecutionStopped, identifier
+from intriqo_agents.contracts.execution import (
+    AgentType,
+    ExecutionContext,
+    ExecutionStopped,
+    identifier,
+)
 from intriqo_agents.reasoning.contracts import Identifier, StrictModel, ToolProposal
 from intriqo_agents.state.evidence import canonical_json
 from intriqo_agents.tools.base import Tool
 from intriqo_agents.tools.control_plane import GetEventTool, GetIncidentTool
+
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
 
 logger = logging.getLogger("intriqo.reasoning.tools")
 
@@ -28,22 +36,22 @@ class IncidentInput(StrictModel):
 
 
 class EventOutput(StrictModel):
-    event: dict
+    event: dict[str, Any]
 
     @field_validator("event")
     @classmethod
-    def bounded(cls, value):
+    def bounded(cls, value: dict[str, Any]) -> dict[str, Any]:
         canonical_json(value)
         identifier(value.get("event_id"))
         return value
 
 
 class IncidentOutput(StrictModel):
-    incident: dict
+    incident: dict[str, Any]
 
     @field_validator("incident")
     @classmethod
-    def bounded(cls, value):
+    def bounded(cls, value: dict[str, Any]) -> dict[str, Any]:
         canonical_json(value)
         identifier(value.get("incident_id"))
         return value
@@ -54,11 +62,11 @@ class ToolDefinition:
     name: str
     input_model: type[StrictModel]
     output_model: type[StrictModel]
-    factory: Callable
+    factory: Callable[[ScopedSession], Tool]
     agent_types: frozenset[AgentType]
     timeout_seconds: float = 5.0
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if (
             self.name not in {"get_event", "get_incident"}
             or not self.agent_types
@@ -78,8 +86,8 @@ class ToolInvocationError(RuntimeError):
 
 
 class ReasoningTools:
-    def __init__(self):
-        self._tools = {}
+    def __init__(self) -> None:
+        self._tools: dict[str, ToolDefinition] = {}
         self.register(
             ToolDefinition("get_event", EventInput, EventOutput, GetEventTool, frozenset(AgentType))
         )
@@ -89,12 +97,14 @@ class ReasoningTools:
             )
         )
 
-    def register(self, definition: ToolDefinition):
+    def register(self, definition: ToolDefinition) -> None:
         if definition.name in self._tools:
             raise ValueError("Duplicate deterministic tool")
         self._tools[definition.name] = definition
 
-    def validate_proposal(self, proposal: ToolProposal, context, session):
+    def validate_proposal(
+        self, proposal: ToolProposal, context: ExecutionContext, session: ScopedSession
+    ) -> ToolDefinition:
         definition = self._tools[proposal.tool]
         if session.context is not context or not session.lease_verified:
             raise PermissionError("Unverified execution context")
@@ -109,7 +119,9 @@ class ReasoningTools:
             raise PermissionError("Tool proposal exceeds task scope")
         return definition
 
-    def invoke(self, proposal: ToolProposal, context, session) -> dict:
+    def invoke(
+        self, proposal: ToolProposal, context: ExecutionContext, session: ScopedSession
+    ) -> dict[str, Any]:
         started = time.monotonic()
         category = None
         try:

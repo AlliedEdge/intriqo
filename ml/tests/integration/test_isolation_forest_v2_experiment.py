@@ -6,6 +6,8 @@ import hashlib
 import json
 from pathlib import Path
 
+import pytest
+from conftest import research_root
 from intriqo_ml.models.isolation_forest_v2 import run_experiment
 
 
@@ -13,9 +15,18 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@pytest.mark.research_inputs(
+    (
+        "artifacts",
+        "feature-analysis/controlled-v2/completed_experiment_manifest.json",
+        "feature-analysis/controlled-v2/completed_capture_manifest.json",
+        "feature-analysis/controlled-v2/completed_split_definition.json",
+        "feature-analysis/controlled-v2/corpus_status.json",
+        "feature-analysis/controlled-v2/run-complete-20261006/native_features_v2.jsonl",
+    )
+)
 def test_controlled_v2_fit_validation_lock_test_pipeline(tmp_path: Path) -> None:
-    root = Path(__file__).resolve().parents[3]
-    enrolled = root / "ml" / "artifacts" / "feature-analysis" / "controlled-v2"
+    enrolled = research_root() / "feature-analysis/controlled-v2"
     run_dir = enrolled / "run-complete-20261006"
     source_hashes = {
         name: _sha256(enrolled / name)

@@ -5,8 +5,9 @@ from __future__ import annotations
 import copy
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 from pydantic import SecretStr
@@ -68,10 +69,12 @@ class HTTPProvider(Provider):
             follow_redirects=False,
         )
 
-    def close(self):
+    def close(self) -> None:
         self._client.close()
 
-    def _post(self, path, body, timeout, checkpoint):
+    def _post(
+        self, path: str, body: Mapping[str, object], timeout: float, checkpoint: Callable[[], None]
+    ) -> dict[str, Any]:
         started = time.monotonic()
         checkpoint()
         try:
@@ -103,7 +106,10 @@ class HTTPProvider(Provider):
                     if len(chunks) > 262144:
                         raise ProviderError("RESPONSE_TOO_LARGE")
                 checkpoint()
-                return strict_json(chunks.decode("utf-8"), 262144)
+                payload = strict_json(chunks.decode("utf-8"), 262144)
+                if not isinstance(payload, dict):
+                    raise ValueError("Provider response is not a JSON object")
+                return payload
         except (httpx.ConnectError, httpx.ConnectTimeout):
             raise ProviderError("CONNECT_FAILURE", retryable=True) from None
         except httpx.TimeoutException:
@@ -114,7 +120,9 @@ class HTTPProvider(Provider):
         except (ValueError, UnicodeError):
             raise ProviderError("MALFORMED_RESPONSE") from None
 
-    def generate(self, request, checkpoint):
+    def generate(
+        self, request: ProviderRequest, checkpoint: Callable[[], None]
+    ) -> ProviderResponse:
         try:
             result = self._generate(request, checkpoint)
             self._health = ProviderHealth("AVAILABLE")
@@ -127,21 +135,27 @@ class HTTPProvider(Provider):
             raise ProviderError("MALFORMED_RESPONSE") from None
 
     @abstractmethod
-    def _generate(self, request, checkpoint):
+    def _generate(
+        self, request: ProviderRequest, checkpoint: Callable[[], None]
+    ) -> ProviderResponse:
         """Translate provider wire response."""
 
 
 class OllamaProvider(HTTPProvider):
-    def __init__(self, config, **kwargs):
+    def __init__(
+        self, config: ProviderConfig, *, transport: httpx.BaseTransport | None = None
+    ) -> None:
         if config.kind != "ollama":
             raise ValueError("Provider adapter/config mismatch")
-        super().__init__(config, **kwargs)
+        super().__init__(config, transport=transport)
 
-    def _generate(self, request, checkpoint):
-        options = {"num_predict": request.max_output_tokens}
+    def _generate(
+        self, request: ProviderRequest, checkpoint: Callable[[], None]
+    ) -> ProviderResponse:
+        options: dict[str, int | float] = {"num_predict": request.max_output_tokens}
         if request.temperature is not None:
             options["temperature"] = request.temperature
-        body = {
+        body: dict[str, object] = {
             "model": request.model,
             "messages": [
                 {"role": "system", "content": request.system},
@@ -170,12 +184,12 @@ class OllamaProvider(HTTPProvider):
         )
 
 
-def hosted_schema(schema):
+def hosted_schema(schema: dict[str, Any]) -> dict[str, Any]:
     # API schema subset may vary by model. Application validation retains all
     # length/number bounds even when they are removed from the wire schema.
     result = copy.deepcopy(schema)
 
-    def visit(node):
+    def visit(node: object) -> None:
         if isinstance(node, dict):
             for key in (
                 "title",
@@ -198,13 +212,21 @@ def hosted_schema(schema):
 
 
 class OpenAIProvider(HTTPProvider):
-    def __init__(self, config, credential, **kwargs):
+    def __init__(
+        self,
+        config: ProviderConfig,
+        credential: SecretStr,
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
         if config.kind != "openai":
             raise ValueError("Provider adapter/config mismatch")
-        super().__init__(config, credential, **kwargs)
+        super().__init__(config, credential, transport=transport)
 
-    def _generate(self, request, checkpoint):
-        body = {
+    def _generate(
+        self, request: ProviderRequest, checkpoint: Callable[[], None]
+    ) -> ProviderResponse:
+        body: dict[str, object] = {
             "model": request.model,
             "store": False,
             "instructions": request.system,

@@ -10,7 +10,7 @@ from intriqo_agents.correlation.contracts import Policy
 from intriqo_agents.reasoning.contracts import strict_json
 
 
-def configured_correlation():
+def configured_correlation() -> CorrelationAgent:
     path = os.environ.get("INTRIQO_CORRELATION_CONFIG")
     policy = Policy()
     if path:

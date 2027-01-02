@@ -23,7 +23,7 @@ class IntelligenceConfig(StrictModel):
     sources: list[LocalSourceConfig] = Field(default_factory=list, max_length=4)
 
 
-def configured_agent():
+def configured_agent() -> ThreatIntelligenceAgent:
     path = os.environ.get("INTRIQO_TI_CONFIG")
     redactor = Redactor(
         tuple(

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 import time
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any, cast
@@ -33,11 +33,25 @@ class ControlPlaneNotFound(ControlPlaneError):
 class ControlPlaneClient:
     """Synchronous, authenticated client used by the deterministic agent runner."""
 
-    def __init__(self, base_url: str | None = None, token: str | None = None,
-                 *, timeout: float = 10.0, transport: httpx.BaseTransport | None = None) -> None:
-        self._read_deadline = ContextVar("control_plane_read_deadline", default=None)
-        self.base_url = (base_url or os.environ.get("INTRIQO_CONTROL_PLANE_URL", "http://127.0.0.1:8000")).rstrip("/")
-        self.token = token or os.environ.get("INTRIQO_AGENT_TOKEN") or os.environ.get("INTRIQO_CONTROL_PLANE_TOKEN")
+    def __init__(
+        self,
+        base_url: str | None = None,
+        token: str | None = None,
+        *,
+        timeout: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self._read_deadline: ContextVar[float | None] = ContextVar(
+            "control_plane_read_deadline", default=None
+        )
+        self.base_url = (
+            base_url or os.environ.get("INTRIQO_CONTROL_PLANE_URL", "http://127.0.0.1:8000")
+        ).rstrip("/")
+        self.token = (
+            token
+            or os.environ.get("INTRIQO_AGENT_TOKEN")
+            or os.environ.get("INTRIQO_CONTROL_PLANE_TOKEN")
+        )
         if not self.token:
             raise ValueError("INTRIQO_AGENT_TOKEN is required")
         self._client = httpx.Client(
@@ -57,7 +71,7 @@ class ControlPlaneClient:
         self.close()
 
     @contextmanager
-    def read_budget(self, seconds: float):
+    def read_budget(self, seconds: float) -> Iterator[None]:
         """Thread-local cooperative deadline; never changes heartbeat transport limits."""
         deadline = time.monotonic() + seconds
         prior = self._read_deadline.get()

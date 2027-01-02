@@ -44,7 +44,7 @@ jobs:
           PYTHONPATH: ml/src:ml:engine/tests/fixtures
           INTRIQO_ENGINE_BINARY: ${{ github.workspace }}/engine/build/intriqo-engine
         run: |
-          (cd ml && PYTHONPATH="$GITHUB_WORKSPACE/ml/src:$GITHUB_WORKSPACE/ml:$GITHUB_WORKSPACE/engine/tests/fixtures" python -m pytest tests -c pyproject.toml -q)
+          (cd ml && PYTHONPATH="$GITHUB_WORKSPACE/ml/src:$GITHUB_WORKSPACE/ml:$GITHUB_WORKSPACE/engine/tests/fixtures" python -m pytest tests -c pyproject.toml -q -rs)
           python -m pytest tests/e2e/test_flow_feature_boundary.py -q
 
   # ── Agents (Python) ──────────────────────────────────────────────────────────

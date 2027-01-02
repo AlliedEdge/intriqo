@@ -5,8 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Mapping
+from typing import TYPE_CHECKING
 
 from intriqo_agents.control_plane.client import ControlPlaneClient
+
+if TYPE_CHECKING:
+    from intriqo_agents.orchestrator.session import ScopedSession
 
 logger = logging.getLogger("intriqo.agents.lease")
 
@@ -16,7 +20,7 @@ class LeaseHeartbeat:
 
     def __init__(
         self,
-        client: ControlPlaneClient,
+        client: ControlPlaneClient | ScopedSession,
         task_id: str,
         claim_token: str,
         interval_seconds: float,
