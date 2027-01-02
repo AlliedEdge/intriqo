@@ -21,7 +21,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y cmake ninja-build libpcap-dev
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y cmake ninja-build libpcap-dev wireshark-common
 
       - name: Configure
         run: cmake -S engine -B engine/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DINTRIQO_BUILD_TESTS=ON

@@ -21,16 +21,18 @@ jobs:
           python-version: "3.12"
       - name: Install pip-audit
         run: pip install pip-audit
-      - name: Audit agents
+      - name: Audit Python projects and their pinned runtime dependencies
         run: |
-          if [ -f agents/pyproject.toml ]; then
-            pip-audit --requirement <(pip install -e agents/ --dry-run 2>/dev/null | grep Requirement || true) || true
-          fi
-      - name: Audit control-plane
-        run: |
-          if [ -f control-plane/pyproject.toml ]; then
-            pip-audit --requirement <(pip install -e control-plane/ --dry-run 2>/dev/null | grep Requirement || true) || true
-          fi
+          # Scan both services even when the first audit reports a finding.
+          result=0
+          for service in agents control-plane; do
+            echo "Auditing $service/pyproject.toml"
+            pip-audit --strict "./$service" || result=1
+            echo "Auditing $service/requirements-runtime.txt"
+            pip-audit --strict --requirement "$service/requirements-runtime.txt" \
+              --disable-pip --no-deps || result=1
+          done
+          exit "$result"
 
   # ── npm audit ─────────────────────────────────────────────────────────────
   npm-audit:
@@ -42,10 +44,8 @@ jobs:
         with:
           node-version: "20"
       - name: Audit frontend
-        run: |
-          if [ -f frontend/dashboard/package.json ]; then
-            cd frontend/dashboard && npm audit --audit-level=high || true
-          fi
+        working-directory: frontend/dashboard
+        run: npm audit --audit-level=high
 
   # ── Secret scanning (Gitleaks) ────────────────────────────────────────────
   gitleaks:
@@ -103,3 +103,6 @@ jobs:
           cmake -S . -B "$RUNNER_TEMP/codeql-cpp" -G Ninja -DCMAKE_BUILD_TYPE=Release -DINTRIQO_BUILD_TESTS=ON
           cmake --build "$RUNNER_TEMP/codeql-cpp" --parallel 2
       - uses: github/codeql-action/analyze@v3
+        with:
+          # Keep the default branch's analysis identities across build-mode changes.
+          category: .github/workflows/security.yml:codeql/language:${{ matrix.language }}
