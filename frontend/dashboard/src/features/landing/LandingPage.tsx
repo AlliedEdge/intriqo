@@ -72,6 +72,9 @@ export function LandingPage() {
       <LandingHero />
 
       <main>
+        {/* Ocean-depth transition band between underwater hero and white section */}
+        <div className="ocean-depth-spacer" aria-hidden="true" />
+
         {/* 2. Product overview with actual console screenshot (white patterned section) */}
         <section id="product" className="public-section section-light-red">
           <GridPulse className="slr-grid-pulse" />

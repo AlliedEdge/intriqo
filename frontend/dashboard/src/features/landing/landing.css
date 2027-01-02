@@ -1304,6 +1304,11 @@
   color: #b91c1c;
 }
 
+.ocean-depth-spacer {
+  height: clamp(110px, 16vh, 160px);
+  background: var(--bg);
+}
+
 .nav-link-item.is-active {
   color: var(--primary-bright);
 }
