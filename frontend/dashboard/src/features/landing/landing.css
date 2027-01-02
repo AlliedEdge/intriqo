@@ -1063,71 +1063,264 @@
 }
 
 /* ==========================================================================
-   Public Documentation Section (#docs)
+   Product Overview & Console Showcase
    ========================================================================== */
-.docs-section {
-  background: var(--bg);
+.product-overview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 44px;
+  align-items: center;
+}
+
+.product-overview-copy h2 {
+  margin: 0 0 16px;
+  color: #111827;
+  font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.product-overview-copy p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.product-overview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 26px;
+}
+
+.section-light-red .product-overview-actions .inline-link {
+  color: #b91c1c;
+}
+
+.console-showcase-frame {
+  margin: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #060a12;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.console-showcase-chrome {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  background: #0b111d;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.chrome-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.chrome-title {
+  margin-left: 8px;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.console-showcase-img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.console-showcase-caption {
+  padding: 10px 14px;
+  background: #080d17;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  color: #9ca3af;
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+/* ==========================================================================
+   Core Capabilities Matrix (Dark Section)
+   ========================================================================== */
+.capability-matrix {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 40px;
+  margin-top: 44px;
+  padding-top: 32px;
   border-top: 1px solid var(--border);
 }
 
-.docs-grid {
+.capability-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.capability-row h3 {
+  margin: 0 0 6px;
+  color: var(--text-primary);
+  font-size: 0.96rem;
+  letter-spacing: -0.02em;
+}
+
+.capability-row p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   Self-Hosted Privacy Pillars (Light Patterned Section)
+   ========================================================================== */
+.privacy-pillars {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 40px;
+}
+
+.privacy-pillar {
+  padding: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(220, 38, 38, 0.16);
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.privacy-pillar h3 {
+  margin: 0 0 10px;
+  color: #111827;
+  font-size: 0.96rem;
+  letter-spacing: -0.02em;
+}
+
+.privacy-pillar p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.79rem;
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   Deployment Options (Dark Section, No Terminal Commands)
+   ========================================================================== */
+.install-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   margin-top: 40px;
 }
 
-.doc-guide-card {
+.install-option-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   padding: 24px;
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
 }
 
-.doc-guide-head h3 {
-  margin: 12px 0 8px;
+.install-option-card h3 {
+  margin: 6px 0 0;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: 0.98rem;
   letter-spacing: -0.02em;
 }
 
-.doc-guide-head p {
+.install-option-card p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.78rem;
-  line-height: 1.6;
+  font-size: 0.79rem;
+  line-height: 1.65;
 }
 
-.doc-guide-steps {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: 0.76rem;
-  line-height: 1.55;
-}
-
-.doc-guide-code {
-  margin: 0;
+.install-option-card .inline-link {
   margin-top: auto;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg);
-  color: var(--primary-bright);
-  font-size: 0.68rem;
-  line-height: 1.55;
-  overflow-x: auto;
+  padding-top: 8px;
 }
 
-@media (max-width: 900px) {
-  .docs-grid {
+.install-options-footer {
+  margin-top: 28px;
+}
+
+/* ==========================================================================
+   Open-Source & Community Banner (Light Patterned Section)
+   ========================================================================== */
+.community-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px;
+  border-radius: 8px;
+  border: 1px solid rgba(220, 38, 38, 0.16);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+}
+
+.community-banner-copy {
+  max-width: 560px;
+}
+
+.community-banner-copy h2 {
+  margin: 0 0 12px;
+  color: #111827;
+  font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.community-banner-copy p {
+  margin: 0;
+  color: #4b5563;
+  font-size: 0.86rem;
+  line-height: 1.65;
+}
+
+.community-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-light-red .community-banner-actions .button-secondary {
+  background: #ffffff;
+  color: #111827;
+  border-color: rgba(15, 23, 42, 0.18);
+}
+
+.section-light-red .community-banner-actions .inline-link {
+  color: #b91c1c;
+}
+
+.nav-link-item.is-active {
+  color: var(--primary-bright);
+}
+
+@media (max-width: 960px) {
+  .product-overview-layout,
+  .capability-matrix,
+  .privacy-pillars,
+  .install-options-grid {
     grid-template-columns: 1fr;
   }
+
+  .community-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 26px;
+  }
 }
+
 

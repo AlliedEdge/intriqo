@@ -1,15 +1,11 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { GridPulse } from '@/components/GridPulse'
 import { SignalGlobe } from '@/components/SignalGlobe'
 import BeamWordmarkFooter from '@/components/layout/BeamWordmarkFooter'
 import { Icon } from '@/components/ui'
-import { ArchitectureExplorer } from './ArchitectureExplorer'
 import { LandingHero } from './LandingHero'
-import { PacketToFindings } from './PacketToFindings'
-
-const GITHUB_URL = 'https://github.com/AlliedEdge/intriqo'
-const RELEASES_URL = `${GITHUB_URL}/releases`
-const DOCS_URL = `${GITHUB_URL}/tree/main/docs`
+import { COMMUNITY_URL, GITHUB_URL } from './PublicNavbar'
 
 function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -36,115 +32,47 @@ function Reveal({ children, className = '' }: { children: ReactNode; className?:
   return <div ref={ref} className={`reveal ${className}`}>{children}</div>
 }
 
-function ExternalLink({ href, children, className = '' }: { href: string; children: ReactNode; className?: string }) {
-  return (
-    <a className={className} href={href} target="_blank" rel="noreferrer">
-      {children}
-    </a>
-  )
-}
-
-function Capability({
-  icon,
-  index,
-  title,
-  copy,
-}: {
-  icon: 'network' | 'server' | 'bot' | 'shield' | 'activity' | 'layers'
-  index: string
-  title: string
-  copy: string
-}) {
-  return (
-    <article className="capability">
-      <div className="capability-top">
-        <span className="capability-icon"><Icon name={icon} size={20} /></span>
-        <span className="capability-index">{index}</span>
-      </div>
-      <h3>{title}</h3>
-      <p>{copy}</p>
-    </article>
-  )
-}
-
-function DownloadCard({
-  icon,
-  label,
-  title,
-  copy,
-  command,
-  href,
-  linkLabel = 'Read setup',
-}: {
-  icon: 'code' | 'layers' | 'terminal'
-  label: string
-  title: string
-  copy: string
-  command: string
-  href: string
-  linkLabel?: string
-}) {
-  return (
-    <article className="download-card">
-      <div className="download-card-top">
-        <span className="capability-icon"><Icon name={icon} size={19} /></span>
-        <span className="card-label">{label}</span>
-      </div>
-      <h3>{title}</h3>
-      <p>{copy}</p>
-      <code>{command}</code>
-      <ExternalLink href={href} className="inline-link">
-        {linkLabel} <Icon name="arrow-up-right" size={14} />
-      </ExternalLink>
-    </article>
-  )
-}
-
-function DocGuideCard({
-  badge,
-  title,
-  summary,
-  steps,
-  command,
-  href,
-  linkLabel,
-}: {
-  badge: string
-  title: string
-  summary: string
-  steps: string[]
-  command: string
-  href: string
-  linkLabel: string
-}) {
-  return (
-    <article className="doc-guide-card">
-      <div className="doc-guide-head">
-        <span className="card-label">{badge}</span>
-        <h3>{title}</h3>
-        <p>{summary}</p>
-      </div>
-      <ol className="doc-guide-steps">
-        {steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      <pre className="doc-guide-code"><code>{command}</code></pre>
-      <ExternalLink href={href} className="inline-link">
-        {linkLabel} <Icon name="arrow-up-right" size={14} />
-      </ExternalLink>
-    </article>
-  )
-}
+const CAPABILITIES = [
+  {
+    icon: 'network' as const,
+    title: 'Network visibility',
+    copy: 'C++20 packet capture and flow tracking across IPv4, TCP, UDP, and ICMP on authorized host interfaces or PCAP fixtures.',
+  },
+  {
+    icon: 'alert' as const,
+    title: 'Threat detection',
+    copy: 'Deterministic port-scan detection emits typed SecurityEvent records into the control plane.',
+  },
+  {
+    icon: 'bot' as const,
+    title: 'Guided investigations',
+    copy: 'Structured multi-agent workflows correlate evidence and prepare investigation tasks without arbitrary execution.',
+  },
+  {
+    icon: 'shield' as const,
+    title: 'Auditable findings',
+    copy: 'Explicit policy boundaries, human approval controls, and append-only audit trails keep every decision inspectable.',
+  },
+  {
+    icon: 'activity' as const,
+    title: 'Operational monitoring',
+    copy: 'Built-in /live, /ready, and /operational health probes track the API, sensor capture socket, spool, and workers.',
+  },
+  {
+    icon: 'layers' as const,
+    title: 'Optional ML detection',
+    copy: 'Opt-in Isolation Forest v2 scoring on flow_features.v2 produces advisory anomaly signals alongside deterministic rules.',
+  },
+]
 
 export function LandingPage() {
   return (
     <div className="public-site">
+      {/* 1. Existing cinematic hero */}
       <LandingHero />
 
       <main>
-        <PacketToFindings />
-
+        {/* 2. Product overview with actual console screenshot (white patterned section) */}
         <section id="product" className="public-section section-light-red">
           <GridPulse className="slr-grid-pulse" />
           <div className="slr-bg-canvas" aria-hidden="true">
@@ -154,27 +82,78 @@ export function LandingPage() {
           </div>
           <div className="container slr-content">
             <Reveal>
-              <div className="section-intro" data-grid-avoid>
-                <p className="eyebrow">PACKET TO FINDING</p>
-                <h2>A clear path from packet to finding.</h2>
-                <p>Each layer has a defined responsibility and a typed handoff, so detection, investigation, policy, and audit records remain connected.</p>
-              </div>
-            </Reveal>
-            <Reveal className="reveal-delay-1">
-              <div className="capability-grid" data-grid-avoid>
-                <Capability icon="network" index="01" title="C++ detection" copy="IPv4 parsing, TCP/UDP/ICMP handling, flow tracking, and deterministic port-scan detection." />
-                <Capability icon="layers" index="02" title="SecurityEvent" copy="A typed JSON handoff carries detected network signals from the IDS into the rest of the SOC." />
-                <Capability icon="server" index="03" title="Control plane" copy="FastAPI services connect authenticated events, incidents, tasks, findings, and audit logs." />
-                <Capability icon="bot" index="04" title="Investigation" copy="The multi-agent design routes evidence through investigation tasks toward structured findings." />
-                <Capability icon="shield" index="05" title="Auditability" copy="Policy decisions and operator-facing records keep the path from event to finding inspectable." />
+              <div className="product-overview-layout" data-grid-avoid>
+                <div className="product-overview-copy">
+                  <p className="eyebrow">PRODUCT OVERVIEW</p>
+                  <h2>Detection, investigation, and policy in one self-hosted console.</h2>
+                  <p>
+                    Intriqo pairs a C++20 network sensor with a FastAPI control plane, durable SQLite spool, and a React operator console.
+                    Operators inspect events, review correlated findings, evaluate policy boundaries, and trace every action in the audit log.
+                  </p>
+                  <div className="product-overview-actions">
+                    <Link to="/docs/quick-start" className="button button-primary">
+                      Read Quick Start <Icon name="arrow-right" size={16} />
+                    </Link>
+                    <Link to="/docs/events-investigations" className="inline-link">
+                      Explore workflow docs <Icon name="arrow-right" size={14} />
+                    </Link>
+                  </div>
+                </div>
+
+                <figure className="console-showcase-frame">
+                  <div className="console-showcase-chrome" aria-hidden="true">
+                    <span className="chrome-dot" />
+                    <span className="chrome-dot" />
+                    <span className="chrome-dot" />
+                    <span className="chrome-title">Intriqo Console — Findings &amp; Provenance</span>
+                  </div>
+                  <img
+                    src="/assets/console/finding-console.jpg"
+                    alt="Intriqo Findings console displaying finding summary, policy boundary controls, and deterministic port-scan provenance JSON using RFC 5737 test-net addresses"
+                    className="console-showcase-img"
+                    loading="lazy"
+                  />
+                  <figcaption className="console-showcase-caption">
+                    Console view showing deterministic port-scan provenance and policy evaluation with RFC 5737 test-net demonstration addresses (192.0.2.10 → 198.51.100.20).
+                  </figcaption>
+                </figure>
               </div>
             </Reveal>
           </div>
         </section>
 
-        <ArchitectureExplorer />
+        {/* 3. Core capabilities (dark section) */}
+        <section id="capabilities" className="public-section">
+          <div className="container">
+            <Reveal>
+              <div className="section-intro">
+                <p className="eyebrow">CORE CAPABILITIES</p>
+                <h2>Built for deterministic security operations.</h2>
+                <p>
+                  Every subsystem has an explicit contract, keeping packet capture, ingestion, investigation, and human authorization cleanly separated.
+                </p>
+              </div>
+            </Reveal>
+            <Reveal className="reveal-delay-1">
+              <div className="capability-matrix">
+                {CAPABILITIES.map((item) => (
+                  <article className="capability-row" key={item.title}>
+                    <span className="capability-icon">
+                      <Icon name={item.icon} size={19} />
+                    </span>
+                    <div>
+                      <h3>{item.title}</h3>
+                      <p>{item.copy}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </section>
 
-        <section id="get-intriqo" className="public-section download-section section-light-red">
+        {/* 4. Self-hosted infrastructure and data privacy (white patterned section) */}
+        <section id="privacy" className="public-section section-light-red">
           <GridPulse className="slr-grid-pulse" />
           <div className="slr-bg-canvas" aria-hidden="true">
             <div className="slr-blob slr-blob-1" /><div className="slr-blob slr-blob-2" /><div className="slr-blob slr-blob-3" />
@@ -184,118 +163,129 @@ export function LandingPage() {
           <div className="container slr-content">
             <Reveal>
               <div className="section-intro" data-grid-avoid>
-                <p className="eyebrow">GET STARTED</p>
-                <h2>Run the control plane where you work.</h2>
-                <p>Download verified release bundles from GitHub Releases or build from source to run the self-hosted IDS, PostgreSQL control plane, and console on your own infrastructure.</p>
+                <p className="eyebrow">SELF-HOSTED &amp; PRIVATE</p>
+                <h2>Your telemetry never leaves your infrastructure.</h2>
+                <p>
+                  Each installation runs independently on your own Linux server or workstation—with no external cloud dependency, no shared accounts, and no phone-home telemetry.
+                </p>
               </div>
             </Reveal>
             <Reveal className="reveal-delay-1">
-              <div className="download-grid" data-grid-avoid>
-                <DownloadCard
-                  icon="layers"
-                  label="RELEASE BUNDLE"
-                  title="Docker Compose release"
-                  copy="Download the digest-pinned Compose archive and SHA256SUMS for Linux x86-64 hosts with Docker 28+ and Compose 2.40+."
-                  command="./intriqo configure && ./intriqo pull && ./intriqo up -d --wait"
-                  href={RELEASES_URL}
-                  linkLabel="Open GitHub Releases"
-                />
-                <DownloadCard
-                  icon="terminal"
-                  label="UBUNTU PACKAGE"
-                  title="Native systemd package"
-                  copy="Install intriqo-native on Ubuntu 26.04 amd64 with PostgreSQL 18, Python 3.14, and systemd service units."
-                  command="sudo apt install ./intriqo-native_0.1.0_amd64.deb"
-                  href={`${GITHUB_URL}/blob/main/docs/native-operations.md`}
-                  linkLabel="Native operations guide"
-                />
-                <DownloadCard
-                  icon="code"
-                  label="SOURCE"
-                  title="Build from repository"
-                  copy="Clone the repository and run the documented C++, Python, and Node.js build and runtime scripts."
-                  command="git clone https://github.com/AlliedEdge/intriqo.git"
-                  href={`${GITHUB_URL}#quick-start`}
-                  linkLabel="Quick Start guide"
-                />
+              <div className="privacy-pillars" data-grid-avoid>
+                <article className="privacy-pillar">
+                  <h3>Local-first control plane</h3>
+                  <p>
+                    Binds to IPv4 loopback by default with PostgreSQL over a local Unix-domain socket, HttpOnly SameSite sessions, and strict origin validation.
+                  </p>
+                </article>
+                <article className="privacy-pillar">
+                  <h3>Air-gapped operation</h3>
+                  <p>
+                    Verified offline image archives and local administrator initialization allow full operation in isolated or air-gapped environments.
+                  </p>
+                </article>
+                <article className="privacy-pillar">
+                  <h3>Human-gated response</h3>
+                  <p>
+                    Investigation agents propose findings and risk assessments, while deterministic policy boundaries and operator approvals govern every action.
+                  </p>
+                </article>
               </div>
             </Reveal>
           </div>
         </section>
 
-        <section id="docs" className="public-section docs-section">
+        {/* 5. Concise installation options without terminal commands (dark section) */}
+        <section id="install" className="public-section">
           <div className="container">
             <Reveal>
               <div className="section-intro">
-                <p className="eyebrow">DOCUMENTATION</p>
-                <h2>Self-hosting and operational reference.</h2>
-                <p>Every installed Intriqo instance runs independently on your configured host, port, or reverse proxy. Initialize your administrator locally on first launch using the host setup code.</p>
+                <p className="eyebrow">DEPLOYMENT OPTIONS</p>
+                <h2>Deploy on Linux in minutes.</h2>
+                <p>
+                  Choose the distribution format that fits your environment. Full prerequisites, SHA-256 verification, and setup guides live in the documentation.
+                </p>
               </div>
             </Reveal>
-
             <Reveal className="reveal-delay-1">
-              <div className="docs-grid">
-                <DocGuideCard
-                  badge="COMPOSE INSTALL"
-                  title="1. Verify, configure, and initialize"
-                  summary="Targets native Linux x86-64 with Docker Engine 28+, Docker Compose 2.40+, and Python 3."
-                  steps={[
-                    'Verify the Compose archive and SHA256SUMS with sha256sum --check --ignore-missing SHA256SUMS.',
-                    'Extract the archive, generate intriqo.env, pull pinned images, and start the stack.',
-                    'Open http://127.0.0.1:8080 and enter the code from ./intriqo setup-code to create your administrator.',
-                    'Set INTRIQO_INTERFACE in intriqo.env and confirm capture_ready=true in ./intriqo logs sensor.',
-                  ]}
-                  command={'./intriqo configure\n./intriqo pull\n./intriqo up -d --wait\n./intriqo setup-code'}
-                  href={`${GITHUB_URL}/blob/main/docs/self-hosting.md`}
-                  linkLabel="Read Self-host Intriqo"
-                />
+              <div className="install-options-grid">
+                <article className="install-option-card">
+                  <span className="capability-icon"><Icon name="layers" size={19} /></span>
+                  <h3>Docker Compose</h3>
+                  <p>
+                    Digest-pinned Linux x86-64 stack with PostgreSQL, C++ sensor, control plane, spool, and investigation worker—plus optional offline and ML profiles.
+                  </p>
+                  <Link to="/docs/docker-compose" className="inline-link">
+                    Docker Compose guide <Icon name="arrow-right" size={14} />
+                  </Link>
+                </article>
 
-                <DocGuideCard
-                  badge="OFFLINE & REMOTE"
-                  title="2. Air-gapped & reverse proxy access"
-                  summary="Operate without external internet access or expose the console behind a TLS reverse proxy."
-                  steps={[
-                    'For offline hosts, verify both archives, run docker image load -i, and export INTRIQO_OFFLINE=1.',
-                    'For a single remote operator, keep loopback binding and forward port 8080 over SSH.',
-                    'For shared networks, terminate TLS on the host, set SELF_HOSTED_ORIGIN and INTRIQO_TRUSTED_HOSTS, and strip X-Forwarded-* headers.',
-                  ]}
-                  command={'export INTRIQO_OFFLINE=1\n./intriqo up -d --pull never --wait\n# Remote SSH tunnel:\nssh -L 8080:127.0.0.1:8080 operator@server'}
-                  href={`${GITHUB_URL}/blob/main/docs/self-hosting.md#local-and-remote-access`}
-                  linkLabel="Local & remote access docs"
-                />
+                <article className="install-option-card">
+                  <span className="capability-icon"><Icon name="terminal" size={19} /></span>
+                  <h3>Ubuntu Native Package</h3>
+                  <p>
+                    Systemd-managed package for Ubuntu 26.04 amd64 with PostgreSQL 18 and Python 3.14 for operators running directly on the host.
+                  </p>
+                  <Link to="/docs/ubuntu-native" className="inline-link">
+                    Ubuntu installation guide <Icon name="arrow-right" size={14} />
+                  </Link>
+                </article>
 
-                <DocGuideCard
-                  badge="NATIVE UBUNTU"
-                  title="3. Native Linux systemd runtime"
-                  summary="The secondary intriqo-native package runs PostgreSQL 18, the C++ sensor, control plane, and worker under systemd."
-                  steps={[
-                    'Install the amd64 package on Ubuntu 26.04 with OS dependencies present.',
-                    'Run sudo intriqo-native configure and retrieve the first-run code via sudo intriqo-native setup-code.',
-                    'Check service health with sudo intriqo-native status, /ready, and /operational.',
-                  ]}
-                  command={'sudo intriqo-native configure\nsudo intriqo-native setup-code\nsudo intriqo-native status'}
-                  href={`${GITHUB_URL}/blob/main/docs/native-operations.md`}
-                  linkLabel="Native operations guide"
-                />
-
-                <DocGuideCard
-                  badge="OPERATIONS"
-                  title="4. Backups, upgrades, and recovery"
-                  summary="Preserve PostgreSQL state, capture files, and private configuration in /etc/intriqo-native or intriqo.env."
-                  steps={[
-                    'Dump the PostgreSQL database before upgrading and store backups off-host with restricted permissions.',
-                    'Reuse your existing Compose project and INTRIQO_CONFIG path when upgrading to a new release.',
-                    'Consult the Compose recovery and runtime reliability guides for spool and evidence guarantees.',
-                  ]}
-                  command={'umask 077\n./intriqo exec -T postgres sh -c \\\n  \'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -U postgres -Fc intriqo\' > intriqo-db.dump'}
-                  href={DOCS_URL}
-                  linkLabel="Browse all docs on GitHub"
-                />
+                <article className="install-option-card">
+                  <span className="capability-icon"><Icon name="code" size={19} /></span>
+                  <h3>From Source</h3>
+                  <p>
+                    Build the C++20 engine, Python services, and console from the repository for local development, testing, or custom evaluation.
+                  </p>
+                  <Link to="/docs/quick-start" className="inline-link">
+                    Quick Start &amp; source docs <Icon name="arrow-right" size={14} />
+                  </Link>
+                </article>
+              </div>
+              <div className="install-options-footer">
+                <Link to="/download" className="button button-secondary">
+                  <Icon name="download" size={16} /> View Releases &amp; Downloads
+                </Link>
               </div>
             </Reveal>
           </div>
         </section>
 
+        {/* 6. Open-source and community section (white patterned section) */}
+        <section id="community" className="public-section section-light-red">
+          <GridPulse className="slr-grid-pulse" />
+          <div className="slr-bg-canvas" aria-hidden="true">
+            <div className="slr-blob slr-blob-1" /><div className="slr-blob slr-blob-2" /><div className="slr-blob slr-blob-3" />
+            <div className="slr-ring slr-ring-1" /><div className="slr-ring slr-ring-2" />
+            <div className="slr-sparks"><span /><span /><span /><span /><span /><span /></div>
+          </div>
+          <div className="container slr-content">
+            <Reveal>
+              <div className="community-banner" data-grid-avoid>
+                <div className="community-banner-copy">
+                  <p className="eyebrow">OPEN SOURCE &amp; COMMUNITY</p>
+                  <h2>Transparent by design, MIT-licensed.</h2>
+                  <p>
+                    Intriqo is developed in the open as a modular monorepo with versioned JSON schemas, reproducible build scripts, and documented operational guarantees.
+                  </p>
+                </div>
+                <div className="community-banner-actions">
+                  <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="button button-primary">
+                    <Icon name="github" size={16} /> Browse Source
+                  </a>
+                  <a href={COMMUNITY_URL} target="_blank" rel="noreferrer" className="button button-secondary">
+                    Contributing Guide <Icon name="arrow-up-right" size={15} />
+                  </a>
+                  <a href={`${GITHUB_URL}/discussions`} target="_blank" rel="noreferrer" className="inline-link">
+                    Join Discussions <Icon name="arrow-up-right" size={14} />
+                  </a>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        {/* 7. Final CTA using existing animated globe */}
         <section className="public-section final-cta-section">
           <div className="container final-cta-layout">
             <Reveal className="final-cta-content">
@@ -303,16 +293,16 @@ export function LandingPage() {
                 <p className="eyebrow">FOLLOW THE SIGNAL</p>
                 <h2>Build your next investigation on evidence.</h2>
                 <p className="final-cta-desc">
-                  Explore the source, download a verified release, and deploy Intriqo on your own infrastructure.
+                  Explore the documentation, download a verified release, and deploy Intriqo on your own infrastructure.
                 </p>
               </div>
               <div className="final-cta-actions">
-                <ExternalLink href={GITHUB_URL} className="button button-primary">
-                  Open GitHub <Icon name="arrow-up-right" size={16} />
-                </ExternalLink>
-                <a href="#docs" className="button button-secondary">
-                  Installation Docs <Icon name="arrow-right" size={16} />
-                </a>
+                <Link to="/docs/quick-start" className="button button-primary">
+                  Get started <Icon name="arrow-right" size={16} />
+                </Link>
+                <Link to="/docs" className="button button-secondary">
+                  Read Documentation <Icon name="arrow-right" size={16} />
+                </Link>
               </div>
             </Reveal>
             <div className="final-cta-globe-wrap" aria-hidden="true">
@@ -322,6 +312,7 @@ export function LandingPage() {
         </section>
       </main>
 
+      {/* 8. Professional footer */}
       <BeamWordmarkFooter />
     </div>
   )
